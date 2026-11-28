@@ -13,12 +13,13 @@ export class InvalidOutputResendFailure extends EngineRefusalError {
 /** Keep the published body open while the executor replaces an unusable attempt. */
 export function forwardInvalidOutputResend(
   first: Response,
-  resend: () => Promise<Response>,
+  resend: (signal: AbortSignal) => Promise<Response>,
 ): Response {
   let reader = first.body!.getReader()
   let cleanup = getResponseCleanup(first)
   let retried = false
   let cancelled = false
+  const resendAbort = new AbortController()
   const body = new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
@@ -51,7 +52,7 @@ export function forwardInvalidOutputResend(
             reader.releaseLock()
             await cleanup
             if (cancelled) return
-            const reply = await resend()
+            const reply = await resend(resendAbort.signal)
             if (cancelled) {
               await reply.body?.cancel().catch(() => {})
               return
@@ -78,6 +79,7 @@ export function forwardInvalidOutputResend(
       },
       async cancel(reason) {
         cancelled = true
+        resendAbort.abort(new EngineRefusalError('cancelled'))
         await reader.cancel(reason).catch(() => {})
       },
     },

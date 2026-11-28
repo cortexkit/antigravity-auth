@@ -3667,6 +3667,23 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               )
               accountManager.requestSaveToDisk()
 
+              if (
+                invalidOutputResend &&
+                rateLimitReason === 'RATE_LIMIT_EXCEEDED'
+              ) {
+                checkAborted()
+                if (routed429)
+                  routing.report({
+                    ...routed429,
+                    kind: 'transient_backoff',
+                    retryAtMs,
+                  })
+                void response.body?.cancel().catch(() => {})
+                return engineRefusalResponse('rate_limit_exceeded', {
+                  resetAfterMs: reasonInfo.retryDelayMs ?? undefined,
+                })
+              }
+
               if (routed429 && !exhaustion) {
                 const refusal = await retryAfterRoutedBackoff(
                   routed429,
@@ -4452,8 +4469,9 @@ export function createRequestExecutor<A extends RequestAccountRow>(
       const pending = advance()
         .then(({ value, done }) => {
           if (done) return value
-          return forwardInvalidOutputResend(value, async () => {
+          return forwardInvalidOutputResend(value, async (signal) => {
             try {
+              deadline.follow(signal)
               return (await advance()).value
             } catch (error) {
               if (cancellation.signal.aborted)
