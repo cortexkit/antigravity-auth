@@ -6,6 +6,7 @@
 - The Antigravity menu leaves an unreadable `antigravity.json` untouched and asks you to fix it before saving settings (issue #96, thanks @iceteaSA).
 - Corrected several docs and code comments that no longer matched the code (issue #97, thanks @iceteaSA).
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
+- Streamed replies show their last text without waiting for usage totals, surface Google error events, and report stalls after text as incomplete (issue #98, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 

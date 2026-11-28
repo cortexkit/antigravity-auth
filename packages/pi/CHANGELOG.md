@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Google's CONTINUATION finish now ends a reply like the output limit, as it did before 3.2.0, instead of as an error.
+- Streamed replies show their last text without waiting for usage totals, surface Google error events, and report stalls after text as incomplete (issue #98, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 
