@@ -406,7 +406,7 @@ export interface RuntimeLayoutOptions {
 interface LayoutMarker {
   version: 1
   /** The identity of the config folder the files came from. */
-  oldDir?: string
+  oldDir: string
   /** Set once the old files were removed or knowingly left in place. */
   oldFilesRemoved?: boolean
   /**
@@ -2077,10 +2077,16 @@ async function readMarker(
     throw new RuntimeLayoutRefusal(stateDir, errorClass(failure))
   try {
     const value = JSON.parse(text) as Partial<LayoutMarker> | null
-    if (value && typeof value === 'object' && !Array.isArray(value))
+    if (
+      value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      value.version === 1 &&
+      typeof value.oldDir === 'string'
+    )
       return {
         version: 1,
-        ...(typeof value.oldDir === 'string' ? { oldDir: value.oldDir } : {}),
+        oldDir: value.oldDir,
         ...(value.oldFilesRemoved === true ? { oldFilesRemoved: true } : {}),
         ...(typeof value.keptVaultState === 'string' &&
         SHA256_HEX.test(value.keptVaultState)
@@ -2105,7 +2111,7 @@ async function assertOwnFolder(
   files: LayoutFiles,
 ): Promise<void> {
   const stateDir = location.stateHomeDir
-  if (marker?.oldDir !== undefined && marker.oldDir !== location.key)
+  if (marker && marker.oldDir !== location.key)
     throw foreignMarker(
       join(stateDir, RUNTIME_LAYOUT_MARKER_FILE),
       location.key,

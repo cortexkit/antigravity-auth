@@ -95,6 +95,8 @@ export const DISK_TEST_FILES: Readonly<Record<string, string>> = {
     'Account-store relocation: real fenced leases and locks, durable private store files (0600/0700), atomic pointer publication, and child processes that must keep their roots on disk.',
   'packages/opencode/src/runtime-layout.test.ts':
     'Vault-folder move: real fenced leases, durable private copies (0600/0700), hard links, and SIGKILL crash points.',
+  'packages/opencode/src/runtime-layout-malformed-marker.test.ts':
+    'Layout startup takes a real fenced lease over private vault and marker fixtures.',
   'packages/opencode/src/runtime-layout-entry.test.ts':
     'Vault-folder move through each entry point: real layout lease, durable private copies, private-mode (0600/0700) enrollment fixtures.',
   'packages/opencode/src/plugin/config-folder-events.test.ts':
