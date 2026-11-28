@@ -136,7 +136,10 @@ export interface RequestRouting {
     input: RoutingQuestion<C>,
     options: {
       signal: AbortSignal
-      waitForCapacity?(delayMs: number): Promise<void>
+      waitForCapacity?(
+        delayMs: number,
+        reason: 'capacity' | 'no_answer',
+      ): Promise<void>
     },
   ): Promise<RoutingAnswer<C>>
   report(input: RequestRoutingReport): void

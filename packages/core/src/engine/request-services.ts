@@ -2062,8 +2062,8 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               // deadline also stops the wait before another call can start.
               return routing.askUntilCapacity(input, {
                 signal: deadline.signal,
-                waitForCapacity(ms) {
-                  capacityWaitMs = ms
+                waitForCapacity(ms, reason) {
+                  if (reason === 'capacity') capacityWaitMs = ms
                   return sleep(ms, deadline.signal, true)
                 },
               })

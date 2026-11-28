@@ -23,7 +23,12 @@ export const openCodeRouting: RequestRouting = {
   hasVaultHost,
   ask: askRouting,
   askUntilCapacity(input, { signal, waitForCapacity }) {
-    return askRoutingUntilCapacity(input, { signal, sleep: waitForCapacity })
+    return askRoutingUntilCapacity(input, {
+      signal,
+      sleep: waitForCapacity
+        ? (ms, _signal, { reason }) => waitForCapacity(ms, reason)
+        : undefined,
+    })
   },
   report: reportRouting,
 }
