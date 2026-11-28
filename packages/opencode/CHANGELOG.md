@@ -10,6 +10,7 @@
 - If an automatic resend hits a rate limit, the error asks you to slow down; cancelling the reply also cancels the resend (issue #99, thanks @iceteaSA)
 - Cancelling one request no longer interrupts another request that's looking up the same Google project (issue #101, thanks @iceteaSA)
 - When routing says all slots are busy and the next check gives no answer, the request asks you to wait instead of sending (issue #102, thanks @iceteaSA)
+- Account routing now receives Google's rate-limit information after a streamed reply (issue #109, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 
