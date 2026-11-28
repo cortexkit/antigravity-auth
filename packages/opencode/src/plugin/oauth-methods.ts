@@ -1631,18 +1631,26 @@ export function createOAuthMethods({
           }
         }
 
-        const authorization = await authorizeAntigravity(projectId)
-        const { claim } = createOAuthCallbackValidator(authorization.url)
-
-        if (!useManualFlow) {
-          const browserOpened = await openBrowser(authorization.url)
-          if (!browserOpened) {
-            listener?.close().catch(() => {})
-            listener = null
+        const { authorization, claim } = await (async () => {
+          try {
+            const authorization = await authorizeAntigravity(projectId)
+            const { claim } = createOAuthCallbackValidator(authorization.url)
+            if (!useManualFlow && !(await openBrowser(authorization.url))) {
+              await listener?.close().catch(() => {})
+              listener = null
+            }
+            return { authorization, claim }
+          } catch (error) {
+            // Setup failed before returning the callback that normally closes the listener.
+            try {
+              await listener?.close()
+            } catch {}
+            throw error
           }
-        }
+        })()
 
-        if (listener) {
+        const callbackListener = listener
+        if (callbackListener) {
           return {
             url: authorization.url,
             instructions:
@@ -1651,7 +1659,7 @@ export function createOAuthMethods({
             callback: async (): Promise<AntigravityTokenExchangeResult> => {
               const CALLBACK_TIMEOUT_MS = 30000
               try {
-                const callbackPromise = listener.waitForCallback()
+                const callbackPromise = callbackListener.waitForCallback()
                 const timeoutPromise = new Promise<never>((_, reject) =>
                   setTimeout(
                     () => reject(new Error('CALLBACK_TIMEOUT')),
@@ -1731,7 +1739,7 @@ export function createOAuthMethods({
                 }
               } finally {
                 try {
-                  await listener.close()
+                  await callbackListener.close()
                 } catch {}
               }
             },

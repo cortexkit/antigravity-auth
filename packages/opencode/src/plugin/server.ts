@@ -173,6 +173,8 @@ export async function startOAuthListener({
       reject(error)
     }
   })
+  // Closing or timing out can reject before anyone waits for the callback.
+  void callbackPromise.catch(() => {})
 
   const successResponse = `<!DOCTYPE html>
 <html lang="en">
@@ -301,11 +303,6 @@ export async function startOAuthListener({
 </html>`
 
   try {
-    timeoutHandle = setTimeout(() => {
-      rejectCallback(new Error('Timed out waiting for OAuth callback'))
-    }, timeoutMs)
-    timeoutHandle.unref?.()
-
     const server = createServer((request, response) => {
       if (!request.url) {
         response.writeHead(400, { 'Content-Type': 'text/plain' })
@@ -357,6 +354,12 @@ export async function startOAuthListener({
     server.on('error', (error) => {
       rejectCallback(error instanceof Error ? error : new Error(String(error)))
     })
+
+    timeoutHandle = setTimeout(() => {
+      rejectCallback(new Error('Timed out waiting for OAuth callback'))
+      server.close()
+    }, timeoutMs)
+    timeoutHandle.unref?.()
 
     return {
       waitForCallback: () => callbackPromise,

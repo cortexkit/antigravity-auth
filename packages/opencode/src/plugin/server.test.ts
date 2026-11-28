@@ -217,7 +217,7 @@ test('startOAuthListener ignores a wrong callback path', async () => {
   }
 })
 
-test('startOAuthListener rejects a callback that times out', async () => {
+test('startOAuthListener releases the port when a callback times out', async () => {
   const listener = await startOAuthListener({ timeoutMs: 40 })
   const callback = listener.waitForCallback()
 
@@ -225,6 +225,8 @@ test('startOAuthListener rejects a callback that times out', async () => {
     await expect(callback).rejects.toThrow(
       'Timed out waiting for OAuth callback',
     )
+    const next = await startOAuthListener()
+    await next.close()
   } finally {
     await listener.close()
   }
