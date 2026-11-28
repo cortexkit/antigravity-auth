@@ -4,7 +4,7 @@ import type { WaitCheckpoint } from '../limits/decide.js';
 /** The parts of the OpenCode 2 plugin context the installer uses. */
 export type OpenCode2HookContext = {
     readonly session: Pick<Plugin.Context['session'], 'hook'>;
-    /** Used only to forget per-session records when a session is deleted. */
+    /** Used to forget deleted sessions and release unpinned retries when execution ends. */
     readonly event?: Pick<Plugin.Context['event'], 'subscribe'>;
 };
 export type RequestKind = SessionRequestKind;
@@ -280,9 +280,10 @@ export interface OpenCode2AuthAdapter<Q = unknown, A = unknown, Choice extends C
     chooseAccount(input: ChooseAccountInput): Promise<Choice> | Choice;
     /**
      * Releases a kept retry choice that will not be used: no retry, a changed
-     * model or agent, cancellation of a queued retry (session idle), session forgetting/deletion,
-     * disposal, record eviction or a targeted hold's wake re-check. A hold
-     * releases the refused account's choice.
+     * model or agent, a user interrupt, a non-shutdown terminal event for a retry
+     * without an output pin, session forgetting/deletion, disposal, record
+     * eviction or a targeted hold's wake re-check. A hold releases the refused
+     * account's choice.
      * Called once with the original choose input plus its returned accountId,
      * never for a used choice. Awaited before any later chooseAccount for the
      * same session; errors are logged and swallowed. A model/agent change
@@ -468,9 +469,10 @@ export interface OpenCode2AuthAdapter<Q = unknown, A = unknown, Choice extends C
     retrySameAccount?(input: SameAccountRetryInput): Promise<SameAccountRetryResult | undefined> | SameAccountRetryResult | undefined;
     /**
      * Releases a returned same-account recovery that will not be sent: a rejected
-     * account ID, selection revocation, changed model/agent, cancellation (session
-     * idle), forgetting/deletion, disposal or eviction. Receives the original
-     * callback input and returned accountId, once, never for a consumed recovery.
+     * account ID, selection revocation, changed model/agent, a user interrupt,
+     * a non-shutdown terminal event for a retry without an output pin,
+     * forgetting/deletion, disposal or eviction. Receives the original callback
+     * input and returned accountId, once, never for a consumed recovery.
      * Awaited before later selection for the session; errors are logged and swallowed.
      * A callback that declines or throws must clean up its own uncommitted state.
      */
@@ -635,6 +637,6 @@ export interface OpenCode2AuthInstallation<Q, A = unknown> {
     forgetSession(sessionID: string): void;
     /** Number of attempts held. */
     readonly size: number;
-    /** Removes every hook, revokes in-flight auth and stops listening for session deletion. */
+    /** Removes every hook, revokes in-flight auth and stops listening for session events. */
     dispose(): Promise<void>;
 }

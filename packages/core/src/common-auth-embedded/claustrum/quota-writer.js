@@ -3,7 +3,7 @@ import { createLogger } from '../logger/index.js';
 import { QUOTA_COMMIT_INTERVAL_MS, quotaCommitTimer, } from '../quota/commit-interval.js';
 import { isQuotaObservation } from '../quota/index.js';
 import { quotaFields } from '../quota/pending.js';
-import { applyVaultQuota, mutateVaultRoster, } from './roster.js';
+import { applyVaultQuota, applyVaultRowQuota, mutateVaultRoster, } from './roster.js';
 // Every consumer of the same file shares one mailbox and one lock waiter.
 const writers = new Map();
 const logger = createLogger('claustrum');
@@ -85,15 +85,24 @@ function orderedFields(pending) {
 }
 /** Overlay uncommitted observations when a consumer reloads the durable roster. */
 export function pendingVaultQuota(path, roster) {
+    return overlayPendingVaultQuota(path, roster, (current, publication) => applyVaultQuota(current, publication).roster);
+}
+/** A receipt can bind an account before the writer commits the reading. */
+export function pendingVaultQuotaRow(path, row) {
+    if (!row)
+        return undefined;
+    return overlayPendingVaultQuota(path, row, (current, publication) => applyVaultRowQuota(current, publication) ?? current);
+}
+function overlayPendingVaultQuota(path, value, apply) {
     const writer = writers.get(resolve(path));
     if (writer) {
         for (const field of orderedFields(writer.pending)) {
             if (field.priorReading)
-                roster = applyVaultQuota(roster, field.priorReading).roster;
-            roster = applyVaultQuota(roster, field.publication).roster;
+                value = apply(value, field.priorReading);
+            value = apply(value, field.publication);
         }
     }
-    return roster;
+    return value;
 }
 /**
  * Whether this process holds quota readings for `path` that no commit of the

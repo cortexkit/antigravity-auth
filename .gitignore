@@ -78,3 +78,4 @@ package-lock.json
 !/tools/common-auth-build/inputs/cortexkit-common-auth-0.56.1.tgz
 !/tools/common-auth-build/inputs/cortexkit-common-auth-0.57.0.tgz
 !/tools/common-auth-build/inputs/cortexkit-common-auth-0.59.0.tgz
+!/tools/common-auth-build/inputs/cortexkit-common-auth-0.60.3.tgz

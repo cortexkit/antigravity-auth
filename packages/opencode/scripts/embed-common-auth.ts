@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.59.0.tgz'
-export const producerVersion = '0.59.0'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.60.3.tgz'
+export const producerVersion = '0.60.3'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 508683,
-  shasum: '2bd214dc6ba9c99c083c9f4f7de91d6cc45fa7b2',
-  sha256: '5965d48a94eac8c093b28926d6d02680874ce0e7f01b5bf4e611dc62ab2de091',
-  sri: 'sha512-u1mfeY1/9+k4RAZ88HWHTEwxYAwT3RJqwJe7O5PLH9S4FrrL4y0FWIsogphOVwuPrV8XPk49aiq985PcBjwjkQ==',
+  archiveBytes: 512007,
+  shasum: 'afb241cae3c170b2a2701b54080622a46a701791',
+  sha256: 'dbb71f89e1d67047fb8681f42a3cc7428abf1d0fdd50d81786d0dadca4b35d4d',
+  sri: 'sha512-afLJ6DFxnCfeX2NBvDWZMZNtZDmz1+9L5YKkbKwPpqdBmK6ZRM4uGDG185LHyGqogQgFcpC4SKR61F+9jok7pw==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -238,8 +238,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/consumer.js',
-    42662,
-    'c257a0ed546c9e55ee93a77a3d2247d8e65274f0dfb944b676f9da1ad23a3df5',
+    42595,
+    'eb248b092337c4046ad5eb4016203406dbfb71e66bd70d05a505a0a31d59bb8a',
   ],
   [
     'claustrum/custody.d.ts',
@@ -333,23 +333,23 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/quota-writer.d.ts',
-    1483,
-    'c3cafec7057092a67d443667bee50b19333dcf3a8d14b63c9fbe4ac3989ba389',
+    1701,
+    'd4b9253041bee6b82f16c74039072cf522939fd9cf010fa28bc577161d9c9129',
   ],
   [
     'claustrum/quota-writer.js',
-    8527,
-    '5375e7d8a300e73f4398d610090834095fd22ba4b3830f3c62d142a67dcbe9fd',
+    8984,
+    '202223e3894fb3fb4dad6bd379f87c80a647c43805cea185cc839814003199d4',
   ],
   [
     'claustrum/roster.d.ts',
-    15332,
-    'c0a2d424b1d9bd4668550e3cdef5eb5be7b48aba03395c04ca8b443d87e55962',
+    15649,
+    'cdc7317fbf286bdb3faee1a08ab35408f0a09b7ee94ca0e245eeff7ef92af8e0',
   ],
   [
     'claustrum/roster.js',
-    40518,
-    '2952d02e5ed116d06096166135e0c9e103622320f8fd84819235efa72ab55ce0',
+    41122,
+    '75e3ed5c99353cd97d9054444de685101101eefe2b781d772306ac74352aa503',
   ],
   [
     'claustrum/shutdown.js',
@@ -653,8 +653,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'opencode2/install.js',
-    68364,
-    'edd68af7b88418a514783fbe4ed91e95071340187979cf643c6e8b5e60f3afd7',
+    76524,
+    '1661ae22d7f1d7db5a7318c8b52a92457765a705817d273a7b8e0ae974739c74',
   ],
   [
     'opencode2/integration.d.ts',
@@ -678,8 +678,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'opencode2/types.d.ts',
-    32971,
-    '955be769b8aacbc13f51d16a94639658424b3e02e29c2a252b4b872bfde9096f',
+    33088,
+    '417625484f0337614ffb6cad797c9ac2025ca46a089e4b042be8b6853101ecbd',
   ],
   [
     'pi-slot/index.d.ts',
@@ -1437,15 +1437,15 @@ const routingAccessorCanonical: readonly CanonicalEntry[] = [
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.d.ts',
     output: 'routing-accessor/index.d.ts',
-    bytes: 11504,
-    hash: 'c4fd60763ebcf2600021364a6fd8cf4ddc7153eb2dc07deb7dd6f9856317f975',
+    bytes: 12682,
+    hash: 'fa99d2d164451fb6cbd5f76662435dec661129950bcd9141443ef959923e23c8',
   },
   {
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.js',
     output: 'routing-accessor/index.js',
-    bytes: 27102,
-    hash: '4e74d0a0284cc04924e176b2c88eefa8dd97feac601b55893c3dc5fdb3dc9207',
+    bytes: 30290,
+    hash: '18456f81e55d80d31711fa7adb359b781e20cbaddb2ca6633129a0e96480ca08',
   },
 ]
 
@@ -1584,7 +1584,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    'fe29778ea4b13fb1a0c0209548d0709c4ce79a438bd4b8108769d6295a23f721'
+    '6979fc0de7cbd783c48912921c9939cfc9d7eb5499761c2f18591c0276c4bfaa'
   )
     throw new Error('publication: manifest bytes')
 }

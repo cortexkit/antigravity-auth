@@ -6,8 +6,8 @@ import { readClaustrumEnrollmentToken } from './enrollment.js';
 import { ClaustrumConsumerError } from './errors.js';
 import { connectVaultHost, hasVaultHost } from './host.js';
 import { acquireInsulaQuotaSource, } from './insula.js';
-import { pendingVaultQuota, retainVaultQuotaWriter } from './quota-writer.js';
-import { acceptVaultRoute, applyVaultQuota, declineVaultRoute, forgetPendingVaultDiscovery, readVaultRoster, recordVaultAccountQuota, recordVaultQuota, refreshVaultRoster, reorderVaultRoster, vaultRoutingRows, } from './roster.js';
+import { pendingVaultQuota, pendingVaultQuotaRow, retainVaultQuotaWriter, } from './quota-writer.js';
+import { acceptVaultRoute, applyVaultQuota, declineVaultRoute, forgetPendingVaultDiscovery, readVaultRoster, readVaultRosterRow, recordVaultAccountQuota, recordVaultQuota, refreshVaultRoster, reorderVaultRoster, vaultRoutingRows, } from './roster.js';
 import { drainShutdown, shutdownWarning } from './shutdown.js';
 import { SAFETY_POLL_MS } from './watch.js';
 /**
@@ -476,9 +476,7 @@ export class ClaustrumConsumer {
         try {
             if (!hasVaultHost())
                 await readClaustrumEnrollmentToken(this.#options.tokenPath);
-            const roster = pendingVaultQuota(this.#options.rosterPath, await readVaultRoster(this.#options.rosterPath));
-            const row = roster?.rows.find((entry) => entry.routeId === routeId);
-            return this.#normalizeInsulaQuota(row?.accountIdentity);
+            return this.#normalizeInsulaQuota(await this.#lookupRosterAccount(routeId));
         }
         catch {
             return undefined;
@@ -492,8 +490,7 @@ export class ClaustrumConsumer {
         try {
             if (!hasVaultHost())
                 await readClaustrumEnrollmentToken(this.#options.tokenPath);
-            const roster = pendingVaultQuota(this.#options.rosterPath, await readVaultRoster(this.#options.rosterPath));
-            const account = roster?.rows.find((row) => row.routeId === routeId)?.accountIdentity;
+            const account = await this.#lookupRosterAccount(routeId);
             if (!account || !this.#insula)
                 return { miss: 'unreachable' };
             const result = this.#insula.source.lookup(options.provider, account, (this.#options.now ?? Date.now)());
@@ -507,6 +504,11 @@ export class ClaustrumConsumer {
         catch {
             return { miss: 'unreachable' };
         }
+    }
+    async #lookupRosterAccount(routeId) {
+        const path = this.#options.rosterPath;
+        const row = await readVaultRosterRow(path, routeId);
+        return pendingVaultQuotaRow(path, row)?.accountIdentity;
     }
     /** Skip the fallback poll while insula is cold or its upstream fetch failed. */
     async pollInsulaQuotaForRoute(routeId, fallback) {

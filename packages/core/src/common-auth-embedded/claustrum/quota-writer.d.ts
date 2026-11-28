@@ -1,6 +1,6 @@
 import { type QuotaCommitTimer } from '../quota/commit-interval.js';
 import { type QuotaObservation } from '../quota/index.js';
-import { type QuotaReceipt, type VaultRosterFile } from './roster.js';
+import { type QuotaReceipt, type VaultRosterFile, type VaultRosterRow } from './roster.js';
 export type VaultQuotaPublication = {
     routeId: string;
     accountIdentity?: string;
@@ -14,6 +14,8 @@ export declare function retainVaultQuotaWriter(path: string, listener: Listener,
 export declare function enqueueVaultQuota(path: string, publication: VaultQuotaPublication): Promise<boolean>;
 /** Overlay uncommitted observations when a consumer reloads the durable roster. */
 export declare function pendingVaultQuota(path: string, roster: VaultRosterFile | undefined): VaultRosterFile | undefined;
+/** A receipt can bind an account before the writer commits the reading. */
+export declare function pendingVaultQuotaRow(path: string, row: VaultRosterRow | undefined): VaultRosterRow | undefined;
 /**
  * Whether this process holds quota readings for `path` that no commit of the
  * durable roster has written yet, so a reader of the file alone is not seeing

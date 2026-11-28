@@ -1,6 +1,6 @@
 /**
- * Optional THALAMUS routing for vault mode, plugin wait reports and advisory turn
- * notes for request shaping. Account ids are vault account ids, not local pool
+ * Optional THALAMUS routing for vault mode, billing, wait and fallback reports,
+ * and advisory turn notes. Account ids are vault account ids, not local pool
  * rows. Nothing is persisted here; plugins on routes the runner does not serve
  * get no turn notes.
  */
@@ -115,6 +115,32 @@ export interface BillingUsage {
     reasoning?: number;
     reasoningIncludedInOutput?: boolean;
 }
+type FallbackBy = 'client' | 'provider';
+type FallbackCause = 'refused_here' | 'round';
+type BillingFallbackInput = {
+    hostRequestId: string;
+    requestedModel: string;
+    category?: string;
+    round?: {
+        steps: number;
+        steps_left: number;
+    };
+} & ({
+    role: 'refused';
+    by: FallbackBy;
+    cause?: never;
+    credited?: never;
+} | {
+    role: 'answer';
+    by: 'client';
+    cause: FallbackCause;
+    credited?: boolean;
+} | {
+    role: 'answer';
+    by: 'provider';
+    cause: FallbackCause;
+    credited?: never;
+});
 /** Keep this closed list aligned with the routing contract when adding a reason. */
 export declare const PLUGIN_WAIT_REASONS: readonly ['account_limit', 'account_free', 'rate_limited', 'server_busy', 'quota_reading', 'routing_hold'];
 export type PluginWaitReason = (typeof PLUGIN_WAIT_REASONS)[number];
@@ -194,6 +220,12 @@ export type ReportRoutingInput = (RoutingReportIdentity & ({
     outcome?: 'resumed' | 'cancelled' | 'abandoned';
 } | {
     sessionId: string;
+    kind: 'fallback_attempt';
+    requestId: string;
+    by: FallbackBy;
+    cause: FallbackCause;
+} | {
+    sessionId: string;
     kind: 'billing';
     attemptId: string;
     requestKind: BillingRequestKind;
@@ -221,6 +253,7 @@ export type ReportRoutingInput = (RoutingReportIdentity & ({
             stopReason?: CacheWarmStopReason;
         };
     };
+    fallback?: BillingFallbackInput;
 };
 /**
  * Read advisory input for request shaping, in landing order, without persisting
@@ -244,11 +277,16 @@ export declare function turnNotes(sessionId: string): readonly {
  * floor or choose another account afterwards.
  */
 export declare function askRouting<Candidate extends RoutingCandidate, Refusals extends boolean = false>(input: AskRoutingInput<Candidate, Refusals>): Promise<RoutingSelection<Candidate> | (Refusals extends true ? RoutingRefusal : never) | undefined>;
+export type RoutingCapacityWaitReason = 'capacity' | 'no_answer';
 /**
  * Retry the same routing question until capacity opens or routing gives a
- * different answer. There is no overall deadline: a capacity wait is never
- * terminal. Pass an AbortSignal when available; OpenCode 2's WebSocket
- * handshake has no AbortSignal.
+ * different answer. An initial missing answer returns undefined as usual.
+ * After a capacity refusal, retry a missing answer after one second: routing
+ * already reported a full cap, and silence does not show capacity has opened.
+ * A custom `sleep(ms, signal, { reason })` gets `capacity` after a capacity
+ * refusal and `no_answer` after a missing answer during the wait.
+ * There is no overall deadline. Pass an AbortSignal when available; OpenCode 2's
+ * WebSocket handshake has no AbortSignal.
  *
  * Each ask sends `waits_for_capacity: true`. Without that flag, the relay
  * maps a capacity refusal to `account_selection_final` so a caller that
@@ -257,12 +295,15 @@ export declare function askRouting<Candidate extends RoutingCandidate, Refusals 
 export declare function askRoutingUntilCapacity<Candidate extends RoutingCandidate>(input: AskRoutingInput<Candidate, boolean>, options: {
     signal?: AbortSignal;
     now?: () => number;
-    sleep?: (ms: number, signal: AbortSignal | undefined) => Promise<void>;
+    sleep?: (ms: number, signal: AbortSignal | undefined, details: {
+        reason: RoutingCapacityWaitReason;
+    }) => Promise<void>;
 }): Promise<RoutingSelection<Candidate> | RoutingRefusal | undefined>;
 /**
- * Report a vault request, account backoff, billing result, plugin wait or
- * turn-note event without waiting for routing. Only contract fields are sent,
- * and all accessor failures are ignored. Headers must already be limited to
- * rate-limit headers by the caller; values are not filtered or redacted here.
+ * Report a vault request, account backoff, billing result, fallback attempt,
+ * plugin wait or turn-note event without waiting for routing. Only contract
+ * fields are sent, and all accessor failures are ignored. Headers must already
+ * be limited to rate-limit headers by the caller; values are not filtered or
+ * redacted here.
  */
 export declare function reportRouting(input: ReportRoutingInput): void;

@@ -388,7 +388,7 @@ export async function preparePublicMigrationConsumer(
   }
   if (
     packageManifest?.name !== '@cortexkit/common-auth' ||
-    packageManifest.version !== '0.59.0'
+    packageManifest.version !== '0.60.3'
   )
     throw new Error('public package inventory differs')
   const exports = record(packageManifest.exports)

@@ -114,6 +114,8 @@ export declare function vaultRoutingRows(roster: VaultRosterFile | undefined): R
  */
 export declare function decodedVaultRoster(roster: VaultRosterFile): VaultRosterFile;
 export declare function readVaultRoster(path: string): Promise<VaultRosterFile | undefined>;
+/** Copy only the requested row so background lookups cannot mutate the cache. */
+export declare function readVaultRosterRow(path: string, routeId: string): Promise<VaultRosterRow | undefined>;
 /** The ownership assertion available to a roster mutation callback. */
 export interface VaultRosterLockContext {
     assertOwned: () => Promise<void>;
@@ -217,6 +219,7 @@ export declare function applyVaultQuota(current: VaultRosterFile | undefined, in
     roster: VaultRosterFile | undefined;
     kept: boolean;
 };
+export declare function applyVaultRowQuota(row: VaultRosterRow, input: VaultQuotaPublication): VaultRosterRow | undefined;
 export declare function forgetPendingVaultDiscovery(path: string): void;
 /**
  * Whether `error` from a roster commit at `path` means another writer had the

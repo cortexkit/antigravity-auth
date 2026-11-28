@@ -1,6 +1,6 @@
 /**
- * Optional THALAMUS routing for vault mode, plugin wait reports and advisory turn
- * notes for request shaping. Account ids are vault account ids, not local pool
+ * Optional THALAMUS routing for vault mode, billing, wait and fallback reports,
+ * and advisory turn notes. Account ids are vault account ids, not local pool
  * rows. Nothing is persisted here; plugins on routes the runner does not serve
  * get no turn notes.
  */
@@ -10,6 +10,7 @@ import { routingHandle } from './handle.js';
 const REQUEST_ID_MAX_LENGTH = 128;
 // Give the bridge time to abandon the ask without waiting forever on a broken bridge.
 const ASK_JOIN_GRACE_MS = 500;
+const CAPACITY_RETRY_MS = 1_000;
 export { CACHE_WARM_STOP_REASONS, isCacheWarmStopReason, reportCacheTouch, reportCacheWarmStopped, sessionCachePolicy, sessionToolWait, } from './cache-policy.js';
 /** Keep this closed list aligned with the routing contract when adding a reason. */
 export const PLUGIN_WAIT_REASONS = [
@@ -33,6 +34,12 @@ function isBoundedControlFreeString(value, maxLength) {
 }
 function isRoutingCode(value) {
     return typeof value === 'string' && /^[a-z0-9._-]{1,64}$/.test(value);
+}
+function isFallbackBy(value) {
+    return value === 'client' || value === 'provider';
+}
+function isFallbackCause(value) {
+    return value === 'refused_here' || value === 'round';
 }
 function continueExhaustion(value) {
     if (!isObject(value) || Array.isArray(value))
@@ -104,6 +111,46 @@ function billingCache(value) {
         }
     }
     return Object.keys(cache).length > 0 ? cache : undefined;
+}
+function billingFallbackRound(value) {
+    if (!isObject(value) || Array.isArray(value))
+        return;
+    const { steps, steps_left } = value;
+    if (typeof steps !== 'number' ||
+        typeof steps_left !== 'number' ||
+        !Number.isSafeInteger(steps) ||
+        !Number.isSafeInteger(steps_left) ||
+        steps_left < 0 ||
+        steps_left > steps)
+        return;
+    return { steps, steps_left };
+}
+function billingFallback(value) {
+    if (!isObject(value) || Array.isArray(value))
+        return;
+    const { hostRequestId, role, by, requestedModel, category, cause, credited } = value;
+    if (!isBoundedControlFreeString(hostRequestId, 256) ||
+        !isNonEmptyString(requestedModel) ||
+        !isFallbackBy(by) ||
+        (role !== 'refused' && role !== 'answer'))
+        return;
+    if (role === 'answer' ? !isFallbackCause(cause) : 'cause' in value)
+        return;
+    const round = billingFallbackRound(value.round);
+    return {
+        host_request_id: hostRequestId,
+        role,
+        by,
+        requested_model: requestedModel,
+        ...(typeof category === 'string' && /^[a-z0-9_-]{1,64}$/.test(category)
+            ? { category }
+            : {}),
+        ...(role === 'answer' ? { cause } : {}),
+        ...(role === 'answer' && by === 'client' && typeof credited === 'boolean'
+            ? { credited }
+            : {}),
+        ...(round ? { round } : {}),
+    };
 }
 function billingUsage(value) {
     if (!isObject(value) || Array.isArray(value))
@@ -374,9 +421,13 @@ async function sleepForCapacity(ms, signal) {
 }
 /**
  * Retry the same routing question until capacity opens or routing gives a
- * different answer. There is no overall deadline: a capacity wait is never
- * terminal. Pass an AbortSignal when available; OpenCode 2's WebSocket
- * handshake has no AbortSignal.
+ * different answer. An initial missing answer returns undefined as usual.
+ * After a capacity refusal, retry a missing answer after one second: routing
+ * already reported a full cap, and silence does not show capacity has opened.
+ * A custom `sleep(ms, signal, { reason })` gets `capacity` after a capacity
+ * refusal and `no_answer` after a missing answer during the wait.
+ * There is no overall deadline. Pass an AbortSignal when available; OpenCode 2's
+ * WebSocket handshake has no AbortSignal.
  *
  * Each ask sends `waits_for_capacity: true`. Without that flag, the relay
  * maps a capacity refusal to `account_selection_final` so a caller that
@@ -395,32 +446,43 @@ export async function askRoutingUntilCapacity(input, options) {
                 ? input.requestId
                 : randomUUID(),
         };
+    let waitingForCapacity = false;
     while (true) {
         signal?.throwIfAborted();
         const answer = await askRoutingOnce(request, true);
         signal?.throwIfAborted();
-        if (answer && 'refused' in answer) {
-            const { code, resetsAtMs } = answer.refused;
-            if (code === 'concurrency_full' && resetsAtMs !== undefined) {
-                const remainingMs = resetsAtMs - now();
-                signal?.throwIfAborted();
-                try {
-                    await sleep(remainingMs < 0 ? 1000 : remainingMs, signal);
-                }
-                finally {
-                    signal?.throwIfAborted();
-                }
-                continue;
-            }
+        let waitMs = CAPACITY_RETRY_MS;
+        let reason;
+        if (answer &&
+            'refused' in answer &&
+            answer.refused.code === 'concurrency_full' &&
+            answer.refused.resetsAtMs !== undefined) {
+            waitingForCapacity = true;
+            const remainingMs = answer.refused.resetsAtMs - now();
+            waitMs = remainingMs < 0 ? CAPACITY_RETRY_MS : remainingMs;
+            reason = 'capacity';
         }
-        return answer;
+        else if (answer === undefined && waitingForCapacity) {
+            reason = 'no_answer';
+        }
+        else {
+            return answer;
+        }
+        signal?.throwIfAborted();
+        try {
+            await sleep(waitMs, signal, { reason });
+        }
+        finally {
+            signal?.throwIfAborted();
+        }
     }
 }
 /**
- * Report a vault request, account backoff, billing result, plugin wait or
- * turn-note event without waiting for routing. Only contract fields are sent,
- * and all accessor failures are ignored. Headers must already be limited to
- * rate-limit headers by the caller; values are not filtered or redacted here.
+ * Report a vault request, account backoff, billing result, fallback attempt,
+ * plugin wait or turn-note event without waiting for routing. Only contract
+ * fields are sent, and all accessor failures are ignored. Headers must already
+ * be limited to rate-limit headers by the caller; values are not filtered or
+ * redacted here.
  */
 export function reportRouting(input) {
     try {
@@ -497,6 +559,21 @@ export function reportRouting(input) {
                     };
                     break;
                 }
+                case 'fallback_attempt': {
+                    const { requestId, by, cause } = input;
+                    if (!isNonEmptyString(sessionId) ||
+                        !isBoundedControlFreeString(requestId, 256) ||
+                        !isFallbackBy(by) ||
+                        !isFallbackCause(cause))
+                        return;
+                    payload = {
+                        kind: 'fallback_attempt',
+                        request_id: requestId,
+                        by,
+                        cause,
+                    };
+                    break;
+                }
                 case 'billing': {
                     const { attemptId, requestKind, credentialId, provider, model, outcome, accountId, providerRequestId, providerResponseId, userMessageId, status, attempt, chargeBasis, usage: inputUsage, usageByModel: inputUsageByModel, cache: inputCache, } = input;
                     if (!isNonEmptyString(attemptId) ||
@@ -515,6 +592,13 @@ export function reportRouting(input) {
                         return;
                     const usage = billingUsage(inputUsage);
                     const cache = billingCache(inputCache);
+                    let fallback;
+                    try {
+                        fallback = billingFallback(input.fallback);
+                    }
+                    catch {
+                        // Unreadable fallback metadata must not suppress billing.
+                    }
                     const usageByModel = [];
                     if (Array.isArray(inputUsageByModel)) {
                         for (const entry of inputUsageByModel) {
@@ -568,6 +652,7 @@ export function reportRouting(input) {
                             ? { usage_by_model: usageByModel }
                             : {}),
                         ...(cache ? { cache } : {}),
+                        ...(fallback ? { fallback } : {}),
                     };
                     break;
                 }
