@@ -81,6 +81,8 @@ export const DISK_TEST_FILES: Readonly<Record<string, string>> = {
     'Ceremony-lock refusal, credential preservation, and directory permission checks.',
   'packages/opencode/src/plugin/ga-shared-vault-custody.test.ts':
     'Shared custody quota producer takes the real fenced poll lock; private-mode vault fixtures.',
+  'packages/opencode/src/plugin/ga-location-services-cancel-queued-read.test.ts':
+    'Location runtime initialization uses a temporary OpenCode config and settings directory.',
   'packages/opencode/src/plugin/vault-stall-recovery.test.ts':
     'Vault source recovery over private-mode enrollment and roster files.',
   'packages/opencode/src/older-generation-state.test.ts':

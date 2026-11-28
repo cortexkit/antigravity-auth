@@ -6,6 +6,7 @@
 - The Antigravity menu leaves an unreadable `antigravity.json` untouched and asks you to fix it before saving settings (issue #96, thanks @iceteaSA).
 - Corrected several docs and code comments that no longer matched the code (issue #97, thanks @iceteaSA).
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
+- On OpenCode 2, cancelling an Antigravity sidebar update no longer waits for an earlier update to finish (issue #104, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 

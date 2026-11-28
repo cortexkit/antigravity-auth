@@ -2770,10 +2770,17 @@ export function createGaLocationServicesFactory(
           state: {
             read(request) {
               return run(() => {
+                const { signal } = request
+                signal.throwIfAborted()
+                const cancelled = Promise.withResolvers<never>()
+                const abort = () => cancelled.reject(signal.reason)
+                signal.addEventListener('abort', abort, { once: true })
                 const pending = reads.then(async () => {
+                  // Once the read starts, keep it tracked until it finishes.
+                  signal.removeEventListener('abort', abort)
                   if (closing)
                     throw new Error('The location services are disposed')
-                  if (request.signal.aborted) throw request.signal.reason
+                  signal.throwIfAborted()
                   for (let attempt = 0; attempt < 2; attempt++) {
                     // The authority read before the state read also selects
                     // the services; the read after it confirms nothing changed.
@@ -2788,7 +2795,7 @@ export function createGaLocationServicesFactory(
                   )
                 })
                 reads = pending.catch(() => undefined)
-                return pending
+                return Promise.race([pending, cancelled.promise])
               })
             },
           },
