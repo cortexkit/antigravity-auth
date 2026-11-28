@@ -117,6 +117,7 @@ describe('issue69 locked reading clears', () => {
               modelCount: 1,
               remainingFraction: 0.8,
               windows: [
+                { window: '5h', remainingFraction: 0.8, resetTime },
                 { window: 'weekly', remainingFraction: 0.8, resetTime },
               ],
             },
@@ -205,6 +206,7 @@ describe('issue69 locked reading clears', () => {
               modelCount: 1,
               resetTime,
               windows: [
+                { window: '5h' as const, remainingFraction: 0.8, resetTime },
                 {
                   window: 'weekly' as const,
                   remainingFraction: 0.8,
@@ -3776,6 +3778,11 @@ describe('issue69 legacy local upgrade', () => {
                 modelCount: 1,
                 windows: [
                   {
+                    window: '5h',
+                    remainingFraction: 1,
+                    resetTime: new Date(now + 5 * 60 * 60 * 1000).toISOString(),
+                  },
+                  {
                     window: 'weekly',
                     remainingFraction: 1,
                     resetTime: new Date(now + 99_000_000).toISOString(),
@@ -3833,6 +3840,11 @@ describe('issue69 legacy local upgrade', () => {
               remainingFraction: 1,
               modelCount: 1,
               windows: [
+                {
+                  window: '5h',
+                  remainingFraction: 1,
+                  resetTime: new Date(now + 5 * 60 * 60 * 1000).toISOString(),
+                },
                 {
                   window: 'weekly',
                   remainingFraction: 1,

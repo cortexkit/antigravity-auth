@@ -1722,7 +1722,10 @@ describe('issue69 pool-file reading persistence', () => {
         gemini: {
           remainingFraction: 1,
           modelCount: 1,
-          windows: [{ window: 'weekly', remainingFraction: 1, resetTime }],
+          windows: [
+            { window: '5h', remainingFraction: 1, resetTime },
+            { window: 'weekly', remainingFraction: 1, resetTime },
+          ],
         },
       })
       await manager.saveToDiskReplace()

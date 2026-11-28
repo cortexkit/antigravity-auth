@@ -213,7 +213,7 @@ describe('issue69 dated quota evidence', () => {
           remainingFraction: 0.9,
           modelCount: 1,
           resetTime: new Date(start + long).toISOString(),
-          windows: [windowWithQuota('weekly', 0.9)],
+          windows: [windowWithQuota('5h', 0.9), windowWithQuota('weekly', 0.9)],
         },
       })
       expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
@@ -237,7 +237,10 @@ describe('issue69 dated quota evidence', () => {
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBeNull()
 
     advance(1)
-    pool.updateQuotaCache(0, geminiQuota(geminiBucket('weekly')))
+    pool.updateQuotaCache(
+      0,
+      geminiQuota(geminiBucket('5h'), geminiBucket('weekly')),
+    )
     expect(row.rateLimitResetTimes[key]).toBeUndefined()
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBe(row)
   })
@@ -264,6 +267,96 @@ describe('issue69 dated quota evidence', () => {
     expect(row.rateLimitResetTimes[key]).toBeUndefined()
   })
 
+  it('keeps the later five-hour mark when only weekly quota returns', () => {
+    const { pool, row, advance } = manager()
+    const reset = start + 4 * hour
+    pool.markRateLimited(row, 60_000, 'gemini', model)
+    advance(1)
+    pool.updateQuotaCache(
+      0,
+      geminiQuota(
+        {
+          ...geminiBucket('5h'),
+          remainingFraction: 0,
+          resetTime: new Date(reset).toISOString(),
+        },
+        {
+          ...geminiBucket('weekly'),
+          remainingFraction: 0,
+          resetTime: new Date(start + hour).toISOString(),
+        },
+      ),
+    )
+    expect(row.rateLimitResetTimes[key]).toBe(reset)
+
+    advance(hour)
+    pool.updateQuotaCache(0, geminiQuota(geminiBucket('weekly')))
+    expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
+    expect(row.rateLimitResetTimes[key]).toBe(reset)
+
+    advance(1)
+    pool.updateQuotaCache(0, geminiQuota(geminiBucket('5h')))
+    expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+  })
+
+  it('keeps a confirmed 90-minute weekly mark after a windowless reading', () => {
+    const { pool, row, advance } = manager()
+    const delay = 90 * 60_000
+    const reset = start + delay
+    pool.updateQuotaCache(
+      0,
+      geminiQuota({
+        ...geminiBucket('weekly'),
+        remainingFraction: 0,
+        resetTime: new Date(reset).toISOString(),
+      }),
+    )
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      delay,
+    )
+    expect(row.rateLimitResetTimes[key]).toBe(reset)
+
+    advance(1)
+    pool.updateQuotaCache(0, {
+      gemini: { modelCount: 1, remainingFraction: 0.8 },
+    })
+    expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
+    expect(row.rateLimitResetTimes[key]).toBe(reset)
+    expect(row.rateLimitWindow?.[key]).toBe('weekly')
+
+    advance(delay - 1)
+    expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+  })
+
+  it.each([
+    ['5h', hour],
+    ['weekly', 90 * 60_000],
+  ] as const)('tags a short mark %s by its matching reset, or the latest empty reset if none match', (window, retry) => {
+    const { pool, row } = manager()
+    pool.updateQuotaCache(
+      0,
+      geminiQuota(
+        {
+          ...geminiBucket('5h'),
+          remainingFraction: 0,
+          resetTime: new Date(start + hour).toISOString(),
+        },
+        {
+          ...geminiBucket('weekly'),
+          remainingFraction: 0,
+          resetTime: new Date(start + 4 * hour).toISOString(),
+        },
+      ),
+    )
+    pool.markRateLimited(row, retry, 'gemini', model)
+    expect(row.rateLimitResetTimes[key]).toBe(start + retry)
+    expect(row.rateLimitWindow?.[key]).toBe(window)
+  })
+
   it('keeps a Gemini mark extended to a weekly reset when five-hour quota returns near the reset', () => {
     const { pool, row, advance } = manager()
     pool.markRateLimited(row, 60_000, 'gemini', model)
@@ -281,7 +374,7 @@ describe('issue69 dated quota evidence', () => {
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBeNull()
   })
 
-  it('clears an unconfirmed short retry mark with weekly-only Gemini quota', () => {
+  it('clears an unconfirmed short Gemini retry mark only with a complete reading', () => {
     const { pool, row, advance } = manager()
     pool.markRateLimitedWithReason(
       row,
@@ -292,8 +385,21 @@ describe('issue69 dated quota evidence', () => {
     )
     expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
 
+    for (const partial of [
+      { gemini: { modelCount: 1, remainingFraction: 1 } },
+      geminiQuota(geminiBucket('weekly')),
+      geminiQuota(geminiBucket('weekly'), geminiBucket('5h', true)),
+      geminiQuota(geminiBucket('5h')),
+    ]) {
+      advance(1)
+      pool.updateQuotaCache(0, partial)
+      expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
+    }
     advance(1)
-    pool.updateQuotaCache(0, geminiQuota(geminiBucket('weekly')))
+    pool.updateQuotaCache(
+      0,
+      geminiQuota(geminiBucket('5h'), geminiBucket('weekly')),
+    )
     expect(row.rateLimitResetTimes[key]).toBeUndefined()
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBe(row)
   })
@@ -324,7 +430,7 @@ describe('issue69 dated quota evidence', () => {
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBe(row)
   })
 
-  it('requires weekly quota for a legacy mark more than five hours from reset', () => {
+  it('requires both Gemini windows for a legacy mark more than five hours from reset', () => {
     const { pool, row, advance } = manager(undefined, true, true)
     row.rateLimitWrittenAt = { [key]: start }
     advance(1)
@@ -333,11 +439,18 @@ describe('issue69 dated quota evidence', () => {
 
     advance(1)
     pool.updateQuotaCache(0, geminiQuota(geminiBucket('weekly')))
+    expect(row.rateLimitResetTimes[key]).toBe(start + long)
+
+    advance(1)
+    pool.updateQuotaCache(
+      0,
+      geminiQuota(geminiBucket('5h'), geminiBucket('weekly')),
+    )
     expect(row.rateLimitResetTimes[key]).toBeUndefined()
     expect(pool.getCurrentOrNextForFamily('gemini', model)).toBe(row)
   })
 
-  it('classifies the limiting window at the reading time, not when it is processed', () => {
+  it('does not guess the limiting window from the remaining wait', () => {
     const { pool, row, advance } = manager()
     pool.markRateLimited(row, 6 * hour, 'gemini', model)
     advance(2 * hour)
@@ -348,6 +461,30 @@ describe('issue69 dated quota evidence', () => {
       start + 1,
     )
     expect(row.rateLimitResetTimes[key]).toBe(start + 6 * hour)
+  })
+
+  it('needs both third-party windows to clear an untagged Claude mark', () => {
+    const { pool, row, advance } = manager()
+    const claude = 'claude-sonnet-5-5-low'
+    pool.markRateLimited(row, hour, 'claude', claude)
+    advance(1)
+    pool.updateQuotaCache(0, {
+      'non-gemini': {
+        modelCount: 1,
+        remainingFraction: 1,
+        windows: [windowWithQuota('5h')],
+      },
+    })
+    expect(pool.isRateLimited(row, 'claude', claude)).toBe(true)
+    advance(1)
+    pool.updateQuotaCache(0, {
+      'non-gemini': {
+        modelCount: 1,
+        remainingFraction: 1,
+        windows: [windowWithQuota('5h'), windowWithQuota('weekly')],
+      },
+    })
+    expect(pool.isRateLimited(row, 'claude', claude)).toBe(false)
   })
 
   it('a short Argon mark still needs Argon weekly quota to clear', () => {
@@ -415,7 +552,7 @@ describe('issue69 dated quota evidence', () => {
       gemini: {
         remainingFraction: 1,
         modelCount: 1,
-        windows: [windowWithQuota('weekly')],
+        windows: [windowWithQuota('5h'), windowWithQuota('weekly')],
       },
       'gemini-argon': { remainingFraction: 0, modelCount: 1 },
     })
@@ -428,7 +565,7 @@ describe('issue69 dated quota evidence', () => {
       gemini: {
         remainingFraction: 1,
         modelCount: 1,
-        windows: [windowWithQuota('weekly')],
+        windows: [windowWithQuota('5h'), windowWithQuota('weekly')],
       },
     })
     expect(pool.isRateLimited(row, 'gemini', argon)).toBe(false)

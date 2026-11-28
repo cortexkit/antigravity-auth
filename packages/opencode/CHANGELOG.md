@@ -9,6 +9,7 @@
 - A newly opened OpenCode workspace honors the same longer vault rate-limit wait as workspaces already open (issue #100, thanks @iceteaSA)
 - If the vault stops responding, OpenCode no longer holds its account-state write locks indefinitely (issue #103, thanks @iceteaSA)
 - OpenCode refreshes vault quota readings whose timestamps are ahead of the clock instead of waiting for the clock to catch up (issue #105, thanks @iceteaSA)
+- Partial quota checks no longer end a rate-limit wait early: they must show room in the window that caused the wait, or in every window if the cause is unknown (issue #108, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 

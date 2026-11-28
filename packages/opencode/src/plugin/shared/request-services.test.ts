@@ -865,7 +865,17 @@ describe('harness rewrite and unconfirmed refusals', () => {
           resetTime: new Date(reset).toISOString(),
         },
       }
-      const room = { gemini: { remainingFraction: 0.8, modelCount: 1 } }
+      const room = {
+        gemini: {
+          remainingFraction: 0.8,
+          modelCount: 1,
+          windows: (['5h', 'weekly'] as const).map((window) => ({
+            window,
+            remainingFraction: 0.8,
+            resetTime: new Date(reset).toISOString(),
+          })),
+        },
+      }
       const h = harness({
         respond: async () => {
           if (reading.startsWith('background'))
@@ -2780,7 +2790,10 @@ describe('createRequestExecutor quota reset text', () => {
           remainingFraction: 1,
           modelCount: 1,
           resetTime,
-          windows: [{ window: 'weekly', remainingFraction: 1, resetTime }],
+          windows: [
+            { window: '5h', remainingFraction: 1, resetTime },
+            { window: 'weekly', remainingFraction: 1, resetTime },
+          ],
         },
       })
       const response = await executor.execute(url, CHAT_INIT())

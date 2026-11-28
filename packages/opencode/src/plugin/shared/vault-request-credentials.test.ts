@@ -440,7 +440,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 0.9,
           modelCount: 1,
-          windows: [quotaWindow('weekly', 0.9)],
+          windows: [quotaWindow('5h', 0.9), quotaWindow('weekly', 0.9)],
         },
       },
     })
@@ -504,7 +504,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 1,
           modelCount: 1,
-          windows: [quotaWindow('5h', 1)],
+          windows: [quotaWindow('5h', 1), quotaWindow('weekly', 1)],
         },
       },
     })
@@ -547,7 +547,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 1,
           modelCount: 1,
-          windows: [quotaWindow('weekly', 1)],
+          windows: [quotaWindow('5h', 1), quotaWindow('weekly', 1)],
         },
       },
     })
@@ -854,7 +854,7 @@ describe('vault pools sharing one provider-state file', () => {
         pool: VaultAccountPool,
         observedAt = now,
         remainingFraction = 0.8,
-        window: '5h' | 'weekly' = '5h',
+        window: '5h' | 'weekly' | 'both' = '5h',
       ) {
         expect(
           await checkVaultQuota({
@@ -865,7 +865,13 @@ describe('vault pools sharing one provider-state file', () => {
                   gemini: {
                     remainingFraction,
                     modelCount: 1,
-                    windows: [quotaWindow(window, remainingFraction)],
+                    windows:
+                      window === 'both'
+                        ? [
+                            quotaWindow('5h', remainingFraction),
+                            quotaWindow('weekly', remainingFraction),
+                          ]
+                        : [quotaWindow(window, remainingFraction)],
                   },
                 },
                 modelCount: 1,
@@ -994,7 +1000,7 @@ describe('vault pools sharing one provider-state file', () => {
     ).toBeNull()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     expect(
       (await f.read())?.metadata?.rateLimitResetTimes?.[key],
     ).toBeUndefined()
@@ -1014,7 +1020,7 @@ describe('vault pools sharing one provider-state file', () => {
     expect(b.row.rateLimitWrittenAt?.[key]).toBe(oldWrite)
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     expect(b.row.rateLimitResetTimes[key]).toBeUndefined()
     f.advance(100)
     await f.checkQuota(b.pool)
@@ -1051,7 +1057,7 @@ describe('vault pools sharing one provider-state file', () => {
     const b = await f.open()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     f.advance(100)
     await f.checkQuota(b.pool)
     a.pool.selector.recordRequest(a.row.index, 'gemini')
@@ -1090,7 +1096,7 @@ describe('vault pools sharing one provider-state file', () => {
     const b = await f.open()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     f.advance(100)
     await f.checkQuota(b.pool)
     await f.writeLegacyRepublish(oldWrite, oldWrite + weekly)
@@ -1157,7 +1163,7 @@ describe('vault pools sharing one provider-state file', () => {
 
     f.advance(10 * 60 * 1000)
     const p = await f.open()
-    await f.checkQuota(p.pool)
+    await f.checkQuota(p.pool, f.now(), 0.8, 'both')
     expect(
       (await f.read())?.metadata?.rateLimitResetTimes?.[key],
     ).toBeUndefined()

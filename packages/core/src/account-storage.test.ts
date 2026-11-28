@@ -142,21 +142,19 @@ it('a local pool usage save does not restore a mark cleared by another manager',
     a.markRateLimited(aRow!, weekly, 'gemini', model)
     await a.saveToDisk()
     const b = open(await loadAccountStorage(path))
-    const quota = (window: 'weekly' | '5h') => ({
+    const quota = (...windows: ('weekly' | '5h')[]) => ({
       gemini: {
         remainingFraction: 0.8,
         modelCount: 1,
-        windows: [
-          {
-            window,
-            remainingFraction: 0.8,
-            resetTime: new Date(now + weekly).toISOString(),
-          },
-        ],
+        windows: windows.map((window) => ({
+          window,
+          remainingFraction: 0.8,
+          resetTime: new Date(now + weekly).toISOString(),
+        })),
       },
     })
     now += 100
-    b.updateQuotaCache(0, quota('weekly'))
+    b.updateQuotaCache(0, quota('5h', 'weekly'))
     await b.saveToDiskReplace()
     now += 100
     b.updateQuotaCache(0, quota('5h'))
