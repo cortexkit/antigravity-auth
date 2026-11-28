@@ -172,8 +172,9 @@ export function observeVaultServed(
     )
       return
     const headers: Record<string, string> = {}
+    const sourceHeaders = (upstream?.response ?? response).headers
     for (const name of RATE_LIMIT_HEADERS) {
-      const value = response.headers.get(name)
+      const value = sourceHeaders.get(name)
       if (value !== null) headers[name] = value
     }
     routing.report({ ...identity, outcome: 'served', headers })

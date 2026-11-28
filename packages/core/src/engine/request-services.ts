@@ -842,7 +842,11 @@ function vaultAdmissionRefusal(error: unknown) {
  * Sleep for `ms` milliseconds, rejecting with the abort reason when the
  * supplied signal fires before the timer elapses.
  */
-function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
+function sleep(
+  ms: number,
+  signal?: AbortSignal | null,
+  unref = false,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(
@@ -856,6 +860,7 @@ function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
       cleanup()
       resolve()
     }, timerMs)
+    if (unref) timeout.unref?.()
 
     const onAbort = () => {
       cleanup()
@@ -1656,17 +1661,16 @@ export function createRequestExecutor<A extends RequestAccountRow>(
         maxWaitMs > 0 ? Math.max(0, maxWaitMs - routingWaitMs) : Infinity,
       )
 
-    const routingRefusalResponse = (refused: RoutingRefusal['refused']) => {
+    const routingRefusalResponse = (
+      refused: RoutingRefusal['refused'],
+      retryAfterSeconds = routingRefusalRetryAfterSeconds(refused, Date.now()),
+    ) => {
       const { code, routingCode, reason } = refused
       log.warn('routing-refused', {
         code,
         ...(routingCode === undefined ? {} : { routingCode }),
         ...(reason === undefined ? {} : { reason }),
       })
-      const retryAfterSeconds = routingRefusalRetryAfterSeconds(
-        refused,
-        Date.now(),
-      )
       return createNativeGoogleErrorResponse({
         status: 412,
         reason: 'routing_refused',
@@ -2029,8 +2033,10 @@ export function createRequestExecutor<A extends RequestAccountRow>(
             candidates.some(
               (candidate) => routingIdentityKey(candidate) === holdCandidate,
             )
-          const ask = () =>
-            deadline.wait(() => {
+          let capacityWaitMs: number | undefined
+          const ask = () => {
+            capacityWaitMs = undefined
+            return deadline.wait(() => {
               const input = {
                 sessionId: accountSessionIdentity.id,
                 provider: 'antigravity' as const,
@@ -2056,8 +2062,13 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               // deadline also stops the wait before another call can start.
               return routing.askUntilCapacity(input, {
                 signal: deadline.signal,
+                waitForCapacity(ms) {
+                  capacityWaitMs = ms
+                  return sleep(ms, deadline.signal, true)
+                },
               })
             })
+          }
           let answer = await ask()
           const firstRefusal =
             !exhausted && answer && 'refused' in answer
@@ -2081,6 +2092,12 @@ export function createRequestExecutor<A extends RequestAccountRow>(
           checkAborted()
           if (answer && 'refused' in answer)
             return routingRefusalResponse(answer.refused)
+          // Defence in depth: a missing recheck cannot lift a known capacity refusal.
+          if (!answer && capacityWaitMs !== undefined)
+            return routingRefusalResponse(
+              { code: 'concurrency_full' },
+              BigInt(Math.ceil(capacityWaitMs / 1000)),
+            )
           if (!answer && onlyLoginContinuation && candidates.length === 0)
             return failedRoutedPick()
           if (exhausted && answer?.hold) {
@@ -3667,6 +3684,23 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               )
               accountManager.requestSaveToDisk()
 
+              if (
+                invalidOutputResend &&
+                rateLimitReason === 'RATE_LIMIT_EXCEEDED'
+              ) {
+                checkAborted()
+                if (routed429)
+                  routing.report({
+                    ...routed429,
+                    kind: 'transient_backoff',
+                    retryAtMs,
+                  })
+                void response.body?.cancel().catch(() => {})
+                return engineRefusalResponse('rate_limit_exceeded', {
+                  resetAfterMs: reasonInfo.retryDelayMs ?? undefined,
+                })
+              }
+
               if (routed429 && !exhaustion) {
                 const refusal = await retryAfterRoutedBackoff(
                   routed429,
@@ -4452,8 +4486,9 @@ export function createRequestExecutor<A extends RequestAccountRow>(
       const pending = advance()
         .then(({ value, done }) => {
           if (done) return value
-          return forwardInvalidOutputResend(value, async () => {
+          return forwardInvalidOutputResend(value, async (signal) => {
             try {
+              deadline.follow(signal)
               return (await advance()).value
             } catch (error) {
               if (cancellation.signal.aborted)

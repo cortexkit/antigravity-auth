@@ -48,6 +48,13 @@ export function enforceStreamRefusals(
   }
 
   const inspect = (line: string): string | undefined => {
+    if (line.startsWith('event:') && line.slice(6).trim() === 'error') {
+      if (!drain) {
+        failure = new EngineRefusalError('embedded_error')
+        startDrain()
+      }
+      return
+    }
     if (!line.startsWith('data:')) return
     const payload = line.slice(5).trim()
     if (!payload) return
@@ -128,6 +135,14 @@ export function enforceStreamRefusals(
         failure = new EngineRefusalError('empty')
         delete candidate.finishReason
       } else {
+        const { content, index, ...terminalFields } = candidate
+        if (Array.isArray(content?.parts) && content.parts.length > 0) {
+          // Deliver content now, but hold the finish and usage for the drain.
+          frame.candidates = [{ index, ...terminalFields }]
+          terminalLine = `data: ${JSON.stringify(envelope)}`
+          const contentFrame = { candidates: [{ index, content }] }
+          return `data: ${JSON.stringify(envelope.response ? { response: contentFrame } : contentFrame)}`
+        }
         terminalLine = `data: ${JSON.stringify(envelope)}`
         return
       }
@@ -189,7 +204,9 @@ export function enforceStreamRefusals(
         if (!drain)
           failure = new EngineRefusalError(
             error instanceof AgyResponseIdleTimeoutError
-              ? 'deadline'
+              ? visible
+                ? 'incomplete'
+                : 'deadline'
               : 'transport_error',
           )
       }

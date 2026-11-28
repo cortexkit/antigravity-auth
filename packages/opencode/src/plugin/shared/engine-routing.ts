@@ -22,6 +22,8 @@ export const openCodeRouting: RequestRouting = {
   hasAccessor: hasVaultRoutingAccessor,
   hasVaultHost,
   ask: askRouting,
-  askUntilCapacity: askRoutingUntilCapacity,
+  askUntilCapacity(input, { signal, waitForCapacity }) {
+    return askRoutingUntilCapacity(input, { signal, sleep: waitForCapacity })
+  },
   report: reportRouting,
 }

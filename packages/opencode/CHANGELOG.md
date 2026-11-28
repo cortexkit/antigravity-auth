@@ -6,11 +6,16 @@
 - The Antigravity menu leaves an unreadable `antigravity.json` untouched and asks you to fix it before saving settings (issue #96, thanks @iceteaSA).
 - Corrected several docs and code comments that no longer matched the code (issue #97, thanks @iceteaSA).
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
-- On OpenCode 2, cancelling an Antigravity sidebar update no longer waits for an earlier update to finish (issue #104, thanks @iceteaSA)
-- On OpenCode 2, an Antigravity menu left open across a plugin reload asks you to reopen it instead of applying an old choice (issue #106, thanks @iceteaSA)
-- An incomplete vault move marker no longer makes OpenCode use the new folder while the account list is still in the old one (issue #107, thanks @iceteaSA)
-- On OpenCode 2, Antigravity sends requests without parent session information if OpenCode takes too long to look it up (issue #110, thanks @iceteaSA)
-- If browser sign-in fails to start or times out, the next attempt can still receive the browser redirect instead of asking you to paste it (issue #111, thanks @iceteaSA)
+- On OpenCode 2, cancelling an Antigravity sidebar update no longer waits for an earlier update to finish (issue #104, thanks @iceteaSA).
+- On OpenCode 2, an Antigravity menu left open across a plugin reload asks you to reopen it instead of applying an old choice (issue #106, thanks @iceteaSA).
+- An incomplete vault move marker no longer makes OpenCode use the new folder while the account list is still in the old one (issue #107, thanks @iceteaSA).
+- On OpenCode 2, Antigravity sends requests without parent session information if OpenCode takes too long to look it up (issue #110, thanks @iceteaSA).
+- If browser sign-in fails to start or times out, the next attempt can still receive the browser redirect instead of asking you to paste it (issue #111, thanks @iceteaSA).
+- Streamed replies show their last text without waiting for usage totals, surface Google error events, and report stalls after text as incomplete (issue #98, thanks @iceteaSA).
+- If an automatic resend hits a rate limit, the error asks you to slow down; cancelling the reply also cancels the resend (issue #99, thanks @iceteaSA).
+- Cancelling one request no longer interrupts another request that's looking up the same Google project (issue #101, thanks @iceteaSA).
+- When routing says all slots are busy and the next check gives no answer, the request asks you to wait instead of sending (issue #102, thanks @iceteaSA).
+- Account routing now receives Google's rate-limit information after a streamed reply (issue #109, thanks @iceteaSA).
 
 ## [3.2.3] - 2026-11-27
 

@@ -130,6 +130,91 @@ describe('project bootstrap', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps shared project discovery available after the first caller loses admission', async () => {
+    const started = Promise.withResolvers<void>()
+    const reply = Promise.withResolvers<void>()
+    const fetchSpy = mock(async () => {
+      started.resolve()
+      await reply.promise
+      return mockResponse({ cloudaicompanionProject: 'managed-test' })
+    })
+    const { fetchWithAgyCliTransport } = await import('./agy-transport.ts')
+    ;(fetchWithAgyCliTransport as any).mockImplementation(fetchSpy)
+    const auth = {
+      type: 'oauth' as const,
+      access: 'synthetic-access',
+      refresh: 'synthetic-shared-discovery-refresh',
+      expires: Date.now() + 60_000,
+    }
+    const cancelled = new Error('First request cancelled')
+    let firstCancelled = false
+    const first = ensureProjectContext(auth, async () => {
+      if (firstCancelled) throw cancelled
+    })
+    await started.promise
+    const admitSecond = mock(async () => {})
+    const second = ensureProjectContext(auth, admitSecond)
+    const outcomes = Promise.allSettled([first, second])
+
+    firstCancelled = true
+    reply.resolve()
+
+    const [firstResult, secondResult] = await outcomes
+    expect(firstResult).toEqual({ status: 'rejected', reason: cancelled })
+    expect(secondResult).toMatchObject({
+      status: 'fulfilled',
+      value: { effectiveProjectId: 'managed-test' },
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(admitSecond).toHaveBeenCalledTimes(1)
+    await expect(
+      ensureProjectContext(auth, async () => {
+        throw cancelled
+      }),
+    ).rejects.toBe(cancelled)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    403, 200,
+  ])('stops shared discovery after all callers lose admission (first response %i)', async (status) => {
+    const started = Promise.withResolvers<void>()
+    const reply = Promise.withResolvers<void>()
+    const fetchSpy = mock(async () => {
+      started.resolve()
+      await reply.promise
+      return new Response('{}', { status })
+    })
+    const { fetchWithAgyCliTransport } = await import('./agy-transport.ts')
+    ;(fetchWithAgyCliTransport as any).mockImplementation(fetchSpy)
+    const auth = {
+      type: 'oauth' as const,
+      access: 'synthetic-access',
+      refresh: 'synthetic-shared-discovery-refresh',
+      expires: Date.now() + 60_000,
+    }
+    const firstDenied = new Error('First caller no longer admitted')
+    const secondDenied = new Error('Second caller no longer admitted')
+    let allowed = true
+    const first = ensureProjectContext(auth, async () => {
+      if (!allowed) throw firstDenied
+    })
+    await started.promise
+    const second = ensureProjectContext(auth, async () => {
+      if (!allowed) throw secondDenied
+    })
+    const outcomes = Promise.allSettled([first, second])
+
+    allowed = false
+    reply.resolve()
+
+    expect(await outcomes).toEqual([
+      { status: 'rejected', reason: firstDenied },
+      { status: 'rejected', reason: secondDenied },
+    ])
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('Fix2-tier-capture: capturedTier is returned from ensureProjectContext when loadCodeAssist returns currentTier', async () => {
     const capturedNow = 1_785_000_000_000
     spyOn(Date, 'now').mockImplementation(() => capturedNow)
