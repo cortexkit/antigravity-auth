@@ -7,6 +7,7 @@
 - Corrected several docs and code comments that no longer matched the code (issue #97, thanks @iceteaSA).
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
 - On OpenCode 2, cancelling an Antigravity sidebar update no longer waits for an earlier update to finish (issue #104, thanks @iceteaSA)
+- On OpenCode 2, an Antigravity menu left open across a plugin reload asks you to reopen it instead of applying an old choice (issue #106, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 

@@ -804,7 +804,10 @@ export type GaPullResult =
 
 interface GaSnapshotDelivery {
   readonly onSnapshot: (snapshot: GaSnapshot) => boolean
-  readonly onNotification: (notification: GaNotification) => boolean
+  readonly onNotification: (
+    notification: GaNotification,
+    generation: string,
+  ) => boolean
 }
 
 /** Stop waiting for a host promise that cannot be cancelled at the source. */
@@ -835,7 +838,11 @@ export interface GaLocationClient {
     delivery?: GaSnapshotDelivery,
     signal?: AbortSignal,
   ): Promise<GaPullResult>
-  apply(scope: GaScope, body: GaApplyBody): Promise<MenuApplyResult>
+  apply(
+    scope: GaScope,
+    body: GaApplyBody,
+    issuedGeneration?: string,
+  ): Promise<MenuApplyResult>
   dispose(): void
   disposed(): boolean
 }
@@ -919,7 +926,8 @@ export function createGaLocationClient(options: {
       for (const notification of [...output.notifications].sort(
         (a, b) => a.cursor - b.cursor,
       )) {
-        if (!delivery.onNotification(notification)) return { kind: 'dropped' }
+        if (!delivery.onNotification(notification, output.generation))
+          return { kind: 'dropped' }
         acknowledge(notification.cursor)
       }
     }
@@ -942,9 +950,9 @@ export function createGaLocationClient(options: {
       // The deadline also covers time spent waiting behind another pull.
       return signal ? waitForGaPoll(run, signal) : run
     },
-    async apply(scope, body) {
+    async apply(scope, body, issuedGeneration) {
       if (isDisposed) throw new GaClientDisposedError()
-      const bound = generation
+      const bound = issuedGeneration ?? generation
       if (bound === null) throw new GaStaleError('not-bound')
       const sentEpoch = epoch
       const raw = await call('apply', {
@@ -961,7 +969,7 @@ export function createGaLocationClient(options: {
       }
       const output = parsed.value
       if (output.kind === 'stale-generation' || output.kind === 'disposed') {
-        if (sentEpoch === epoch) rebind(null)
+        if (sentEpoch === epoch && bound === generation) rebind(null)
         throw new GaStaleError(output.kind)
       }
       if (
@@ -1166,6 +1174,7 @@ export interface GaPollerOptions {
   readonly onNotification: (
     notification: GaNotification,
     scope: GaScope,
+    generation: string,
   ) => void
   readonly logger?: GaLogger
 }
@@ -1188,9 +1197,9 @@ export async function pollGaOnce(options: GaPollerOptions): Promise<void> {
             options.onSnapshot(snapshot)
             return true
           },
-          onNotification: (notification) => {
+          onNotification: (notification, generation) => {
             if (!options.isCurrent()) return false
-            options.onNotification(notification, scope)
+            options.onNotification(notification, scope, generation)
             return true
           },
         },
@@ -1423,8 +1432,8 @@ export function setupGaTui(
       scope: () => scope,
       isCurrent: () => !signal?.aborted && isCurrent(client, scope),
       onSnapshot: showSnapshot,
-      onNotification: (notification) =>
-        onNotification(client, notification, scope),
+      onNotification: (notification, snapshotScope, generation) =>
+        onNotification(client, notification, snapshotScope, generation),
       ...(logger ? { logger } : {}),
     })
   }
@@ -1432,6 +1441,7 @@ export function setupGaTui(
   const applyRequest = async (
     client: GaLocationClient,
     scope: GaScope,
+    issuedGeneration: string,
     request: MenuApplyRequest,
     shown: GaMenuPresentation,
   ): Promise<MenuApplyResult> => {
@@ -1454,7 +1464,7 @@ export function setupGaTui(
     }
     let result: MenuApplyResult
     try {
-      result = await client.apply(scope, body)
+      result = await client.apply(scope, body, issuedGeneration)
     } catch (error) {
       if (error instanceof GaStaleError)
         return refused(error.message, error.reason)
@@ -1469,6 +1479,7 @@ export function setupGaTui(
     client: GaLocationClient,
     ui: MenuUi,
     scope: GaScope,
+    issuedGeneration: string,
     request: MenuApplyRequest,
     shown: GaMenuPresentation,
   ) => {
@@ -1477,7 +1488,7 @@ export function setupGaTui(
       request.actionId !== 'add' ||
       request.itemId !== undefined
     )
-      return applyRequest(client, scope, request, shown)
+      return applyRequest(client, scope, issuedGeneration, request, shown)
     const completed = Promise.withResolvers<boolean>()
     const pending = { scope: scopeKey(scope), finish: completed.resolve }
     pendingLogin = pending
@@ -1486,7 +1497,8 @@ export function setupGaTui(
         ui,
         request,
         completed: completed.promise,
-        apply: (next) => applyRequest(client, scope, next, shown),
+        apply: (next) =>
+          applyRequest(client, scope, issuedGeneration, next, shown),
       })
     } finally {
       if (pendingLogin === pending) pendingLogin = undefined
@@ -1497,6 +1509,7 @@ export function setupGaTui(
     client: GaLocationClient,
     notification: GaNotification,
     scope: GaScope,
+    issuedGeneration: string,
   ) {
     const ui = createGaMenuUi(context, () => isCurrent(client, scope))
     const payload = notification.payload
@@ -1519,7 +1532,14 @@ export function setupGaTui(
       {
         ui,
         apply: async (request) => {
-          const result = await applyChoice(client, ui, scope, request, shown)
+          const result = await applyChoice(
+            client,
+            ui,
+            scope,
+            issuedGeneration,
+            request,
+            shown,
+          )
           shown = presentGaMenu(result.menu)
           return { ...result, menu: shown.menu }
         },
