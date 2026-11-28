@@ -11150,6 +11150,20 @@ describe('createRequestExecutor vault routing served report for streamed replies
     [
       'an error event precedes the terminal frame',
       () => upstream([content, 'event: error\ndata: {}\n\n', terminal]),
+      async (response) => {
+        const reader = response.body!.getReader()
+        try {
+          const first = await reader.read()
+          expect(first.done).toBe(false)
+          expect(new TextDecoder().decode(first.value)).toContain('"text":"hi"')
+          await expect(reader.read()).rejects.toMatchObject({
+            id: 'embedded_error',
+            message: EMBEDDED_REFUSAL_TEXT,
+          })
+        } finally {
+          reader.releaseLock()
+        }
+      },
     ],
     [
       'a response.failed event precedes the terminal frame',
