@@ -1594,6 +1594,9 @@ const PARENT_SESSION_HEADERS = [
   'x-parent-session-id',
 ] as const
 
+// Like the sidebar poll, the request hook cannot wait indefinitely for the host.
+const GA_PARENT_SESSION_LOOKUP_DEADLINE_MS = 10_000
+
 /**
  * What the location runtime needs from the account service: the quota
  * snapshot store (in memory for an OpenCode 2 location) and the functions
@@ -1776,17 +1779,32 @@ export async function rewriteGaHttpRequest(
   }
   // The request hook has no parent field. Use host session info when the
   // request headers don't already supply the parent.
-  const parentSessionID =
-    headerValue(original, PARENT_SESSION_HEADERS) ??
-    (event.sessionID
-      ? await input
-          .parentSession?.(event.sessionID, original.signal)
-          .catch(() => null)
-      : null)
+  let parentSessionID = headerValue(original, PARENT_SESSION_HEADERS)
+  if (parentSessionID === null && event.sessionID && input.parentSession) {
+    original.signal.throwIfAborted()
+    const deadline = new AbortController()
+    const signal = AbortSignal.any([original.signal, deadline.signal])
+    const abandoned = Promise.withResolvers<null>()
+    const stop = () => abandoned.resolve(null)
+    signal.addEventListener('abort', stop, { once: true })
+    const timer = setTimeout(
+      () => deadline.abort(),
+      GA_PARENT_SESSION_LOOKUP_DEADLINE_MS,
+    )
+    try {
+      parentSessionID = await Promise.race([
+        input.parentSession(event.sessionID, signal).catch(() => null),
+        abandoned.promise,
+      ])
+    } finally {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', stop)
+    }
+  }
   original.signal.throwIfAborted()
   const job: GaBridgeJob = {
     sessionID: event.sessionID,
-    parentSessionID: parentSessionID ?? null,
+    parentSessionID,
     kind: event.kind,
     modelID: event.model.id,
     variant:

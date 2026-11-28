@@ -9,6 +9,7 @@
 - On OpenCode 2, cancelling an Antigravity sidebar update no longer waits for an earlier update to finish (issue #104, thanks @iceteaSA)
 - On OpenCode 2, an Antigravity menu left open across a plugin reload asks you to reopen it instead of applying an old choice (issue #106, thanks @iceteaSA)
 - An incomplete vault move marker no longer makes OpenCode use the new folder while the account list is still in the old one (issue #107, thanks @iceteaSA)
+- On OpenCode 2, Antigravity sends requests without parent session information if OpenCode takes too long to look it up (issue #110, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 
