@@ -134,7 +134,10 @@ export interface RequestRouting {
   ): Promise<RoutingAnswer<C>>
   askUntilCapacity<C extends RoutingCandidate>(
     input: RoutingQuestion<C>,
-    options: { signal: AbortSignal },
+    options: {
+      signal: AbortSignal
+      waitForCapacity?(delayMs: number): Promise<void>
+    },
   ): Promise<RoutingAnswer<C>>
   report(input: RequestRoutingReport): void
 }
