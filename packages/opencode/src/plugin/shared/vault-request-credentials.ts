@@ -499,19 +499,21 @@ function legacyLimitKey(
 }
 
 /**
- * Tells if `incoming` is older than `stored`, by the same rule as the local
- * account store: a reading without a date is never older and is not refused.
+ * Keep a newer dated reading, but let a valid check replace a clock-skewed
+ * future timestamp. An undated incoming reading is not refused.
  */
-function isOlderQuotaReading(
+function hasNewerQuotaReading(
   stored: Pick<QuotaState, 'cachedQuotaUpdatedAt'> | undefined,
   incoming: Pick<QuotaState, 'cachedQuotaUpdatedAt'>,
+  now: number,
 ): boolean {
   const previousAt = stored?.cachedQuotaUpdatedAt
   const observedAt = incoming.cachedQuotaUpdatedAt
   return (
     typeof previousAt === 'number' &&
+    previousAt <= now &&
     typeof observedAt === 'number' &&
-    observedAt < previousAt
+    (observedAt > now || observedAt < previousAt)
   )
 }
 
@@ -526,14 +528,15 @@ function quotaUpdate(
     // The update runs under the provider-state lock, so a check that ends
     // late cannot replace a newer reading or its rate-limit decision.
     // `undefined` makes the commit `unchanged`.
-    if (isOlderQuotaReading(current?.quota, quota)) return undefined
+    const at = now()
+    if (hasNewerQuotaReading(current?.quota, quota, at)) return undefined
     return {
       ...(current?.metadata !== undefined
         ? {
             metadata: applyRateLimitReadingUpdate(
               stampLoadedLegacyLimits(current.metadata, legacy),
               rateLimitReadingUpdateOf(quota),
-              now(),
+              at,
             ),
           }
         : {}),
@@ -1006,11 +1009,14 @@ export function createVaultAccountPool(
     }
     reconcileRemovedRateLimits(prior)
     const checkedAt = fresh.cachedQuotaUpdatedAt
+    const priorCheckedAt = prior.cachedQuotaUpdatedAt ?? 0
+    const now = clock()
     if (
       fresh.cachedQuota !== undefined &&
       checkedAt !== undefined &&
-      checkedAt > (prior.cachedQuotaUpdatedAt ?? 0) &&
-      checkedAt <= clock()
+      checkedAt > 0 &&
+      checkedAt <= now &&
+      (priorCheckedAt > now || checkedAt > priorCheckedAt)
     ) {
       prior.cachedQuota = fresh.cachedQuota
       prior.cachedQuotaUpdatedAt = checkedAt
@@ -1351,7 +1357,7 @@ export async function checkVaultQuota(input: {
     }
     if (
       result.status === 'unchanged' &&
-      isOlderQuotaReading(result.state?.quota, reading)
+      hasNewerQuotaReading(result.state?.quota, reading, now())
     ) {
       // The account already holds a newer reading, as the local store keeps
       // one: the check is complete and the older reading is dropped.
@@ -1372,7 +1378,7 @@ export async function checkVaultQuota(input: {
     if (
       live?.route.credentialId === attribution.credentialId &&
       live.route.accountIdentity === attribution.accountIdentity &&
-      !isOlderQuotaReading(live, reading)
+      !hasNewerQuotaReading(live, reading, now())
     ) {
       const cached = cachedQuotaOf(reading)
       if (cached !== undefined) live.cachedQuota = cached

@@ -1247,6 +1247,29 @@ describe('vault pools sharing one provider-state file', () => {
     expect(a.row.rateLimitResetTimes[key]).toBe(markedAt + limitMs)
   })
 
+  it('replaces a future vault reading without letting it clear a backoff', async () => {
+    const writer = await f.open()
+    const reset = f.now() + limitMs
+    writer.pool.selector.markRateLimited(writer.row, limitMs, 'gemini', model)
+    await writer.pool.flush()
+
+    const future = f.now() + 3 * 24 * 60 * 60 * 1_000
+    await f.checkQuota(writer.pool, future)
+    expect((await f.read())?.metadata?.rateLimitResetTimes?.[key]).toBe(reset)
+    const observer = await f.open()
+    expect(observer.row.cachedQuotaUpdatedAt).toBe(future)
+    expect(observer.row.rateLimitResetTimes[key]).toBe(reset)
+
+    const checkedAt = f.advance(100)
+    await f.checkQuota(writer.pool)
+    await observer.pool.sync()
+    expect((await f.read())?.quota?.cachedQuotaUpdatedAt).toBe(checkedAt)
+    expect(observer.row.cachedQuotaUpdatedAt).toBe(checkedAt)
+
+    await f.checkQuota(writer.pool, future)
+    expect((await f.read())?.quota?.cachedQuotaUpdatedAt).toBe(checkedAt)
+  })
+
   it('adopts a newer reading without clearing a limit written after the reading', async () => {
     const a = await f.open()
     const p = await f.open()
