@@ -486,6 +486,9 @@ export interface VaultQuotaRecord {
 /** Replaces an account's stored quota and keeps its other state. */
 type LegacyLimitStamps = Record<string, { reset: number; writtenAt: number }>
 
+// A stalled vault verification must release the roster and state locks even without a caller signal.
+const VAULT_STATE_COMMIT_DEADLINE_MS = 30_000
+
 function legacyLimitKey(
   by: Pick<
     VaultStateAttribution,
@@ -576,6 +579,11 @@ export function createVaultSelectionState(
   const clears = new WeakMap<VaultAccountRow, Set<string>>()
   const accessVerdicts = new WeakMap<VaultAccountRow, AccessVerdict[]>()
   const legacyLoads = new Map<string, LegacyLimitStamps>()
+  const commit: VaultStateSource['commitState'] = (
+    attribution,
+    update,
+    signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
+  ) => options.source.commitState(attribution, update, signal)
   let writing: Promise<void> = Promise.resolve()
   const mark = (row: VaultAccountRow) => {
     changed.add(row)
@@ -599,7 +607,7 @@ export function createVaultSelectionState(
     const verdicts = accessVerdicts.get(row)
     accessVerdicts.delete(row)
     try {
-      await options.source.commitState(attribution, (current) => {
+      await commit(attribution, (current) => {
         let metadata = applyRateLimitObservation(
           {
             ...(current?.metadata ?? { addedAt: now() }),
@@ -750,7 +758,7 @@ export function createVaultSelectionState(
             }
           legacyLoads.set(legacyKey, legacy)
           try {
-            await options.source.commitState(
+            await commit(
               { ...state.observed, accountIdentity: identity },
               (current) => {
                 if (!current?.metadata) return undefined
@@ -784,13 +792,16 @@ export function createVaultSelectionState(
     },
     flush,
     recordQuota(attribution, quota, signal) {
-      return options.source.commitState(
+      return commit(
         attribution,
         quotaUpdate(quota, now, legacyLoads.get(legacyLimitKey(attribution))),
         signal,
       )
     },
-    async recordQuotas(readings, signal) {
+    async recordQuotas(
+      readings,
+      signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
+    ) {
       const entries = readings.map(({ attribution, quota }) => ({
         attribution,
         update: quotaUpdate(
@@ -803,14 +814,12 @@ export function createVaultSelectionState(
         return options.source.commitStates(entries, signal)
       const results: VaultProviderStateBatchResult[] = []
       for (const { attribution, update } of entries) {
-        if (signal?.aborted) {
+        if (signal.aborted) {
           results.push({ status: 'refused', error: signal.reason })
           continue
         }
         try {
-          results.push(
-            await options.source.commitState(attribution, update, signal),
-          )
+          results.push(await commit(attribution, update, signal))
         } catch (error) {
           results.push({ status: 'refused', error })
         }
@@ -1156,6 +1165,7 @@ export function createVaultAccountPool(
               clock(),
             ),
           ),
+        AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
       )
       if (result.status !== 'written' && result.status !== 'unchanged')
         throw new Error('Limits could not be cleared. Refresh and try again.')

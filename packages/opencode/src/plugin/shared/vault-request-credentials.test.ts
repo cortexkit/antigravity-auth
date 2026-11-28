@@ -42,6 +42,7 @@ import {
   type VaultAccountPool,
   type VaultAccountPoolOptions,
   type VaultRequestSource,
+  type VaultStateSource,
   vaultAccountRowKey,
   vaultAccountRows,
 } from './vault-request-credentials.ts'
@@ -50,6 +51,79 @@ const quotaWindow = (window: '5h' | 'weekly', remainingFraction: number) => ({
   window,
   remainingFraction,
   resetTime: '2030-01-08T00:00:00Z',
+})
+
+it('passes an abort signal to a pending selection state commit', async () => {
+  const route = {
+    routeId: 'route-a',
+    credentialId: 'credential-1',
+    accountIdentity: 'identity-a',
+    label: 'Work',
+  }
+  const attribution = { ...route, recordVersion: 1 }
+  const [row] = vaultAccountRows([route])
+  if (!row) throw new Error('missing row')
+
+  const entered = Promise.withResolvers<{ signal: AbortSignal | undefined }>()
+  const reply = Promise.withResolvers<{ status: 'unchanged' }>()
+  const source: VaultStateSource = {
+    attribution: () => attribution,
+    commitState: (_by, _update, signal) => {
+      entered.resolve({ signal })
+      return reply.promise
+    },
+  }
+  const state = createVaultSelectionState({
+    source,
+    readState: async () => ({ schemaVersion: 1, accounts: {} }),
+  })
+  state.admitted(row, attribution)
+  state.sink.lastUsed?.(row, Date.now())
+  const flushed = state.flush()
+  try {
+    const commit = await Promise.race([
+      entered.promise,
+      flushed.then(() => null),
+    ])
+    expect(commit?.signal).toBeInstanceOf(AbortSignal)
+  } finally {
+    reply.resolve({ status: 'unchanged' })
+    await flushed
+  }
+})
+
+it('forwards quota commit signals and supplies one when a caller does not', async () => {
+  const by = {
+    routeId: 'route-a',
+    credentialId: 'credential-1',
+    accountIdentity: 'identity-a',
+    recordVersion: 1,
+  }
+  const signals: (AbortSignal | undefined)[] = []
+  const state = createVaultSelectionState({
+    source: {
+      commitState: async (_by, _update, signal) => {
+        signals.push(signal)
+        return { status: 'unchanged' }
+      },
+      commitStates: async (_entries, signal) => {
+        signals.push(signal)
+        return [{ status: 'unchanged' }]
+      },
+    },
+    readState: async () => ({ schemaVersion: 1, accounts: {} }),
+  })
+  const signal = new AbortController().signal
+  const quota = { schemaVersion: 1 as const }
+  const entries = [{ attribution: by, quota }]
+  await state.recordQuota(by, quota, signal)
+  await state.recordQuotas(entries, signal)
+  await state.recordQuota(by, quota)
+  await state.recordQuotas(entries)
+  expect(signals[0]).toBe(signal)
+  expect(signals[1]).toBe(signal)
+  expect(signals[2]).toBeInstanceOf(AbortSignal)
+  expect(signals[3]).toBeInstanceOf(AbortSignal)
 })
 
 it('vault routes use configured tracker scores and token balances on a successful dispatch', async () => {
