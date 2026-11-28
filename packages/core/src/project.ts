@@ -23,11 +23,18 @@ interface CachedProjectContext {
   cachedAt: number
 }
 
+interface ProjectDiscoveryCaller {
+  admit?: () => Promise<void>
+  reject(reason: unknown): void
+}
+
+interface PendingProjectContext {
+  result: Promise<ProjectContextResult>
+  callers: Set<ProjectDiscoveryCaller>
+}
+
 const projectContextResultCache = new Map<string, CachedProjectContext>()
-const projectContextPendingCache = new Map<
-  string,
-  Promise<ProjectContextResult>
->()
+const projectContextPendingCache = new Map<string, PendingProjectContext>()
 const provisionFailedKeys = new Set<string>()
 interface AntigravityUserTier {
   id?: string
@@ -269,28 +276,30 @@ export async function ensureProjectContext(
   auth: OAuthAuthDetails,
   admit?: () => Promise<void>,
 ): Promise<ProjectContextResult> {
+  const useResult = async (result: ProjectContextResult) => {
+    await admit?.()
+    return result
+  }
   const accessToken = auth.access
   if (!accessToken) {
-    return { auth, effectiveProjectId: '' }
+    return useResult({ auth, effectiveProjectId: '' })
   }
 
   const cacheKey = getCacheKey(auth)
   if (cacheKey) {
     const cached = projectContextResultCache.get(cacheKey)
     if (cached && Date.now() - cached.cachedAt < PROJECT_CONTEXT_CACHE_TTL_MS) {
-      return cached.result
+      return useResult(cached.result)
     }
     if (cached) {
       // Expired — evict stale entry
       projectContextResultCache.delete(cacheKey)
     }
-    const pending = projectContextPendingCache.get(cacheKey)
-    if (pending) {
-      return pending
-    }
   }
 
-  const resolveContext = async (): Promise<ProjectContextResult> => {
+  const resolveContext = async (
+    admitDiscovery?: () => Promise<void>,
+  ): Promise<ProjectContextResult> => {
     const parts = parseRefreshParts(auth.refresh)
     if (parts.managedProjectId) {
       return { auth, effectiveProjectId: parts.managedProjectId }
@@ -327,9 +336,8 @@ export async function ensureProjectContext(
     const loadPayload = await loadManagedProject(
       accessToken,
       parts.projectId ?? fallbackProjectId,
-      admit,
+      admitDiscovery,
     )
-    if (admit) await admit()
     // Capture tier from the loadCodeAssist payload. The raw id is stored
     // as-is; absent payload or missing tier leaves capturedTier undefined.
     const capturedTierId = loadPayload?.currentTier?.id
@@ -364,9 +372,8 @@ export async function ensureProjectContext(
       parts.projectId,
       undefined,
       undefined,
-      admit,
+      admitDiscovery,
     )
-    if (admit) await admit()
 
     if (provisionedProjectId) {
       log.debug('Successfully provisioned managed project', {
@@ -403,24 +410,60 @@ export async function ensureProjectContext(
   }
 
   if (!cacheKey) {
-    return resolveContext()
+    return useResult(await resolveContext(admit))
   }
 
-  const promise = resolveContext()
-    .then((result) => {
-      const nextKey = getCacheKey(result.auth) ?? cacheKey
-      projectContextPendingCache.delete(cacheKey)
-      projectContextResultCache.set(nextKey, { result, cachedAt: Date.now() })
-      if (nextKey !== cacheKey) {
-        projectContextResultCache.delete(cacheKey)
+  let reject!: ProjectDiscoveryCaller['reject']
+  const denied = new Promise<never>((_, fail) => {
+    reject = fail
+  })
+  const caller = { admit, reject }
+  let pending = projectContextPendingCache.get(cacheKey)
+  if (pending) {
+    pending.callers.add(caller)
+  } else {
+    const callers = new Set<ProjectDiscoveryCaller>([caller])
+    // Each discovery fetch needs an admitted caller, not necessarily the
+    // one that started discovery. Reject a denied caller without ending the lookup.
+    const admitDiscovery = async () => {
+      let lastDenial: unknown
+      for (const active of callers) {
+        try {
+          await active.admit?.()
+          return
+        } catch (error) {
+          callers.delete(active)
+          active.reject(error)
+          lastDenial = error
+        }
       }
-      return result
-    })
-    .catch((error) => {
-      projectContextPendingCache.delete(cacheKey)
-      throw error
-    })
+      if (projectContextPendingCache.get(cacheKey) === pending)
+        projectContextPendingCache.delete(cacheKey)
+      throw lastDenial
+    }
+    const result = resolveContext(admitDiscovery)
+      .then((result) => {
+        if (projectContextPendingCache.get(cacheKey) === pending) {
+          const nextKey = getCacheKey(result.auth) ?? cacheKey
+          projectContextResultCache.set(nextKey, {
+            result,
+            cachedAt: Date.now(),
+          })
+          if (nextKey !== cacheKey) projectContextResultCache.delete(cacheKey)
+        }
+        return result
+      })
+      .finally(() => {
+        if (projectContextPendingCache.get(cacheKey) === pending)
+          projectContextPendingCache.delete(cacheKey)
+      })
+    pending = { result, callers }
+    projectContextPendingCache.set(cacheKey, pending)
+  }
 
-  projectContextPendingCache.set(cacheKey, promise)
-  return promise
+  try {
+    return await useResult(await Promise.race([pending.result, denied]))
+  } finally {
+    pending.callers.delete(caller)
+  }
 }

@@ -8,6 +8,7 @@
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
 - Streamed replies show their last text without waiting for usage totals, surface Google error events, and report stalls after text as incomplete (issue #98, thanks @iceteaSA)
 - If an automatic resend hits a rate limit, the error asks you to slow down; cancelling the reply also cancels the resend (issue #99, thanks @iceteaSA)
+- Cancelling one request no longer interrupts another request that's looking up the same Google project (issue #101, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 
