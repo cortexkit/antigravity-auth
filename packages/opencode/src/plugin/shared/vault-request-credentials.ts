@@ -974,13 +974,15 @@ export function createVaultAccountPool(
     let reconcileReading = false
     for (const [key, reset] of Object.entries(fresh.rateLimitResetTimes)) {
       const writtenAt = fresh.rateLimitWrittenAt?.[key]
+      const priorReset = prior.rateLimitResetTimes[key] ?? 0
       if (
         reset === undefined ||
         writtenAt === undefined ||
         writtenAt <= (prior.rateLimitClearedAt ?? 0) ||
-        writtenAt <= (prior.rateLimitWrittenAt?.[key] ?? 0) ||
         writtenAt <= (prior.rateLimitRemovedAt?.[key] ?? 0) ||
-        reset < (prior.rateLimitResetTimes[key] ?? 0)
+        reset < priorReset ||
+        (reset === priorReset &&
+          writtenAt <= (prior.rateLimitWrittenAt?.[key] ?? 0))
       )
         continue
       prior.rateLimitResetTimes[key] = reset

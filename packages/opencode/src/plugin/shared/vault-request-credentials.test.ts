@@ -837,11 +837,11 @@ describe('vault pools sharing one provider-state file', () => {
     expect(b.row.rateLimitResetTimes[key]).toBe(reset)
     expect(b.row.rateLimitWrittenAt?.[key]).toBe(secondWrite)
 
-    const thirdWrite = f.advance(100)
+    f.advance(100)
     a.pool.selector.markRateLimited(a.row, 1_000, 'gemini', model)
     await a.pool.flush()
     expect((await f.read())?.metadata?.rateLimitWrittenAt?.[key]).toBe(
-      thirdWrite,
+      secondWrite,
     )
     await b.pool.sync()
     expect(b.row.rateLimitResetTimes[key]).toBe(reset)
@@ -851,6 +851,55 @@ describe('vault pools sharing one provider-state file', () => {
     expect(pick()).toBeNull()
     f.advance(1)
     expect(pick()).toBe(b.row)
+  })
+
+  it('keeps a longer active backoff when a new vault pool loads a later shorter mark', async () => {
+    const writer = await f.open()
+    const observer = await f.open()
+    const pick = ({ pool }: Awaited<ReturnType<typeof f.open>>) =>
+      pool.selector.getCurrentOrNextForFamily('gemini', model)
+    expect(pick(observer)).toBe(observer.row)
+
+    writer.pool.selector.markRateLimited(writer.row, 120_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+    expect(pick(observer)).toBeNull()
+
+    f.advance(100)
+    writer.pool.selector.markRateLimited(writer.row, 1_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+
+    f.advance(1_900)
+    const reloaded = await f.open()
+    expect(pick(observer)).toBeNull()
+    expect(pick(reloaded)).toBeNull()
+
+    f.advance(117_999)
+    expect(pick(observer)).toBeNull()
+    expect(pick(reloaded)).toBeNull()
+
+    f.advance(1)
+    expect(pick(observer)).toBe(observer.row)
+    expect(pick(reloaded)).toBe(reloaded.row)
+  })
+
+  it('imports a longer backoff on a kept vault row even if it was observed earlier', async () => {
+    const writer = await f.open()
+    const observer = await f.open()
+    f.advance(100)
+    writer.pool.selector.markRateLimited(writer.row, 1_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+    expect(observer.row.rateLimitResetTimes[key]).toBe(2_100)
+
+    const earlier = f.advance(-100)
+    writer.pool.selector.markRateLimited(writer.row, 120_000, 'gemini', model)
+    await writer.pool.flush()
+    f.advance(2_000)
+    await observer.pool.sync()
+    expect(observer.row.rateLimitResetTimes[key]).toBe(121_000)
+    expect(observer.row.rateLimitWrittenAt?.[key]).toBe(earlier)
   })
 
   it('a five-hour vault reading leaves a weekly mark on disk and on the kept row', async () => {

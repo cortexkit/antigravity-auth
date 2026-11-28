@@ -478,22 +478,36 @@ describe('observations', () => {
     ).toEqual({ claude: 10, 'gemini-cli': 20, 'gemini-antigravity:model': 30 })
   })
 
-  it('keeps the reset and stamp from one observation even when the new limit is shorter', () => {
+  it('keeps the stamp and window of the later reset regardless of write order', () => {
     const original = {
       ...accountMetadata,
       rateLimitResetTimes: { claude: 9_000 },
       rateLimitWrittenAt: { claude: 100 },
+      rateLimitWindow: { claude: 'weekly' as const },
     }
     const newer = applyRateLimitObservation(
       original,
       { claude: 5_000 },
       { claude: 200 },
+      { claude: '5h' },
     )
-    expect(newer.rateLimitResetTimes).toEqual({ claude: 5_000 })
-    expect(newer.rateLimitWrittenAt).toEqual({ claude: 200 })
-    const undated = applyRateLimitObservation(newer, { claude: 10_000 })
-    expect(undated.rateLimitResetTimes).toEqual({ claude: 5_000 })
-    expect(undated.rateLimitWrittenAt).toEqual({ claude: 200 })
+    expect(newer).toEqual(original)
+    expect(applyRateLimitObservation(newer, { claude: 10_000 })).toEqual(
+      original,
+    )
+    expect(
+      applyRateLimitObservation(
+        newer,
+        { claude: 10_000 },
+        { claude: 50 },
+        { claude: '5h' },
+      ),
+    ).toEqual({
+      ...original,
+      rateLimitResetTimes: { claude: 10_000 },
+      rateLimitWrittenAt: { claude: 50 },
+      rateLimitWindow: { claude: '5h' },
+    })
   })
 
   it('counts usage on the UTC day of the clock and restarts on a new day', () => {
@@ -1837,7 +1851,7 @@ describe('repository on the genuine public store', () => {
   )
 
   it(
-    'adds up usage increments from two store instances and keeps the newer rate-limit observation',
+    'adds up usage increments from two store instances and keeps the longer rate-limit observation',
     async () => {
       let clock = Date.now()
       await withPool(
@@ -1855,6 +1869,7 @@ describe('repository on the genuine public store', () => {
             ),
             b.recordUsage(ref, { family: 'gemini', at: 50 }),
           ])
+          const firstWrite = clock
           await a.recordRateLimits(ref, { claude: 900 })
           clock++
           await b.recordRateLimits(ref, { claude: 500, 'gemini-cli': 700 })
@@ -1866,10 +1881,13 @@ describe('repository on the genuine public store', () => {
           expect(metadata.dailyRequestCounts?.gemini).toBe(1)
           expect(metadata.lastUsed).toBe(204)
           expect(metadata.rateLimitResetTimes).toEqual({
-            claude: 500,
+            claude: 900,
             'gemini-cli': 700,
           })
-          expect(metadata.rateLimitWrittenAt?.claude).toBe(clock)
+          expect(metadata.rateLimitWrittenAt).toEqual({
+            claude: firstWrite,
+            'gemini-cli': clock,
+          })
         },
         () => clock,
       )

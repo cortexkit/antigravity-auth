@@ -6,6 +6,7 @@
 - The Antigravity menu leaves an unreadable `antigravity.json` untouched and asks you to fix it before saving settings (issue #96, thanks @iceteaSA).
 - Corrected several docs and code comments that no longer matched the code (issue #97, thanks @iceteaSA).
 - Google's CONTINUATION finish now ends a reply like the output limit, instead of as an error.
+- A newly opened OpenCode workspace honors the same longer vault rate-limit wait as workspaces already open (issue #100, thanks @iceteaSA)
 
 ## [3.2.3] - 2026-11-27
 

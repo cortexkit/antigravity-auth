@@ -897,7 +897,7 @@ describe('repository-backed AccountManager', () => {
     const stored: ProviderMetadata = {
       addedAt: 10,
       lastUsed: 20,
-      rateLimitResetTimes: { claude: now + 9_000, other: 1 },
+      rateLimitResetTimes: { claude: now + 4_000, other: 1 },
       rateLimitWrittenAt: { claude: now - 1_000 },
       label: 'kept',
     }
@@ -908,7 +908,7 @@ describe('repository-backed AccountManager', () => {
         addedAt: 10,
         lastUsed: 20,
         label: 'kept',
-        // The newer observation replaces both timestamps, even with a shorter reset.
+        // The newer, longer observation replaces its reset and stamp together.
         rateLimitResetTimes: {
           claude: now + 5_000,
           other: 1,
