@@ -390,7 +390,8 @@ export const responseScenarios: readonly Scenario[] = [
     'idle stall',
     'response-errors:D7',
     [{ body: sse(candidate([text])), stall: 'after-body' }],
-    refusal('deadline', 'Four.'),
+    // A stall after visible text leaves an incomplete reply (issue #98).
+    refusal('incomplete', 'Four.'),
   ),
   scenario(
     'pre-response deadline',

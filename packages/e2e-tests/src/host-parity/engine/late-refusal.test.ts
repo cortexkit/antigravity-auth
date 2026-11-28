@@ -58,7 +58,7 @@ test('Pi local delivers a buffered text delta when the idle timer fires before t
       pi.run(conversation('buffered partial answer'), 'idle-session'),
     )
     expect(result.text).toBe('Four.')
-    expect(result.terminal).toEqual(['failure:deadline'])
+    expect(result.terminal).toEqual(['failure:incomplete'])
     expect(environment.cancellations).toEqual([180_000])
   } finally {
     await pi.dispose()

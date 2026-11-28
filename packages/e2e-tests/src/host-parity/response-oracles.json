@@ -5809,7 +5809,7 @@
           "total": 0
         }
       ],
-      "terminal": [["failure:deadline"]],
+      "terminal": [["failure:incomplete"]],
       "notices": [],
       "compaction": false,
       "hooks": []
@@ -5872,7 +5872,7 @@
           "total": 0
         }
       ],
-      "terminal": [["failure:deadline"]],
+      "terminal": [["failure:incomplete"]],
       "notices": [],
       "compaction": false,
       "hooks": []
@@ -5935,7 +5935,7 @@
           "total": 0
         }
       ],
-      "terminal": [["failure:deadline"]],
+      "terminal": [["failure:incomplete"]],
       "notices": [],
       "compaction": false,
       "hooks": []
