@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When all routing slots are busy and the next check gives no answer, OpenCode keeps waiting instead of refusing immediately. It still never sends without routing approval.
+
 ## [3.2.4] - 2026-11-28
 
 - Background quota checks resume automatically if a crash leaves an incomplete lock behind (issue #95, thanks @iceteaSA).
