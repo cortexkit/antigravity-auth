@@ -10984,7 +10984,7 @@ describe('createRequestExecutor vault routing served report for streamed replies
     account_id: 'identity-0',
     credential_id: 'credential-0',
     outcome: 'served',
-    headers: {},
+    headers: { 'x-ratelimit-remaining': '9' },
   }
 
   /** An upstream SSE body that hands out one chunk per read, then ends as `end` says. */
