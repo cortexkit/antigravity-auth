@@ -122,7 +122,12 @@ function fixture(quotaSummary?: { groups: unknown[] }) {
               details: { target: 'secret-path' },
             }
           if (refused) return { status: 'unchanged' }
-          const next = update(stored.accounts[by.accountIdentity])
+          const current = stored.accounts[by.accountIdentity]
+          const next = update(current)
+          if (next === undefined)
+            return current
+              ? { status: 'unchanged', state: current }
+              : { status: 'unchanged' }
           const state = {
             observed: {
               routeId: by.routeId,
@@ -685,6 +690,33 @@ describe('vault poller fences and lifecycle', () => {
       expect(f.publishes).toBe(0)
     } finally {
       await poller.dispose()
+      await f.cleanup()
+    }
+  })
+
+  it.each([
+    3 * 24 * 60 * 60 * 1_000,
+    1,
+  ])('fetches and replaces a reading dated %d ms in the future', async (skew) => {
+    const f = fixture()
+    try {
+      const checkedAt = f.now
+      f.seedReadings(checkedAt)
+      const other = f.accounts['identity-1']!
+      f.accounts['identity-1'] = {
+        ...other,
+        quota: { ...other.quota!, cachedQuotaUpdatedAt: checkedAt + skew },
+      }
+
+      await f.poller.tick()
+      expect(f.outcomes[0]).toMatchObject({ reason: 'recorded' })
+      expect(f.physical).toBe(1)
+      expect(f.writes).toBe(1)
+      expect(f.accounts['identity-1']?.quota?.cachedQuotaUpdatedAt).toBe(
+        checkedAt,
+      )
+      expect(f.pool.selector.rows[1]?.cachedQuotaUpdatedAt).toBe(checkedAt)
+    } finally {
       await f.cleanup()
     }
   })

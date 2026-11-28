@@ -486,6 +486,9 @@ export interface VaultQuotaRecord {
 /** Replaces an account's stored quota and keeps its other state. */
 type LegacyLimitStamps = Record<string, { reset: number; writtenAt: number }>
 
+// A stalled vault verification must release the roster and state locks even without a caller signal.
+const VAULT_STATE_COMMIT_DEADLINE_MS = 30_000
+
 function legacyLimitKey(
   by: Pick<
     VaultStateAttribution,
@@ -496,19 +499,21 @@ function legacyLimitKey(
 }
 
 /**
- * Tells if `incoming` is older than `stored`, by the same rule as the local
- * account store: a reading without a date is never older and is not refused.
+ * Keep a newer dated reading, but let a valid check replace a clock-skewed
+ * future timestamp. An undated incoming reading is not refused.
  */
-function isOlderQuotaReading(
+function hasNewerQuotaReading(
   stored: Pick<QuotaState, 'cachedQuotaUpdatedAt'> | undefined,
   incoming: Pick<QuotaState, 'cachedQuotaUpdatedAt'>,
+  now: number,
 ): boolean {
   const previousAt = stored?.cachedQuotaUpdatedAt
   const observedAt = incoming.cachedQuotaUpdatedAt
   return (
     typeof previousAt === 'number' &&
+    previousAt <= now &&
     typeof observedAt === 'number' &&
-    observedAt < previousAt
+    (observedAt > now || observedAt < previousAt)
   )
 }
 
@@ -523,14 +528,15 @@ function quotaUpdate(
     // The update runs under the provider-state lock, so a check that ends
     // late cannot replace a newer reading or its rate-limit decision.
     // `undefined` makes the commit `unchanged`.
-    if (isOlderQuotaReading(current?.quota, quota)) return undefined
+    const at = now()
+    if (hasNewerQuotaReading(current?.quota, quota, at)) return undefined
     return {
       ...(current?.metadata !== undefined
         ? {
             metadata: applyRateLimitReadingUpdate(
               stampLoadedLegacyLimits(current.metadata, legacy),
               rateLimitReadingUpdateOf(quota),
-              now(),
+              at,
             ),
           }
         : {}),
@@ -576,6 +582,11 @@ export function createVaultSelectionState(
   const clears = new WeakMap<VaultAccountRow, Set<string>>()
   const accessVerdicts = new WeakMap<VaultAccountRow, AccessVerdict[]>()
   const legacyLoads = new Map<string, LegacyLimitStamps>()
+  const commit: VaultStateSource['commitState'] = (
+    attribution,
+    update,
+    signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
+  ) => options.source.commitState(attribution, update, signal)
   let writing: Promise<void> = Promise.resolve()
   const mark = (row: VaultAccountRow) => {
     changed.add(row)
@@ -599,7 +610,7 @@ export function createVaultSelectionState(
     const verdicts = accessVerdicts.get(row)
     accessVerdicts.delete(row)
     try {
-      await options.source.commitState(attribution, (current) => {
+      await commit(attribution, (current) => {
         let metadata = applyRateLimitObservation(
           {
             ...(current?.metadata ?? { addedAt: now() }),
@@ -750,7 +761,7 @@ export function createVaultSelectionState(
             }
           legacyLoads.set(legacyKey, legacy)
           try {
-            await options.source.commitState(
+            await commit(
               { ...state.observed, accountIdentity: identity },
               (current) => {
                 if (!current?.metadata) return undefined
@@ -784,13 +795,16 @@ export function createVaultSelectionState(
     },
     flush,
     recordQuota(attribution, quota, signal) {
-      return options.source.commitState(
+      return commit(
         attribution,
         quotaUpdate(quota, now, legacyLoads.get(legacyLimitKey(attribution))),
         signal,
       )
     },
-    async recordQuotas(readings, signal) {
+    async recordQuotas(
+      readings,
+      signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
+    ) {
       const entries = readings.map(({ attribution, quota }) => ({
         attribution,
         update: quotaUpdate(
@@ -803,14 +817,12 @@ export function createVaultSelectionState(
         return options.source.commitStates(entries, signal)
       const results: VaultProviderStateBatchResult[] = []
       for (const { attribution, update } of entries) {
-        if (signal?.aborted) {
+        if (signal.aborted) {
           results.push({ status: 'refused', error: signal.reason })
           continue
         }
         try {
-          results.push(
-            await options.source.commitState(attribution, update, signal),
-          )
+          results.push(await commit(attribution, update, signal))
         } catch (error) {
           results.push({ status: 'refused', error })
         }
@@ -974,13 +986,15 @@ export function createVaultAccountPool(
     let reconcileReading = false
     for (const [key, reset] of Object.entries(fresh.rateLimitResetTimes)) {
       const writtenAt = fresh.rateLimitWrittenAt?.[key]
+      const priorReset = prior.rateLimitResetTimes[key] ?? 0
       if (
         reset === undefined ||
         writtenAt === undefined ||
         writtenAt <= (prior.rateLimitClearedAt ?? 0) ||
-        writtenAt <= (prior.rateLimitWrittenAt?.[key] ?? 0) ||
         writtenAt <= (prior.rateLimitRemovedAt?.[key] ?? 0) ||
-        reset < (prior.rateLimitResetTimes[key] ?? 0)
+        reset < priorReset ||
+        (reset === priorReset &&
+          writtenAt <= (prior.rateLimitWrittenAt?.[key] ?? 0))
       )
         continue
       prior.rateLimitResetTimes[key] = reset
@@ -995,11 +1009,14 @@ export function createVaultAccountPool(
     }
     reconcileRemovedRateLimits(prior)
     const checkedAt = fresh.cachedQuotaUpdatedAt
+    const priorCheckedAt = prior.cachedQuotaUpdatedAt ?? 0
+    const now = clock()
     if (
       fresh.cachedQuota !== undefined &&
       checkedAt !== undefined &&
-      checkedAt > (prior.cachedQuotaUpdatedAt ?? 0) &&
-      checkedAt <= clock()
+      checkedAt > 0 &&
+      checkedAt <= now &&
+      (priorCheckedAt > now || checkedAt > priorCheckedAt)
     ) {
       prior.cachedQuota = fresh.cachedQuota
       prior.cachedQuotaUpdatedAt = checkedAt
@@ -1154,6 +1171,7 @@ export function createVaultAccountPool(
               clock(),
             ),
           ),
+        AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
       )
       if (result.status !== 'written' && result.status !== 'unchanged')
         throw new Error('Limits could not be cleared. Refresh and try again.')
@@ -1339,7 +1357,7 @@ export async function checkVaultQuota(input: {
     }
     if (
       result.status === 'unchanged' &&
-      isOlderQuotaReading(result.state?.quota, reading)
+      hasNewerQuotaReading(result.state?.quota, reading, now())
     ) {
       // The account already holds a newer reading, as the local store keeps
       // one: the check is complete and the older reading is dropped.
@@ -1360,7 +1378,7 @@ export async function checkVaultQuota(input: {
     if (
       live?.route.credentialId === attribution.credentialId &&
       live.route.accountIdentity === attribution.accountIdentity &&
-      !isOlderQuotaReading(live, reading)
+      !hasNewerQuotaReading(live, reading, now())
     ) {
       const cached = cachedQuotaOf(reading)
       if (cached !== undefined) live.cachedQuota = cached

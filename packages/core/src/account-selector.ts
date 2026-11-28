@@ -408,18 +408,24 @@ export function reconcileManualLimitClear(
   }
 }
 
-const FIVE_HOUR_WINDOW_MS = 5 * 60 * 60 * 1000
-
 function exhaustedQuotaWindow(
-  group: QuotaGroup,
   quota: QuotaGroupSummary | undefined,
-): QuotaWindow {
-  return group === 'gemini-argon' ||
-    quota?.windows?.some(
-      (entry) => entry.window === 'weekly' && entry.remainingFraction === 0,
-    )
-    ? 'weekly'
-    : '5h'
+  reset: number,
+  now: number,
+): QuotaWindow | undefined {
+  let latestReset = now
+  let latestWindow: QuotaWindow | undefined
+  for (const entry of quota?.windows ?? []) {
+    if (entry.remainingFraction !== 0) continue
+    const at = Date.parse(entry.resetTime)
+    if (!(at > now)) continue
+    if (at === reset) return entry.window
+    if (at > latestReset) {
+      latestReset = at
+      latestWindow = entry.window
+    }
+  }
+  return latestWindow
 }
 
 /** Re-evaluate the write-time fence on the state held under the writer's lock.
@@ -459,8 +465,11 @@ export function reconcileRateLimitsFromReading(
       if (reset > (account.rateLimitResetTimes[key] ?? 0) && reset > now) {
         account.rateLimitResetTimes[key] = reset
         account.rateLimitWrittenAt![key] = at
-        account.rateLimitWindow ??= {}
-        account.rateLimitWindow[key] = exhaustedQuotaWindow(group, quota)
+        const window = exhaustedQuotaWindow(quota, reset, now)
+        if (window !== undefined) {
+          account.rateLimitWindow ??= {}
+          account.rateLimitWindow[key] = window
+        } else if (account.rateLimitWindow) delete account.rateLimitWindow[key]
         cleared.push(key)
       }
       continue
@@ -473,20 +482,20 @@ export function reconcileRateLimitsFromReading(
       quota.remainingFraction <= 0
     )
       continue
-    // Only long legacy marks can be identified from their reset alone.
-    const window =
-      group === 'gemini-argon'
-        ? 'weekly'
-        : (account.rateLimitWindow?.[key] ??
-          (reset - at > FIVE_HOUR_WINDOW_MS ? 'weekly' : undefined))
-    if (
-      window !== undefined &&
-      !quota.windows?.some(
+    // A reset alone does not identify the cause. Without a tag, only a
+    // complete reading can rule out every window. Disabled buckets are omitted.
+    const hasRoom = (window: QuotaWindow) =>
+      quota.windows?.some(
         (entry) =>
           entry.window === window &&
           Number.isFinite(entry.remainingFraction) &&
           entry.remainingFraction > 0,
       )
+    const window = account.rateLimitWindow?.[key]
+    if (
+      window !== undefined
+        ? !hasRoom(window)
+        : !hasRoom('weekly') || (group !== 'gemini-argon' && !hasRoom('5h'))
     )
       continue
     deleteRateLimitMark(account, key)
@@ -1600,23 +1609,30 @@ export class AccountSelector<A extends SelectableAccount> {
     family: ModelFamily,
     model?: string | null,
   ): void {
-    const key = getQuotaKey(family, model)
-    this.setRateLimit(account, key, this.now() + retryAfterMs)
+    this.setRateLimit(account, family, model, retryAfterMs, this.now())
   }
 
   private setRateLimit(
     account: A,
-    key: QuotaKey,
-    resetAt: number,
-    window?: QuotaWindow,
+    family: ModelFamily,
+    model: string | null | undefined,
+    retryAfterMs: number,
+    writtenAt: number,
   ): void {
-    const writtenAt = this.now()
+    const key = getQuotaKey(family, model)
     const removedAt = account.rateLimitRemovedAt?.[key]
     if (removedAt !== undefined && writtenAt <= removedAt) return
     if (account.rateLimitRemovedAt) delete account.rateLimitRemovedAt[key]
+    const resetAt = writtenAt + retryAfterMs
     account.rateLimitResetTimes[key] = resetAt
     account.rateLimitWrittenAt ??= {}
     account.rateLimitWrittenAt[key] = writtenAt
+    const checkedAt = account.cachedQuotaUpdatedAt
+    const group = resolveQuotaGroup(family, model, account.cachedQuota)
+    const window =
+      checkedAt !== undefined && checkedAt > 0 && checkedAt <= writtenAt
+        ? exhaustedQuotaWindow(account.cachedQuota?.[group], resetAt, writtenAt)
+        : undefined
     if (window !== undefined) {
       account.rateLimitWindow ??= {}
       account.rateLimitWindow[key] = window
@@ -1787,7 +1803,7 @@ export class AccountSelector<A extends SelectableAccount> {
         now + backoffMs,
       )
       if (resetAt !== account.rateLimitResetTimes[key])
-        this.setRateLimit(account, key, resetAt)
+        this.setRateLimit(account, family, model, backoffMs, now)
       return backoffMs
     }
 
@@ -1817,15 +1833,7 @@ export class AccountSelector<A extends SelectableAccount> {
       admittedRetryAfter,
       this.random,
     )
-    const key = getQuotaKey(family, model)
-    const group = resolveQuotaGroup(family, model, account.cachedQuota)
-    const window =
-      reason === 'QUOTA_EXHAUSTED' &&
-      admittedRetryAfter != null &&
-      admittedRetryAfter > MAX_QUOTA_EXHAUSTED_BACKOFF_MS
-        ? exhaustedQuotaWindow(group, account.cachedQuota?.[group])
-        : undefined
-    this.setRateLimit(account, key, now + backoffMs, window)
+    this.setRateLimit(account, family, model, backoffMs, now)
 
     return backoffMs
   }

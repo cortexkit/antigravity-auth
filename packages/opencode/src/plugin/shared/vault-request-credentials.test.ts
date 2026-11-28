@@ -42,6 +42,7 @@ import {
   type VaultAccountPool,
   type VaultAccountPoolOptions,
   type VaultRequestSource,
+  type VaultStateSource,
   vaultAccountRowKey,
   vaultAccountRows,
 } from './vault-request-credentials.ts'
@@ -50,6 +51,79 @@ const quotaWindow = (window: '5h' | 'weekly', remainingFraction: number) => ({
   window,
   remainingFraction,
   resetTime: '2030-01-08T00:00:00Z',
+})
+
+it('passes an abort signal to a pending selection state commit', async () => {
+  const route = {
+    routeId: 'route-a',
+    credentialId: 'credential-1',
+    accountIdentity: 'identity-a',
+    label: 'Work',
+  }
+  const attribution = { ...route, recordVersion: 1 }
+  const [row] = vaultAccountRows([route])
+  if (!row) throw new Error('missing row')
+
+  const entered = Promise.withResolvers<{ signal: AbortSignal | undefined }>()
+  const reply = Promise.withResolvers<{ status: 'unchanged' }>()
+  const source: VaultStateSource = {
+    attribution: () => attribution,
+    commitState: (_by, _update, signal) => {
+      entered.resolve({ signal })
+      return reply.promise
+    },
+  }
+  const state = createVaultSelectionState({
+    source,
+    readState: async () => ({ schemaVersion: 1, accounts: {} }),
+  })
+  state.admitted(row, attribution)
+  state.sink.lastUsed?.(row, Date.now())
+  const flushed = state.flush()
+  try {
+    const commit = await Promise.race([
+      entered.promise,
+      flushed.then(() => null),
+    ])
+    expect(commit?.signal).toBeInstanceOf(AbortSignal)
+  } finally {
+    reply.resolve({ status: 'unchanged' })
+    await flushed
+  }
+})
+
+it('forwards quota commit signals and supplies one when a caller does not', async () => {
+  const by = {
+    routeId: 'route-a',
+    credentialId: 'credential-1',
+    accountIdentity: 'identity-a',
+    recordVersion: 1,
+  }
+  const signals: (AbortSignal | undefined)[] = []
+  const state = createVaultSelectionState({
+    source: {
+      commitState: async (_by, _update, signal) => {
+        signals.push(signal)
+        return { status: 'unchanged' }
+      },
+      commitStates: async (_entries, signal) => {
+        signals.push(signal)
+        return [{ status: 'unchanged' }]
+      },
+    },
+    readState: async () => ({ schemaVersion: 1, accounts: {} }),
+  })
+  const signal = new AbortController().signal
+  const quota = { schemaVersion: 1 as const }
+  const entries = [{ attribution: by, quota }]
+  await state.recordQuota(by, quota, signal)
+  await state.recordQuotas(entries, signal)
+  await state.recordQuota(by, quota)
+  await state.recordQuotas(entries)
+  expect(signals[0]).toBe(signal)
+  expect(signals[1]).toBe(signal)
+  expect(signals[2]).toBeInstanceOf(AbortSignal)
+  expect(signals[3]).toBeInstanceOf(AbortSignal)
 })
 
 it('vault routes use configured tracker scores and token balances on a successful dispatch', async () => {
@@ -366,7 +440,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 0.9,
           modelCount: 1,
-          windows: [quotaWindow('weekly', 0.9)],
+          windows: [quotaWindow('5h', 0.9), quotaWindow('weekly', 0.9)],
         },
       },
     })
@@ -430,7 +504,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 1,
           modelCount: 1,
-          windows: [quotaWindow('5h', 1)],
+          windows: [quotaWindow('5h', 1), quotaWindow('weekly', 1)],
         },
       },
     })
@@ -473,7 +547,7 @@ describe('createVaultSelectionState', () => {
         gemini: {
           remainingFraction: 1,
           modelCount: 1,
-          windows: [quotaWindow('weekly', 1)],
+          windows: [quotaWindow('5h', 1), quotaWindow('weekly', 1)],
         },
       },
     })
@@ -780,7 +854,7 @@ describe('vault pools sharing one provider-state file', () => {
         pool: VaultAccountPool,
         observedAt = now,
         remainingFraction = 0.8,
-        window: '5h' | 'weekly' = '5h',
+        window: '5h' | 'weekly' | 'both' = '5h',
       ) {
         expect(
           await checkVaultQuota({
@@ -791,7 +865,13 @@ describe('vault pools sharing one provider-state file', () => {
                   gemini: {
                     remainingFraction,
                     modelCount: 1,
-                    windows: [quotaWindow(window, remainingFraction)],
+                    windows:
+                      window === 'both'
+                        ? [
+                            quotaWindow('5h', remainingFraction),
+                            quotaWindow('weekly', remainingFraction),
+                          ]
+                        : [quotaWindow(window, remainingFraction)],
                   },
                 },
                 modelCount: 1,
@@ -837,11 +917,11 @@ describe('vault pools sharing one provider-state file', () => {
     expect(b.row.rateLimitResetTimes[key]).toBe(reset)
     expect(b.row.rateLimitWrittenAt?.[key]).toBe(secondWrite)
 
-    const thirdWrite = f.advance(100)
+    f.advance(100)
     a.pool.selector.markRateLimited(a.row, 1_000, 'gemini', model)
     await a.pool.flush()
     expect((await f.read())?.metadata?.rateLimitWrittenAt?.[key]).toBe(
-      thirdWrite,
+      secondWrite,
     )
     await b.pool.sync()
     expect(b.row.rateLimitResetTimes[key]).toBe(reset)
@@ -851,6 +931,55 @@ describe('vault pools sharing one provider-state file', () => {
     expect(pick()).toBeNull()
     f.advance(1)
     expect(pick()).toBe(b.row)
+  })
+
+  it('keeps a longer active backoff when a new vault pool loads a later shorter mark', async () => {
+    const writer = await f.open()
+    const observer = await f.open()
+    const pick = ({ pool }: Awaited<ReturnType<typeof f.open>>) =>
+      pool.selector.getCurrentOrNextForFamily('gemini', model)
+    expect(pick(observer)).toBe(observer.row)
+
+    writer.pool.selector.markRateLimited(writer.row, 120_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+    expect(pick(observer)).toBeNull()
+
+    f.advance(100)
+    writer.pool.selector.markRateLimited(writer.row, 1_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+
+    f.advance(1_900)
+    const reloaded = await f.open()
+    expect(pick(observer)).toBeNull()
+    expect(pick(reloaded)).toBeNull()
+
+    f.advance(117_999)
+    expect(pick(observer)).toBeNull()
+    expect(pick(reloaded)).toBeNull()
+
+    f.advance(1)
+    expect(pick(observer)).toBe(observer.row)
+    expect(pick(reloaded)).toBe(reloaded.row)
+  })
+
+  it('imports a longer backoff on a kept vault row even if it was observed earlier', async () => {
+    const writer = await f.open()
+    const observer = await f.open()
+    f.advance(100)
+    writer.pool.selector.markRateLimited(writer.row, 1_000, 'gemini', model)
+    await writer.pool.flush()
+    await observer.pool.sync()
+    expect(observer.row.rateLimitResetTimes[key]).toBe(2_100)
+
+    const earlier = f.advance(-100)
+    writer.pool.selector.markRateLimited(writer.row, 120_000, 'gemini', model)
+    await writer.pool.flush()
+    f.advance(2_000)
+    await observer.pool.sync()
+    expect(observer.row.rateLimitResetTimes[key]).toBe(121_000)
+    expect(observer.row.rateLimitWrittenAt?.[key]).toBe(earlier)
   })
 
   it('a five-hour vault reading leaves a weekly mark on disk and on the kept row', async () => {
@@ -871,7 +1000,7 @@ describe('vault pools sharing one provider-state file', () => {
     ).toBeNull()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     expect(
       (await f.read())?.metadata?.rateLimitResetTimes?.[key],
     ).toBeUndefined()
@@ -891,7 +1020,7 @@ describe('vault pools sharing one provider-state file', () => {
     expect(b.row.rateLimitWrittenAt?.[key]).toBe(oldWrite)
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     expect(b.row.rateLimitResetTimes[key]).toBeUndefined()
     f.advance(100)
     await f.checkQuota(b.pool)
@@ -928,7 +1057,7 @@ describe('vault pools sharing one provider-state file', () => {
     const b = await f.open()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     f.advance(100)
     await f.checkQuota(b.pool)
     a.pool.selector.recordRequest(a.row.index, 'gemini')
@@ -967,7 +1096,7 @@ describe('vault pools sharing one provider-state file', () => {
     const b = await f.open()
 
     f.advance(100)
-    await f.checkQuota(b.pool, f.now(), 0.8, 'weekly')
+    await f.checkQuota(b.pool, f.now(), 0.8, 'both')
     f.advance(100)
     await f.checkQuota(b.pool)
     await f.writeLegacyRepublish(oldWrite, oldWrite + weekly)
@@ -1034,7 +1163,7 @@ describe('vault pools sharing one provider-state file', () => {
 
     f.advance(10 * 60 * 1000)
     const p = await f.open()
-    await f.checkQuota(p.pool)
+    await f.checkQuota(p.pool, f.now(), 0.8, 'both')
     expect(
       (await f.read())?.metadata?.rateLimitResetTimes?.[key],
     ).toBeUndefined()
@@ -1122,6 +1251,29 @@ describe('vault pools sharing one provider-state file', () => {
     expect(a.row.cachedQuotaUpdatedAt).toBe(newer)
     expect(a.row.cachedQuota?.gemini?.remainingFraction).toBe(0.8)
     expect(a.row.rateLimitResetTimes[key]).toBe(markedAt + limitMs)
+  })
+
+  it('replaces a future vault reading without letting it clear a backoff', async () => {
+    const writer = await f.open()
+    const reset = f.now() + limitMs
+    writer.pool.selector.markRateLimited(writer.row, limitMs, 'gemini', model)
+    await writer.pool.flush()
+
+    const future = f.now() + 3 * 24 * 60 * 60 * 1_000
+    await f.checkQuota(writer.pool, future)
+    expect((await f.read())?.metadata?.rateLimitResetTimes?.[key]).toBe(reset)
+    const observer = await f.open()
+    expect(observer.row.cachedQuotaUpdatedAt).toBe(future)
+    expect(observer.row.rateLimitResetTimes[key]).toBe(reset)
+
+    const checkedAt = f.advance(100)
+    await f.checkQuota(writer.pool)
+    await observer.pool.sync()
+    expect((await f.read())?.quota?.cachedQuotaUpdatedAt).toBe(checkedAt)
+    expect(observer.row.cachedQuotaUpdatedAt).toBe(checkedAt)
+
+    await f.checkQuota(writer.pool, future)
+    expect((await f.read())?.quota?.cachedQuotaUpdatedAt).toBe(checkedAt)
   })
 
   it('adopts a newer reading without clearing a limit written after the reading', async () => {

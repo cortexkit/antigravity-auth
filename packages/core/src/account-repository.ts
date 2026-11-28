@@ -866,15 +866,19 @@ export function applyRateLimitObservation(
 
     const prior = storedResets[key]
     const priorStamp = typeof prior === 'number' ? storedWrites[key] : undefined
-    if (priorStamp != null && (stamp === undefined || stamp <= priorStamp))
-      continue
-    // Unstamped observations can only extend another unstamped limit.
-    if (
-      stamp === undefined &&
-      typeof prior === 'number' &&
-      (reset === null || reset <= prior)
-    )
-      continue
+    // Only a clear can shorten a backoff. Keep the winning reset's stamp and window together.
+    if (typeof prior === 'number') {
+      if (reset === null || reset < prior) continue
+      if (stamp === undefined && (priorStamp != null || reset === prior))
+        continue
+      if (
+        reset === prior &&
+        stamp != null &&
+        priorStamp != null &&
+        stamp <= priorStamp
+      )
+        continue
+    }
     if (reset === null && prior !== undefined) continue
     storedResets[key] = reset
     if (stamp === undefined || reset === null) delete storedWrites[key]

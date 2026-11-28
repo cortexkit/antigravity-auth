@@ -299,6 +299,7 @@ export class BackgroundVaultQuotaRefresh {
             typeof at !== 'number' ||
             !Number.isFinite(at) ||
             at < 0 ||
+            at > now ||
             now - at >= threshold
           )
         })

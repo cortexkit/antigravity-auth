@@ -624,6 +624,11 @@ describe('vault provider-state with the real common-auth locks', () => {
           modelCount: 1,
           windows: [
             {
+              window: '5h' as const,
+              remainingFraction: 1,
+              resetTime: new Date(99_000_000).toISOString(),
+            },
+            {
               window: 'weekly' as const,
               remainingFraction: 1,
               resetTime: new Date(99_000_000).toISOString(),
