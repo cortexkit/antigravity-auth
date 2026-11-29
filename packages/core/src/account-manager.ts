@@ -297,10 +297,13 @@ const TOLERATED_FAILURES = new Set<AccountRepositoryFailure['kind']>([
   'lock-contention',
 ])
 
+const REPOSITORY_DISPOSE_BOUND_MS = 2_000
+const REPOSITORY_DISPOSE_RETRY_MS = 25
+
 /**
  * Thrown by a save, flush or dispose of a repository-backed manager when a
  * write failed. `message` and `failure` are the first failure; `report`
- * holds every failure the repository reported while draining.
+ * holds the failures from the drain that did not save the writes.
  */
 export class AccountManagerPersistError extends Error {
   readonly failure: AccountRepositoryFailure
@@ -1301,9 +1304,9 @@ export class AccountManager {
    * removal). Throws `AccountManagerPersistError` for the first failure that
    * is not tolerated; every failure is reported through `onDiagnostic`.
    */
-  private async flushRepositoryWrites(): Promise<void> {
+  private async flushRepositoryWrites(): Promise<AccountFlushReport> {
     const repository = this.repository
-    if (repository === undefined) return
+    if (repository === undefined) return { completed: 0, failures: [] }
     this.dispatchQueuedWrites()
     const report = await repository.flush()
     for (const failure of report.failures) {
@@ -1320,6 +1323,74 @@ export class AccountManager {
     )
     if (primary !== undefined)
       throw new AccountManagerPersistError(primary, report)
+    return report
+  }
+
+  private async flushRepositoryWritesOnDispose(): Promise<void> {
+    let expired = false
+    let waitingToRetry: AccountFlushReport | undefined
+    let endBackoff: (() => void) | undefined
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<never>((_, reject) => {
+      deadlineTimer = setTimeout(() => {
+        expired = true
+        const contention = waitingToRetry?.failures.find(
+          (failure) => failure.kind === 'lock-contention',
+        )
+        if (contention && waitingToRetry) {
+          reject(new AccountManagerPersistError(contention, waitingToRetry))
+          return
+        }
+        // An in-flight repository operation cannot be cancelled. Report that
+        // the writes were not confirmed rather than assuming they did not land.
+        const failure: AccountRepositoryFailure = {
+          operation: 'flush',
+          kind: 'unexpected',
+          retryable: false,
+          ambiguous: waitingToRetry === undefined,
+          message: 'Account writes were not confirmed before shutdown.',
+        }
+        reject(
+          new AccountManagerPersistError(failure, {
+            completed: waitingToRetry?.completed ?? 0,
+            failures: [...(waitingToRetry?.failures ?? []), failure],
+          }),
+        )
+      }, REPOSITORY_DISPOSE_BOUND_MS)
+    })
+    const drain = async () => {
+      await this.saveInFlight
+      while (!expired) {
+        waitingToRetry = undefined
+        const report = await this.flushRepositoryWrites()
+        if (expired) return
+        const queued =
+          this.pendingRowWrites.size > 0 || this.pendingSelections.size > 0
+        const refused = report.failures.find(
+          (failure) =>
+            (queued || failure.kind === 'lock-contention') &&
+            (!failure.retryable || failure.ambiguous),
+        )
+        if (refused) throw new AccountManagerPersistError(refused, report)
+        if (!queued) return
+
+        waitingToRetry = report
+        await new Promise<void>((resume) => {
+          const timer = setTimeout(resume, REPOSITORY_DISPOSE_RETRY_MS)
+          endBackoff = () => {
+            clearTimeout(timer)
+            resume()
+          }
+        })
+        endBackoff = undefined
+      }
+    }
+    try {
+      await Promise.race([deadline, drain()])
+    } finally {
+      clearTimeout(deadlineTimer)
+      endBackoff?.()
+    }
   }
 
   /**
@@ -1932,7 +2003,7 @@ export class AccountManager {
       this.saveTimeout = null
     }
     if (this.repository !== undefined) {
-      await this.drainRepository()
+      await this.drainRepository(true)
       return
     }
     if (this.savePending) {
@@ -1945,7 +2016,7 @@ export class AccountManager {
    * Cancels a scheduled save and drains every repository write now. A
    * failure rejects every waiting flush and is thrown to the caller.
    */
-  private async drainRepository(): Promise<void> {
+  private async drainRepository(disposing = false): Promise<void> {
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout)
       this.saveTimeout = null
@@ -1953,15 +2024,17 @@ export class AccountManager {
     this.savePending = false
     const resolvers = this.savePromiseResolvers
     this.savePromiseResolvers = []
-    await this.saveInFlight
-    await this.settleRepositoryDrain(resolvers)
+    if (!disposing) await this.saveInFlight
+    await this.settleRepositoryDrain(resolvers, disposing)
   }
 
   private async settleRepositoryDrain(
     resolvers: Array<{ resolve: () => void; reject: (err: unknown) => void }>,
+    disposing = false,
   ): Promise<void> {
     try {
-      await this.flushRepositoryWrites()
+      if (disposing) await this.flushRepositoryWritesOnDispose()
+      else await this.flushRepositoryWrites()
     } catch (error) {
       for (const { reject } of resolvers) reject(error)
       throw error

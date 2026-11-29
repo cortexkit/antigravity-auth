@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, jest } from 'bun:test'
 import {
   AccountManager,
   AccountManagerPersistError,
 } from './account-manager.ts'
+import { AccountRepositoryError } from './account-repository.ts'
 import type {
   AccountFlushReport,
   AccountRefreshOutcome,
   AccountRepository,
+  AccountRepositoryFailure,
   AccountRepositoryRead,
   AccountRow,
   FingerprintObservation,
@@ -743,6 +745,125 @@ function repositoryFixture() {
 }
 
 describe('repository-backed AccountManager', () => {
+  async function disposalFixture(failuresBeforeSave: number) {
+    const fixture = repositoryFixture()
+    const contention: AccountRepositoryFailure = {
+      operation: 'updateMetadata',
+      kind: 'lock-contention',
+      retryable: true,
+      ambiguous: false,
+      rowId: refA.id,
+      message: 'metadata lock busy',
+    }
+    let writes = 0
+    let applied: ProviderMetadata | undefined
+    fixture.repository.updateMetadata = async (ref, mutate) => {
+      if (++writes <= failuresBeforeSave) {
+        fixture.setFlushReport({ completed: 0, failures: [contention] })
+        throw new AccountRepositoryError(contention)
+      }
+      const result = await mutate(
+        { addedAt: 10, lastUsed: 20 },
+        repositoryRow(ref, 0),
+      )
+      if (result.kind !== 'set') throw new Error('expected a metadata update')
+      applied = result.metadata
+      fixture.setFlushReport({ completed: 1, failures: [] })
+      return { ref, outcome: 'updated' }
+    }
+
+    const manager = await fixture.load()
+    const [account] = manager.getAccounts()
+    if (!account) throw new Error('missing account')
+    manager.markRateLimited(account, 60_000, 'claude')
+    return {
+      manager,
+      repository: fixture.repository,
+      contention,
+      applied: () => applied,
+      writes: () => writes,
+    }
+  }
+
+  it('saves a queued rate-limit reset when disposal contention clears', async () => {
+    const fixture = await disposalFixture(1)
+    await fixture.manager.dispose()
+    expect(fixture.applied()?.rateLimitResetTimes?.claude).toBe(
+      Date.UTC(2026, 9, 7, 12, 1),
+    )
+    expect(fixture.writes()).toBe(2)
+  })
+
+  it('reports an unsaved row when disposal contention lasts past its bound', async () => {
+    const settleWrites = async () => {
+      // Let the mock repository and the manager's promise continuations run
+      // between fake timer ticks, without waiting on another faked timer.
+      for (let turn = 0; turn < 10; turn++) await Promise.resolve()
+    }
+    jest.useFakeTimers()
+    try {
+      const fixture = await disposalFixture(Infinity)
+      let outcome: unknown
+      const settled = fixture.manager.dispose().then(
+        () => {
+          outcome = 'saved'
+        },
+        (error: unknown) => {
+          outcome = error
+        },
+      )
+      for (
+        let elapsed = 0;
+        elapsed < 2_000 && outcome === undefined;
+        elapsed += 25
+      ) {
+        await settleWrites()
+        jest.advanceTimersByTime(25)
+      }
+      await settleWrites()
+
+      expect(outcome).toBeInstanceOf(AccountManagerPersistError)
+      expect(outcome).toMatchObject({
+        failure: fixture.contention,
+        report: { completed: 0, failures: [fixture.contention] },
+      })
+      expect(fixture.writes()).toBeGreaterThan(1)
+      expect(fixture.applied()).toBeUndefined()
+      expect(jest.getTimerCount()).toBe(0)
+      await settled
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('does not hang on an in-flight repository flush during disposal', async () => {
+    jest.useFakeTimers()
+    const drain = Promise.withResolvers<AccountFlushReport>()
+    try {
+      const fixture = await disposalFixture(0)
+      const entered = Promise.withResolvers<void>()
+      fixture.repository.flush = () => {
+        entered.resolve()
+        return drain.promise
+      }
+      const disposed = fixture.manager
+        .dispose()
+        .catch((error: unknown) => error)
+      await entered.promise
+      jest.advanceTimersByTime(2_000)
+
+      const outcome = await disposed
+      expect(outcome).toBeInstanceOf(AccountManagerPersistError)
+      expect(outcome).toMatchObject({
+        failure: { operation: 'flush', ambiguous: true },
+      })
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      drain.resolve({ completed: 1, failures: [] })
+      jest.useRealTimers()
+    }
+  })
+
   it('needs exactly one of a pool-file store and a repository', () => {
     const { repository } = recordingRepository([])
     expect(() => new AccountManager(undefined, null, {})).toThrow('exactly one')
