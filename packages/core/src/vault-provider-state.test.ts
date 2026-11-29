@@ -374,8 +374,11 @@ describe('vault provider-state batch bindings', () => {
     unlockedRoster: VaultRoster,
     entries: CommitVaultProviderStatesInput['entries'],
   ) {
+    // The real port also has an unlocked roster reader. Offer a stale one to
+    // prove the batch never consults it.
+    const claustrum = { ...guard, readVaultRoster: async () => unlockedRoster }
     return commitVaultProviderStates({
-      claustrum: { ...guard, readVaultRoster: async () => unlockedRoster },
+      claustrum,
       fs,
       rosterPath: join(dir, 'roster.json'),
       statePath,
