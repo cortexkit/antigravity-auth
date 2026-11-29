@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [3.2.5] - 2026-11-29
+
+- Updated the shared library to common-auth 0.60.3. Nothing changes for Pi users.
+
 ## [3.2.4] - 2026-11-28
 
 - Google's CONTINUATION finish now ends a reply like the output limit, as it did before 3.2.0, instead of as an error.
