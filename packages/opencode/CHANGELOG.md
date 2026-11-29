@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refreshing settings now re-reads project settings files too, so an edit made by another process applies at once.
 - In vault mode, a quota check no longer refuses an account whose route another process changed moments before.
 - In vault mode, Check quota now gives up after 30 seconds if saving the result stalls, instead of waiting indefinitely (issue #120, thanks @iceteaSA).
 - Updated the shared library to common-auth 0.60.4. Quota reset times without a timezone are now shown as UTC.

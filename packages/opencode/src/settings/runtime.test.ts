@@ -360,6 +360,42 @@ describe('settings before and after the one-time move', () => {
 })
 
 describe('project settings', () => {
+  it.each([
+    'refresh',
+    'openProject',
+  ] as const)('%s immediately applies an external project settings edit', async (operation) => {
+    const f = await fixture()
+    const folder = join(f.project, '.cortexkit')
+    const projectFile = join(folder, 'antigravity-auth.jsonc')
+    const replacement = join(folder, 'replacement.jsonc')
+    await mkdir(join(f.root, 'cortexkit'))
+    await mkdir(folder)
+    await writeFile(f.file, '{"schema_version":1}\n')
+    await writeFile(projectFile, '{"schema_version":1,"quiet_mode":true}\n')
+    await writeFile(replacement, '{"schema_version":1,"quiet_mode":false}\n')
+
+    const runtime = f.runtime()
+    const started = performance.now()
+    const live = await f.open(runtime)
+    expect(live.mode()).toBe('shared')
+    expect(live.config.quiet_mode).toBe(true)
+    // Leave the project warm without an open location for refreshAll to visit.
+    if (operation === 'openProject') await live.release()
+
+    const editor = Bun.spawn([
+      process.execPath,
+      '-e',
+      "await (await import('node:fs/promises')).rename(process.argv[1], process.argv[2])",
+      replacement,
+      projectFile,
+    ])
+    expect(await editor.exited).toBe(0)
+    if (operation === 'refresh') await live.refresh()
+    const updated = operation === 'refresh' ? live : await f.open(runtime)
+    expect(performance.now() - started).toBeLessThan(1000)
+    expect(updated.config.quiet_mode).toBe(false)
+  })
+
   it('applies allowed keys from an old project file and names the user-only ones', async () => {
     const f = await fixture()
     await mkdir(join(f.root, 'cortexkit'))

@@ -386,8 +386,14 @@ export function createSettingsRuntime(
 
   const resolveProjectConfig = async (
     project: string,
+    projectsRead: Set<string>,
   ): Promise<AntigravityConfig> => {
     if (!handle) throw new Error('The settings handle is not open')
+    // A getter may still have a cached snapshot after a project-only edit.
+    if (!projectsRead.has(project)) {
+      await handle.read({ project })
+      projectsRead.add(project)
+    }
     const values: Values = {}
     for (const name of SETTING_NAMES)
       values[name] = await handle.get(
@@ -407,11 +413,16 @@ export function createSettingsRuntime(
     }
   }
 
-  const refreshAll = async (): Promise<void> => {
+  const refreshAll = async (
+    projectsRead = new Set<string>(),
+  ): Promise<void> => {
     if (mode !== 'shared' || disposed) return
     await refreshUserLevel()
     for (const entry of entries) {
-      applyHotValues(entry.config, await resolveProjectConfig(entry.project))
+      applyHotValues(
+        entry.config,
+        await resolveProjectConfig(entry.project, projectsRead),
+      )
       notify(entry)
     }
   }
@@ -709,10 +720,11 @@ export function createSettingsRuntime(
       let config: AntigravityConfig | undefined
       await enqueue(async () => {
         if (mode !== 'shared') return
-        // Another location may still hold this runtime; re-read the user
-        // file so the new location starts from its current values.
-        await refreshAll()
-        config = await resolveProjectConfig(project)
+        // Another location may still hold this runtime. Refresh existing
+        // locations too, sharing a single read for locations in one project.
+        const projectsRead = new Set<string>()
+        await refreshAll(projectsRead)
+        config = await resolveProjectConfig(project, projectsRead)
       })
       const entry: ProjectEntry = {
         project,
