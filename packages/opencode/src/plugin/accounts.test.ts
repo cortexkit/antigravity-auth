@@ -2260,7 +2260,9 @@ describe('AccountManager', () => {
       jest.useRealTimers()
     })
 
-    it('returns null (fail-open) when resetTime is in the past', () => {
+    // A reading whose window has already reset no longer counts against the
+    // account (issue #113), so the accounts are usable at once.
+    it('returns 0 when every reading is from before its window reset', () => {
       jest.useFakeTimers()
       jest.setSystemTime(new Date('2026-01-28T16:00:00Z'))
 
@@ -2294,7 +2296,7 @@ describe('AccountManager', () => {
         90,
         10 * 60 * 1000,
       )
-      expect(waitMs).toBe(null)
+      expect(waitMs).toBe(0)
 
       jest.useRealTimers()
     })
