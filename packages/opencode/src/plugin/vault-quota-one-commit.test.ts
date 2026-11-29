@@ -33,18 +33,15 @@ type Decline = (index: number) => Promise<void>
  * - `stale` names accounts whose vault record is replaced right after their
  *   quota is read, so the proof taken before the write sees a newer record
  *   version and that reading must be dropped.
- * - `beforeRosterRead` runs once, just before the commit's first (unlocked)
- *   roster read, after every reading has been fetched and proven by its
- *   admission.
- * - `beforeRosterLock` runs once, after that unlocked read and just before
- *   the commit asks for the roster write lock.
- * Both hooks receive `decline`, which declines an account's route through the
+ * - `beforeRosterLock` runs once, after every reading has been fetched and
+ *   proven by its admission, just before the commit asks for the roster write
+ *   lock. The commit reads the roster only under that lock.
+ * The hook receives `decline`, which declines an account's route through the
  *   library's own roster writer, as another process would.
  */
 async function fixture(
   options: {
     stale?: ReadonlySet<number>
-    beforeRosterRead?: (decline: Decline) => Promise<void>
     beforeRosterLock?: (decline: Decline) => Promise<void>
   } = {},
 ) {
@@ -67,19 +64,10 @@ async function fixture(
     if (routeId === undefined) throw new Error(`no route ${index}`)
     await claustrum.declineVaultRoute(rosterPath, routeId)
   }
-  // Armed once setup is done, so only the quota check's commit runs them.
-  let beforeRosterRead: typeof options.beforeRosterRead
+  // Armed once setup is done, so only the quota check's commit runs it.
   let beforeRosterLock: typeof options.beforeRosterLock
   const port: VaultClaustrumPort = {
     ...claustrum,
-    readVaultRoster: (async (
-      ...args: Parameters<typeof claustrum.readVaultRoster>
-    ) => {
-      const hook = beforeRosterRead
-      beforeRosterRead = undefined
-      await hook?.(decline)
-      return claustrum.readVaultRoster(...args)
-    }) as typeof claustrum.readVaultRoster,
     mutateVaultRoster: (async (
       ...args: Parameters<typeof claustrum.mutateVaultRoster>
     ) => {
@@ -207,7 +195,6 @@ async function fixture(
   counts.rosterLocks = 0
   counts.stateLocks = 0
   counts.stateWrites = 0
-  beforeRosterRead = options.beforeRosterRead
   beforeRosterLock = options.beforeRosterLock
   return {
     counts,
@@ -290,9 +277,11 @@ describe('vault quota check commits provider state once', () => {
     }
   })
 
-  it('takes no lock and writes nothing when the roster no longer routes any reading', async () => {
+  // Bindings are checked only under the roster lock, never from an unlocked
+  // read, so a batch that nothing is routed to still takes that one lock.
+  it('takes only the roster lock and writes nothing when the roster no longer routes any reading', async () => {
     const f = await fixture({
-      beforeRosterRead: async (decline) => {
+      beforeRosterLock: async (decline) => {
         for (const index of ALL) await decline(index)
       },
     })
@@ -305,7 +294,7 @@ describe('vault quota check commits provider state once', () => {
         reasons: { 'binding-stale': ACCOUNTS },
       })
       expect(f.counts).toEqual({
-        rosterLocks: 0,
+        rosterLocks: 1,
         stateLocks: 0,
         stateWrites: 0,
       })
