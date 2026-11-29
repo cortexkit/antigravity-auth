@@ -579,7 +579,7 @@ export function createVaultSelectionState(
   const now = options.now ?? (() => Date.now())
   const attributions = new WeakMap<VaultAccountRow, VaultStateAttribution>()
   const changed = new Set<VaultAccountRow>()
-  const clears = new WeakMap<VaultAccountRow, Set<string>>()
+  const limitClears = new WeakMap<VaultAccountRow, Map<string, boolean>>()
   const accessVerdicts = new WeakMap<VaultAccountRow, AccessVerdict[]>()
   const legacyLoads = new Map<string, LegacyLimitStamps>()
   const commit: VaultStateSource['commitState'] = (
@@ -605,12 +605,12 @@ export function createVaultSelectionState(
     changed.delete(row)
     const { coolingDownUntil, cooldownReason, ...selection } =
       durableSelectionOf(row)
-    const cleared = clears.get(row)
-    clears.delete(row)
+    const cleared = limitClears.get(row)
+    limitClears.delete(row)
     const verdicts = accessVerdicts.get(row)
     accessVerdicts.delete(row)
     try {
-      await commit(attribution, (current) => {
+      const result = await commit(attribution, (current) => {
         let metadata = applyRateLimitObservation(
           {
             ...(current?.metadata ?? { addedAt: now() }),
@@ -666,7 +666,8 @@ export function createVaultSelectionState(
           const windows = metadata.rateLimitWindow && {
             ...metadata.rateLimitWindow,
           }
-          for (const key of cleared) {
+          for (const [key, clear] of cleared) {
+            if (!clear) continue
             delete resets[key]
             delete written[key]
             if (windows) delete windows[key]
@@ -692,6 +693,25 @@ export function createVaultSelectionState(
             : {}),
         }
       })
+      if (result.status === 'written' || result.status === 'cleared') return
+
+      // Re-read the row on retry and keep its newer marks and verdicts.
+      changed.add(row)
+      if (cleared)
+        limitClears.set(
+          row,
+          new Map([...cleared, ...(limitClears.get(row) ?? [])]),
+        )
+      if (verdicts)
+        accessVerdicts.set(row, [
+          ...verdicts,
+          ...(accessVerdicts.get(row) ?? []),
+        ])
+      report(
+        result.status === 'uncertain'
+          ? result.error
+          : new Error('Vault selection state was not written.'),
+      )
     } catch (error) {
       report(error)
     }
@@ -707,14 +727,13 @@ export function createVaultSelectionState(
   return {
     sink: {
       rateLimit(row, key, resetAt) {
-        if (resetAt === 'clear') {
-          let keys = clears.get(row)
-          if (!keys) {
-            keys = new Set()
-            clears.set(row, keys)
-          }
-          keys.add(key)
-        } else clears.get(row)?.delete(key)
+        let keys = limitClears.get(row)
+        if (!keys) {
+          keys = new Map()
+          limitClears.set(row, keys)
+        }
+        // A new mark also cancels any pending clear for this key.
+        keys.set(key, resetAt === 'clear')
         mark(row)
       },
       cooldown: mark,

@@ -4,6 +4,7 @@
 
 - When all routing slots are busy and the next check gives no answer, OpenCode keeps waiting instead of refusing immediately. It still never sends without routing approval.
 - An older verification result no longer disables a local-store account after a newer check cleared it (issue #112, thanks @iceteaSA).
+- If OpenCode cannot confirm that it saved a vault rate limit, it logs the failure and retries the next time it saves account state (issue #116, thanks @iceteaSA).
 
 ## [3.2.4] - 2026-11-28
 

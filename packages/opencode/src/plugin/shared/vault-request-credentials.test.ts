@@ -586,6 +586,134 @@ describe('createVaultSelectionState', () => {
     })
   })
 
+  for (const landed of [false, true]) {
+    it(`retries an uncertain vault rate-limit write (already landed: ${landed})`, async () => {
+      const file = stateFile()
+      const error = new Error('lock lost')
+      const errors: unknown[] = []
+      let attempts = 0
+      let now = 1_000
+      const state = createVaultSelectionState({
+        source: {
+          commitState: async (by, update) => {
+            if (++attempts !== 1) return file.commitState(by, update)
+            if (landed) await file.commitState(by, update)
+            return { status: 'uncertain', error }
+          },
+        },
+        readState: file.read,
+        now: () => now,
+        onError: (failure) => errors.push(failure),
+      })
+      const selector = new AccountSelector({ sink: state.sink, now: () => now })
+      selector.resetAccounts(vaultAccountRows([route('credential-1')]))
+      const [row] = selector.getAccounts()
+      if (!row) throw new Error('missing row')
+      state.admitted(row, attribution(5))
+
+      selector.markRateLimited(row, 60_000, 'gemini')
+      await state.flush()
+      expect(errors).toEqual([error])
+      expect(attempts).toBe(1)
+      const firstWrite = file.accounts['identity-a']
+      expect(firstWrite?.metadata?.rateLimitResetTimes?.gemini).toBe(
+        landed ? 61_000 : undefined,
+      )
+
+      now = 2_000
+      await state.flush()
+      expect(attempts).toBe(2)
+      expect(errors).toEqual([error])
+      expect(file.accounts['identity-a']?.metadata).toMatchObject({
+        rateLimitResetTimes: { gemini: 61_000 },
+        rateLimitWrittenAt: { gemini: 1_000 },
+      })
+      if (landed) expect(file.accounts['identity-a']).toEqual(firstWrite)
+    })
+  }
+
+  it('retries a vault rate-limit write that returned unchanged', async () => {
+    const file = stateFile()
+    const errors: unknown[] = []
+    let attempts = 0
+    const state = createVaultSelectionState({
+      source: {
+        commitState: async (by, update) => {
+          if (++attempts === 1) return { status: 'unchanged' }
+          return file.commitState(by, update)
+        },
+      },
+      readState: file.read,
+      onError: (error) => errors.push(error),
+    })
+    const selector = new AccountSelector({ sink: state.sink, now: () => 1_000 })
+    selector.resetAccounts(vaultAccountRows([route('credential-1')]))
+    const [row] = selector.getAccounts()
+    if (!row) throw new Error('missing row')
+    state.admitted(row, attribution(5))
+
+    selector.markRateLimited(row, 60_000, 'gemini')
+    await state.flush()
+    expect(errors).toHaveLength(1)
+    expect(file.accounts['identity-a']).toBeUndefined()
+
+    await state.flush()
+    expect(errors).toHaveLength(1)
+    expect(
+      file.accounts['identity-a']?.metadata?.rateLimitResetTimes?.gemini,
+    ).toBe(61_000)
+  })
+
+  it('keeps newer vault observations queued during an uncertain write', async () => {
+    const file = stateFile()
+    const error = new Error('lock lost')
+    const errors: unknown[] = []
+    const entered = Promise.withResolvers<void>()
+    const reply = Promise.withResolvers<void>()
+    let attempts = 0
+    let now = 1_000
+    const state = createVaultSelectionState({
+      source: {
+        commitState: async (by, update) => {
+          if (++attempts !== 1) return file.commitState(by, update)
+          entered.resolve()
+          await reply.promise
+          return { status: 'uncertain', error }
+        },
+      },
+      readState: file.read,
+      now: () => now,
+      onError: (failure) => errors.push(failure),
+    })
+    const selector = new AccountSelector({ sink: state.sink, now: () => now })
+    selector.resetAccounts(vaultAccountRows([route('credential-1')]))
+    const [row] = selector.getAccounts()
+    if (!row) throw new Error('missing row')
+    state.admitted(row, attribution(5))
+    selector.markRateLimited(row, 60_000, 'gemini')
+    selector.markRateLimited(row, 60_000, 'claude')
+    selector.clearAllRateLimitsForFamily('gemini')
+    const first = state.flush()
+    try {
+      await Promise.race([entered.promise, first])
+      expect(attempts).toBe(1)
+      now = 2_000
+      selector.markRateLimited(row, 120_000, 'gemini')
+    } finally {
+      reply.resolve()
+      await first
+    }
+
+    expect(errors).toEqual([error])
+    await state.flush()
+    expect(attempts).toBe(2)
+    expect(errors).toEqual([error])
+    expect(file.accounts['identity-a']?.metadata).toMatchObject({
+      rateLimitResetTimes: { gemini: 122_000, claude: 61_000 },
+      rateLimitWrittenAt: { gemini: 2_000, claude: 1_000 },
+    })
+  })
+
   it('drops a change the source refuses instead of re-attributing it', async () => {
     const file = stateFile()
     const errors: unknown[] = []
