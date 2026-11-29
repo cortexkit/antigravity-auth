@@ -72,13 +72,14 @@ export type AntigravityVaultStateFs = Pick<
 >
 
 /**
- * The `./claustrum` functions accepted by `commitVaultProviderStates`.
- * The roster reader remains part of the input type, but the batch checks
- * bindings only under the roster write lock.
+ * The `./claustrum` functions `commitVaultProviderStates` uses: the roster
+ * write lock, under which every binding is checked, and the decline check.
+ * There is no unlocked roster read: a stale snapshot must never refuse an
+ * entry that the locked read would accept.
  */
 export type VaultRosterBatchGuardModule = Pick<
   VaultClaustrumPort,
-  'readVaultRoster' | 'mutateVaultRoster' | 'isDeclined'
+  'mutateVaultRoster' | 'isDeclined'
 >
 
 /**
