@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, jest, spyOn } from 'bun:test'
 import {
   ACCOUNT_MODELS_REFUSAL_TEXT,
   VAULT_ACCOUNT_REMEDY,
@@ -6,6 +6,7 @@ import {
 } from '@cortexkit/antigravity-auth-core'
 import { createVaultAccountMenuSections } from './vault-menu'
 import {
+  checkVaultQuota,
   createVaultAccountPool,
   type VaultRequestSource,
 } from './vault-request-credentials'
@@ -302,4 +303,105 @@ describe('vault account model lists', () => {
     expect(writes).toEqual([])
     await pool.sync()
   })
+})
+
+it('ends the Check quota now action when its commit reaches the deadline', async () => {
+  const route = {
+    routeId: 'synthetic-route',
+    credentialId: 'synthetic-credential',
+    accountIdentity: 'synthetic-account',
+    label: 'Account 1',
+  }
+  const attribution = { ...route, recordVersion: 1 }
+  const entered = Promise.withResolvers<{ signal: AbortSignal | undefined }>()
+  const stalled = Promise.withResolvers<never>()
+  const pool = createVaultAccountPool({
+    source: {
+      refresh: async () => undefined,
+      routes: () => [route],
+      admit: async () => {
+        throw new Error('no send in this test')
+      },
+      reportServedStatus: async () => false,
+    },
+    durable: {
+      readState: async () => ({ schemaVersion: 1, accounts: {} }),
+      source: {
+        attribution: () => attribution,
+        commitState: async () => {
+          throw new Error('expected a batch commit')
+        },
+        commitStates: async (_entries, signal) => {
+          // The save cannot finish, but the commit stops when its signal aborts.
+          signal?.addEventListener(
+            'abort',
+            () => stalled.reject(signal.reason),
+            {
+              once: true,
+            },
+          )
+          entered.resolve({ signal })
+          return stalled.promise
+        },
+      },
+    },
+  })
+  await pool.sync()
+  let callerSignal: AbortSignal | undefined
+  const sections = createVaultAccountMenuSections(
+    pool,
+    () => 'opaque-choice',
+    (signal) => {
+      callerSignal = signal
+      return checkVaultQuota({
+        pool,
+        signal,
+        fetchReading: async () => ({
+          quotaAttribution: attribution,
+          quota: { modelCount: 1, groups: {} },
+        }),
+      })
+    },
+  )
+  const invocation = { notify: () => {} }
+  const quota = await sections.quota.build(invocation)
+  const action = quota.actions?.find((entry) => entry.id === 'refresh')
+  expect(action?.label).toBe('Check quota now')
+  if (!action) throw new Error('missing quota refresh action')
+
+  jest.useFakeTimers()
+  const timeout = spyOn(AbortSignal, 'timeout').mockImplementation((delay) => {
+    const controller = new AbortController()
+    setTimeout(
+      () =>
+        controller.abort(new DOMException('Commit timed out', 'TimeoutError')),
+      delay,
+    )
+    return controller.signal
+  })
+  try {
+    const outcome = action.run({ values: {}, invocation })
+    const commit = await Promise.race([
+      entered.promise,
+      Promise.resolve(outcome).then(() => undefined),
+    ])
+    try {
+      jest.advanceTimersByTime(29_999)
+      expect(commit?.signal?.aborted).toBe(false)
+      jest.advanceTimersByTime(1)
+      expect(commit?.signal?.aborted).toBe(true)
+      expect(callerSignal?.aborted).toBe(false)
+      expect(await outcome).toEqual({
+        ok: false,
+        code: 'quota-unavailable',
+        text: 'Quota could not be checked for any of the 1 accounts.',
+      })
+    } finally {
+      if (commit) stalled.reject(new Error('test cleanup'))
+      await outcome
+    }
+  } finally {
+    timeout.mockRestore()
+    jest.useRealTimers()
+  }
 })

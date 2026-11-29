@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In vault mode, Check quota now gives up after 30 seconds if saving the result stalls, instead of waiting indefinitely (issue #120, thanks @iceteaSA).
+
 ## [3.2.5] - 2026-11-29
 
 - When all routing slots are busy and the next check gives no answer, OpenCode keeps waiting instead of refusing immediately. It still never sends without routing approval.

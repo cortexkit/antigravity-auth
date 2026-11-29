@@ -51,6 +51,7 @@ import type {
   RequestSendAdmission,
   VaultRequestCredentials,
 } from '@cortexkit/antigravity-auth-core/engine'
+import { combineAbortSignals } from '../../common-auth-embedded/util/any-signal.js'
 import type { VaultQuotaReason } from '../vault-quota-outcome'
 
 /**
@@ -495,8 +496,22 @@ export interface VaultQuotaRecord {
 /** Replaces an account's stored quota and keeps its other state. */
 type LegacyLimitStamps = Record<string, { reset: number; writtenAt: number }>
 
-// A stalled vault verification must release the roster and state locks even without a caller signal.
+// A stalled vault verification must release the roster and state locks even if the caller never aborts.
 const VAULT_STATE_COMMIT_DEADLINE_MS = 30_000
+
+async function withVaultStateCommitDeadline<T>(
+  commit: (signal: AbortSignal) => Promise<T>,
+  callerSignal?: AbortSignal,
+): Promise<T> {
+  const deadline = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS)
+  if (!callerSignal) return commit(deadline)
+  const combined = combineAbortSignals([callerSignal, deadline])
+  try {
+    return await commit(combined.signal)
+  } finally {
+    combined.dispose()
+  }
+}
 
 function legacyLimitKey(
   by: Pick<
@@ -594,8 +609,13 @@ export function createVaultSelectionState(
   const commit: VaultStateSource['commitState'] = (
     attribution,
     update,
-    signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
-  ) => options.source.commitState(attribution, update, signal)
+    signal,
+  ) =>
+    withVaultStateCommitDeadline(
+      (boundedSignal) =>
+        options.source.commitState(attribution, update, boundedSignal),
+      signal,
+    )
   let writing: Promise<void> = Promise.resolve()
   const mark = (row: VaultAccountRow) => {
     changed.add(row)
@@ -836,10 +856,7 @@ export function createVaultSelectionState(
         signal,
       )
     },
-    async recordQuotas(
-      readings,
-      signal = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
-    ) {
+    async recordQuotas(readings, callerSignal) {
       const entries = readings.map(({ attribution, quota }) => ({
         attribution,
         update: quotaUpdate(
@@ -848,21 +865,25 @@ export function createVaultSelectionState(
           legacyLoads.get(legacyLimitKey(attribution)),
         ),
       }))
-      if (options.source.commitStates)
-        return options.source.commitStates(entries, signal)
-      const results: VaultProviderStateBatchResult[] = []
-      for (const { attribution, update } of entries) {
-        if (signal.aborted) {
-          results.push({ status: 'refused', error: signal.reason })
-          continue
+      return withVaultStateCommitDeadline(async (signal) => {
+        if (options.source.commitStates)
+          return options.source.commitStates(entries, signal)
+        const results: VaultProviderStateBatchResult[] = []
+        for (const { attribution, update } of entries) {
+          if (signal.aborted) {
+            results.push({ status: 'refused', error: signal.reason })
+            continue
+          }
+          try {
+            results.push(
+              await options.source.commitState(attribution, update, signal),
+            )
+          } catch (error) {
+            results.push({ status: 'refused', error })
+          }
         }
-        try {
-          results.push(await commit(attribution, update, signal))
-        } catch (error) {
-          results.push({ status: 'refused', error })
-        }
-      }
-      return results
+        return results
+      }, callerSignal)
     },
   }
 }
@@ -1201,17 +1222,19 @@ export function createVaultAccountPool(
         throw new Error('Limits could not be cleared. Refresh and try again.')
       await state?.flush()
       const receipt = await source.admit(row.route)
-      const result = await durable.source.commitState(
-        durable.source.attribution(receipt),
-        (current) =>
-          withMetadata(
-            current,
-            clearAccountLimits(
-              current?.metadata ?? { addedAt: clock(), lastUsed: 0 },
-              clock(),
+      const result = await withVaultStateCommitDeadline((signal) =>
+        durable.source.commitState(
+          durable.source.attribution(receipt),
+          (current) =>
+            withMetadata(
+              current,
+              clearAccountLimits(
+                current?.metadata ?? { addedAt: clock(), lastUsed: 0 },
+                clock(),
+              ),
             ),
-          ),
-        AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS),
+          signal,
+        ),
       )
       if (result.status !== 'written' && result.status !== 'unchanged')
         throw new Error('Limits could not be cleared. Refresh and try again.')

@@ -26,6 +26,7 @@
   },
   "include": [
     "src/ga/**/*.ts",
+    "src/plugin/shared/vault-commit-signal-shim.d.ts",
     "src/server.ts",
     "src/server.test.ts",
     "../../test/global.d.ts"

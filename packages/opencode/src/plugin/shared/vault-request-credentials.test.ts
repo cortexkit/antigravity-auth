@@ -4,7 +4,7 @@
  * domain over an owned stand-in for the core vault account source.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -136,30 +136,82 @@ it('forwards quota commit signals and supplies one when a caller does not', asyn
     recordVersion: 1,
   }
   const signals: (AbortSignal | undefined)[] = []
+  const finish = Promise.withResolvers<void>()
   const state = createVaultSelectionState({
     source: {
       commitState: async (_by, _update, signal) => {
         signals.push(signal)
+        await finish.promise
         return { status: 'unchanged' }
       },
       commitStates: async (_entries, signal) => {
         signals.push(signal)
+        await finish.promise
         return [{ status: 'unchanged' }]
       },
     },
     readState: async () => ({ schemaVersion: 1, accounts: {} }),
   })
-  const signal = new AbortController().signal
+  const caller = new AbortController()
   const quota = { schemaVersion: 1 as const }
   const entries = [{ attribution: by, quota }]
-  await state.recordQuota(by, quota, signal)
-  await state.recordQuotas(entries, signal)
+  const single = state.recordQuota(by, quota, caller.signal)
+  const batch = state.recordQuotas(entries, caller.signal)
+  try {
+    const reason = new Error('caller cancelled quota check')
+    expect(signals[0]?.aborted).toBe(false)
+    expect(signals[1]?.aborted).toBe(false)
+    caller.abort(reason)
+    expect(signals[0]?.reason).toBe(reason)
+    expect(signals[1]?.reason).toBe(reason)
+  } finally {
+    finish.resolve()
+    await Promise.all([single, batch])
+  }
   await state.recordQuota(by, quota)
   await state.recordQuotas(entries)
-  expect(signals[0]).toBe(signal)
-  expect(signals[1]).toBe(signal)
   expect(signals[2]).toBeInstanceOf(AbortSignal)
   expect(signals[3]).toBeInstanceOf(AbortSignal)
+})
+
+it('ends a pending quota commit when the caller aborts before the deadline', async () => {
+  const by = {
+    routeId: 'route-a',
+    credentialId: 'credential-1',
+    accountIdentity: 'identity-a',
+    recordVersion: 1,
+  }
+  const caller = new AbortController()
+  const deadline = new AbortController()
+  const timeout = spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal)
+  const stalled = Promise.withResolvers<{ status: 'unchanged' }>()
+  let commitSignal: AbortSignal | undefined
+  const state = createVaultSelectionState({
+    source: {
+      commitState: (_by, _update, signal) => {
+        commitSignal = signal
+        signal?.addEventListener('abort', () => stalled.reject(signal.reason), {
+          once: true,
+        })
+        return stalled.promise
+      },
+    },
+    readState: async () => ({ schemaVersion: 1, accounts: {} }),
+  })
+  const result = state.recordQuota(by, { schemaVersion: 1 }, caller.signal)
+  try {
+    expect(timeout).toHaveBeenCalledWith(30_000)
+    expect(commitSignal?.aborted).toBe(false)
+    const reason = new Error('caller cancelled quota check')
+    caller.abort(reason)
+    expect(commitSignal?.reason).toBe(reason)
+    expect(deadline.signal.aborted).toBe(false)
+    await expect(result).rejects.toBe(reason)
+  } finally {
+    stalled.resolve({ status: 'unchanged' })
+    await Promise.allSettled([result])
+    timeout.mockRestore()
+  }
 })
 
 it('vault routes use configured tracker scores and token balances on a successful dispatch', async () => {
