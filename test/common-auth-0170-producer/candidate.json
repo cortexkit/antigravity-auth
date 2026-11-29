@@ -1,15 +1,15 @@
 {
-  "version": "0.60.3",
+  "version": "0.60.4",
   "artifactStatus": "published",
-  "archiveBytes": 512007,
-  "shasum": "afb241cae3c170b2a2701b54080622a46a701791",
-  "sha256": "dbb71f89e1d67047fb8681f42a3cc7428abf1d0fdd50d81786d0dadca4b35d4d",
-  "sri": "sha512-afLJ6DFxnCfeX2NBvDWZMZNtZDmz1+9L5YKkbKwPpqdBmK6ZRM4uGDG185LHyGqogQgFcpC4SKR61F+9jok7pw==",
-  "manifestSha256": "6979fc0de7cbd783c48912921c9939cfc9d7eb5499761c2f18591c0276c4bfaa",
-  "inventorySha256": "089fc4e10c10a1d20ea9a55d010111053ad19657232e453ee6200547774545c5",
+  "archiveBytes": 529674,
+  "shasum": "312bd27f4149d8837361e23d3539bf9b60aaa4a5",
+  "sha256": "23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce",
+  "sri": "sha512-m2+7Bq0f26hvM8P4gLy/+rWTmV/qS4Yk3Yh4Jn7+lWxo89vwwAlB0dbNHDuO3Pzcx3TSX0rkoZVBYyTZq/TkyQ==",
+  "manifestSha256": "c9a21da70099aecb8f169ebc4daa400ac249cf17ee6f5cb9f04a9626277dc884",
+  "inventorySha256": "468c9e631142fc3d65060cde35c017542438c107a7ff28f1e651f138dbb1b276",
   "licenseSha256": "bf737fd6a5d9da55873eb7ea481fd9e875bcfefc13ed42766a1964c6040c5581",
-  "canonicalFiles": 254,
-  "canonicalBytes": 1503947,
+  "canonicalFiles": 255,
+  "canonicalBytes": 1544842,
   "publicRoots": {
     "./rpc": {
       "types": "./dist/rpc/index.d.ts",
@@ -122,8 +122,8 @@
     {
       "source": "package/src/quota-sidebar/index.tsx",
       "output": "quota-sidebar/index.tsx",
-      "bytes": 2802,
-      "hash": "6fb50d1f7c050aeaac1fbf24d032de3a49461ef186489580b8b779f6a98ef480"
+      "bytes": 3242,
+      "hash": "9d30caefa4d29cd24f12ad90a62c0a793f8c9bfaaad67f524ec1cbbf5f684e79"
     }
   ],
   "files": [
@@ -214,8 +214,8 @@
     ],
     [
       "auth-menu/select.js",
-      6431,
-      "442bd3e3e8d288df217c24ad257b1498ef799f621c3a116b5509ad5c860c0272"
+      6873,
+      "4675a8072c53341b6f0e13351271ea8d05381fef5cf7970706f04fe84d0d9270"
     ],
     [
       "auth-menu/terminal.d.ts",
@@ -249,13 +249,13 @@
     ],
     [
       "claustrum/consumer.d.ts",
-      15756,
-      "3118eb0112ebb100c4f0ec8528eae840fee076b99e39d30c9c204042a9e2fc5e"
+      15798,
+      "64eed7847d42cb445255bf00f6bad2e73244d3c36ba03ebbfc1b1068a19f93ba"
     ],
     [
       "claustrum/consumer.js",
-      42595,
-      "eb248b092337c4046ad5eb4016203406dbfb71e66bd70d05a505a0a31d59bb8a"
+      44732,
+      "2d5f24c3c71a70245a40cd00be391834dba5fdb9147abf0272ebda5b060e31b4"
     ],
     [
       "claustrum/custody.d.ts",
@@ -264,8 +264,8 @@
     ],
     [
       "claustrum/custody.js",
-      50079,
-      "fdb2f9a4eee791b44d6bb953d31bb7f560159302e2f83932c03964e1ae24cf22"
+      50775,
+      "1915d12294c144776bfa2e21b1352e41d84f07ed39b5c8036e015210dbe18673"
     ],
     [
       "claustrum/enrollment.d.ts",
@@ -334,8 +334,8 @@
     ],
     [
       "claustrum/insula.js",
-      20059,
-      "3c030fa706c3e33ba45bb5c79855600b7de0cf78092f0da4c405144682e5a9b9"
+      20355,
+      "33d59e7c4aa7641252f6caa5255332d962815622d0a23751c393b60ae220130e"
     ],
     [
       "claustrum/interlock.d.ts",
@@ -349,23 +349,23 @@
     ],
     [
       "claustrum/quota-writer.d.ts",
-      1701,
-      "d4b9253041bee6b82f16c74039072cf522939fd9cf010fa28bc577161d9c9129"
+      1851,
+      "b00dcd8d09f65e8faf3ef7ee9883bd16b5487699bc4ba9e6a3e41dd859a2edc7"
     ],
     [
       "claustrum/quota-writer.js",
-      8984,
-      "202223e3894fb3fb4dad6bd379f87c80a647c43805cea185cc839814003199d4"
+      9238,
+      "167621028731b9161af1e121c379b950504594d94c2345665d8ce0db02e87fa1"
     ],
     [
       "claustrum/roster.d.ts",
-      15649,
-      "cdc7317fbf286bdb3faee1a08ab35408f0a09b7ee94ca0e245eeff7ef92af8e0"
+      15984,
+      "622cde0fa000008eb862e565b8050ed22f0daaf5c9bd81773cd4cc3ecc89e136"
     ],
     [
       "claustrum/roster.js",
-      41122,
-      "75e3ed5c99353cd97d9054444de685101101eefe2b781d772306ac74352aa503"
+      42488,
+      "194c174d60e0871d8b17bfa24fc68e3e75f7961d5e4023085050b7fe55755eb1"
     ],
     [
       "claustrum/shutdown.js",
@@ -374,13 +374,13 @@
     ],
     [
       "claustrum/usage.d.ts",
-      1451,
-      "21e836ab0303511fe68ccd48a661b5d0f65573be432b5b45955953a9c7bdbab4"
+      1465,
+      "8ca728cf829534ee4cb5d5792ad3a43cf8126169ca90e3cac3ca90f770aecd0c"
     ],
     [
       "claustrum/usage.js",
-      5373,
-      "1e7c31cd67709503afe5329fa67e3b68317427e4572a89e24cbb8cb151c80028"
+      5632,
+      "1616a78ab8dbb82e5d714c08ed2094670c947376c090c353e548d4aa9b5a8169"
     ],
     [
       "claustrum/watch.d.ts",
@@ -394,13 +394,13 @@
     ],
     [
       "commands/builtins.d.ts",
-      5716,
-      "e2507c6b55b50cef01cd55b6f505cc0ed03b49cc98405f836254943d1c2d5c6c"
+      5768,
+      "dfd2c20b56053cd3f7dfa56234f598515553fcf1f4a4781b4402e026b94ea3a0"
     ],
     [
       "commands/builtins.js",
-      27175,
-      "6e390020659787f5d8d6bea02cea2dc7a5753c82c7d3e73af51e5b1951a07390"
+      29905,
+      "e292cfa6fb470be8c5b55b34244acf8f14cb403c33a77743e690e2d18c62c3b8"
     ],
     [
       "commands/index.d.ts",
@@ -414,18 +414,18 @@
     ],
     [
       "commands/menu.d.ts",
-      3394,
-      "11ba1568a0b79f4c00d7ba747117c61b55669482798a4d81bf30c1a0b49cf104"
+      3370,
+      "ba6144129077fb1af9a534090848239fc56844115b55e3f25e81572ca9088655"
     ],
     [
       "commands/menu.js",
-      12399,
-      "0673eadf319da33bc3b90d1883caebe1c203d60b331903715ff1d699d7784086"
+      14581,
+      "0febd9bd1b5052a57f2212128d7cc0edbfd19ca3c3d043dc8f3909befa0a73e1"
     ],
     [
       "commands/model.d.ts",
-      7986,
-      "0b70d9cc750184dee6d4c1e7f117ec60417ab7889752ab9f0516694bae0524f2"
+      8262,
+      "1729f8353731eee54732a2d6695b2ac0926d8b26513e57deb07687257bcebe57"
     ],
     [
       "commands/model.js",
@@ -444,13 +444,13 @@
     ],
     [
       "commands/seam.d.ts",
-      3433,
-      "bae574e565f9ccdc6ead34f959009e85c2a8f770cbd2ae152ec30e93b294e0b1"
+      3417,
+      "800fda2e0423986fa20810883fd5c3cae84c5896f607a2354794ef1812f0c9f9"
     ],
     [
       "commands/seam.js",
-      11326,
-      "856649e0849e61d77201abae978ab69c4aa4613361468411da97ef0e0fb74584"
+      12198,
+      "350e4d250b0e48aea7a784d57ad975c19556f5f6b1489a40670b475f4327f83d"
     ],
     [
       "fs/atomic-write.d.ts",
@@ -459,23 +459,23 @@
     ],
     [
       "fs/atomic-write.js",
-      3450,
-      "80779a8078e673ef68deaa7fdee3a0e1322078521a1f4156c0a595814c374044"
+      3662,
+      "dc757d18b847c77261e9b76415d688483c190fffa75355b886ef7c5bc1f80edd"
     ],
     [
       "fs/canonical-file-path.d.ts",
-      992,
-      "4c8360a283be9b00bbc3f41d61682582fda47af25ceed43f286cabcf95255697"
+      1031,
+      "0a6eaccfe5da6a37cbdeab013cc8ed507c396822a2df7113c42d0b5072d9ea22"
     ],
     [
       "fs/canonical-file-path.js",
-      2287,
-      "c5a4b4ebb3468681bb237d45bb12284a165dc5faf18cfbb9d19cc19531020f40"
+      5771,
+      "a76c78683fd44c8d74a0d5867c8ecf30bf781f86b3c5d34382df4bc7ecd11077"
     ],
     [
       "fs/file-read-cache.js",
-      2598,
-      "38a98883fda0457a7dcc30b4508b7c5cdb36007747491de29abbceb6f57b7adc"
+      2717,
+      "f0429504134879313f08f7a12c9b18a2854a73bd10344d19601ba74de69783b5"
     ],
     [
       "fs/index.d.ts",
@@ -514,23 +514,23 @@
     ],
     [
       "fs/refresh-file-lock.d.ts",
-      4049,
-      "5ac8445327934a3a42ad22ee182668cf717fe70e60f7d22986bb2b34ec659531"
+      4268,
+      "eb5d743b543dd6dbfe228b19db6f0e39540d085fef1344d426ec937f0073e5d5"
     ],
     [
       "fs/refresh-file-lock.js",
-      53498,
-      "0ba013556cedf94cd643de80d3a8383c0cbd0db425940c67bf516056fc6bba9d"
+      53833,
+      "d0fdfeea75010557b855fd4ef09e411fdd70677d21e75fdde67ef1d68b080804"
     ],
     [
       "fs/with-lock.d.ts",
-      1358,
-      "38d393f3aeee5b48011ca1ccb742e203cd49258716ae1c85a6eed154c77b422b"
+      1471,
+      "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9"
     ],
     [
       "fs/with-lock.js",
-      3285,
-      "72141717fe2b5cf1c027a2349cf85fabfb2debc2761738afc06299484471f86f"
+      3405,
+      "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f"
     ],
     [
       "limits/activity.d.ts",
@@ -569,8 +569,8 @@
     ],
     [
       "limits/marker.d.ts",
-      2886,
-      "9e54243f834f15b734adf7ac23d271da8ec79ac1e924ba4bf9b5455f6d6b5e6c"
+      3133,
+      "40f93e81083aaedd7e590ad6e3423d7231193aa6cd9b8feea9e08b07a0756f2d"
     ],
     [
       "limits/request-history.d.ts",
@@ -744,13 +744,13 @@
     ],
     [
       "quota/format.d.ts",
-      5816,
-      "1865f4a06b8bd06b3dda73b59a7becc3eb2d13036134c1a34b8b6dce12678f21"
+      5821,
+      "7ea909890e6c67119bba4770e45367f851d7bbabea155ae265cb4fc0204653ac"
     ],
     [
       "quota/format.js",
-      18881,
-      "ffd69317391a225fb8e75550c22ea401480626cde762c52e61001955952ee013"
+      19243,
+      "4ca8b276f5e4a712c12336f315177d291b59244e19d6771f4b5c0740c8f72f57"
     ],
     [
       "quota/index.d.ts",
@@ -774,13 +774,13 @@
     ],
     [
       "quota/merge.d.ts",
-      1997,
-      "b1f5d76d4176b118f7dbc19dd7d2f986697c8ecae2476b2cbe0c5a2538560527"
+      2123,
+      "2ab105e943ccc23940115e9ea631fbd860549badc98c91820a6f39816eedd285"
     ],
     [
       "quota/merge.js",
-      8096,
-      "b1d76faf1fb480b97ef1886ce75dbd2156002baedc39249468559cb4eece5bbb"
+      8754,
+      "e4b242ce1aef09d0256a14626e27320ce21adfb4d7c0c4d72ca71ea21774a4ef"
     ],
     [
       "quota/pending.js",
@@ -789,23 +789,23 @@
     ],
     [
       "quota/projection.d.ts",
-      3661,
-      "c4f4c8c53245bd0c8bd08a1483aede705a4c3e21e4a131f14835340ffee38fab"
+      3722,
+      "31f46345361dc077774da69472d838df543c48484484f8b0feec0d824a8d02cf"
     ],
     [
       "quota/projection.js",
-      5787,
-      "762f4ba4f64accc7f7344402897ddaad3cfc908c11ff8e6ee9b6277602b78702"
+      6414,
+      "4b99b9ce6d9caa8cab24d6987d1420bb8ae87f96374cc3caf404a0af3f3cf510"
     ],
     [
       "routing/admission.d.ts",
-      3046,
-      "060b65e47133e58c0d651441675162335f19a1107ec84b1cd0060ec57d71e94c"
+      3170,
+      "885ea5510ad881077132a25d1c68c9c8fdcaaa66f29642983d37a667ea99d620"
     ],
     [
       "routing/admission.js",
-      6417,
-      "95b93ca3848fa5a28df6f3a8e07594c0f6185bfc11c52811dd8ae03394ec8d6e"
+      6790,
+      "40777dfbc1c02cf1faa6a182f8ec5f9b354ab050a7e775c9849a3420c58c3b2b"
     ],
     [
       "routing/index.d.ts",
@@ -824,8 +824,8 @@
     ],
     [
       "routing/ordered.js",
-      2601,
-      "e491610dda778863e98ac193f00689445380f0e9adf83319b27545cceae44b6e"
+      2639,
+      "1a47cc5537a89e6091f28db6220f70b62be80414898c7b206fc2ac75df97b30c"
     ],
     [
       "routing/pins.d.ts",
@@ -844,8 +844,8 @@
     ],
     [
       "routing/sticky.js",
-      14763,
-      "b10f825eb45c4dfd56da1812d4c956b6479c07974d95d07699bbc6793d3d6283"
+      15117,
+      "de9b9944ece945b321842eed401ff60052b6b69aed02bd8c6eba4f60ef942540"
     ],
     [
       "rpc/client.d.ts",
@@ -949,8 +949,8 @@
     ],
     [
       "settings/edit.js",
-      10682,
-      "bee8adcd3f244bfa8be32cbbe75e90707a1ffc8e622c70ca0e94471f39415911"
+      11102,
+      "0c406bedbe6b9fadfceb872e9136cbde658d3c28543812ff8ccad31b484019f5"
     ],
     [
       "settings/fs.js",
@@ -964,8 +964,8 @@
     ],
     [
       "settings/handle.js",
-      9231,
-      "4efeb5fff7f3e2f2508e6a9d440ff26b1bc1e89cd15095218d6ead4077a106f7"
+      9654,
+      "2a735ee76024e0efe28b91fdc9492ffc1c4d192d5b9f796e8e353bd21de64268"
     ],
     [
       "settings/index.d.ts",
@@ -989,8 +989,8 @@
     ],
     [
       "settings/move.js",
-      13464,
-      "df87a4dbec8812e685ae9b7036a333dd6de66d77fed78978d436fe186f37c7c6"
+      14384,
+      "eacf776c1e7b8405ccd53fbbd08c9f7d507733de3ddcc49fd2b6360721d0443a"
     ],
     [
       "settings/parse.d.ts",
@@ -1054,18 +1054,18 @@
     ],
     [
       "settings/update.d.ts",
-      863,
-      "4bb1820b65c2cdca47332d051a9f68aa88e1277ae97ae72f1679dc6baf615cb1"
+      898,
+      "7eb0cc79a73b50732d3aa2408155f015bef7a3009a0d5b401de90cda60b11237"
     ],
     [
       "settings/update.js",
-      5825,
-      "023abdeb144bb3f39bdc667eca99a6020253f4ec1cb5fe3506ed75628361df9a"
+      7328,
+      "054cb75462fa480fcd5a8d1be8df3964776db99f21edd038157b0e60f31a8ccb"
     ],
     [
       "settings/write.js",
-      3346,
-      "a2d7b87fe0d5da33e782fb5002f1076eb5b801ac0d854b87d6b5b7b50fd5d614"
+      3585,
+      "d7e49898ec3d55109123d5be171d4b8de31c15134a49e79ecefd3a911486cffd"
     ],
     [
       "setup/command-error.d.ts",
@@ -1089,13 +1089,13 @@
     ],
     [
       "setup/command.js",
-      16225,
-      "64e62236825cb70fa772991fdf467e7dd7e779e348fb123137fa60edec6eddbe"
+      17853,
+      "5ca1f01619d955dfa3f5ed84f4015dfb003793f34ed80b26401b4ae9a5f7371d"
     ],
     [
       "setup/config-write.js",
-      2368,
-      "7f1561a53100f33cbc37fe6807035ca9bc3ade6250b8ee39cb7aba3431e93717"
+      2823,
+      "ebbd43b51a7437e4729d15c857c2bb959993014bfb7b26173d7e61f5f8b99c90"
     ],
     [
       "setup/detect.d.ts",
@@ -1104,8 +1104,8 @@
     ],
     [
       "setup/detect.js",
-      8226,
-      "025b5f7b429978cc3842cc72240b8bc154a86859ceb2ad3b5ad8636ab334e649"
+      8162,
+      "61330a14fb709c671cf8af24f6f4e547c48990d4b307c489bb396bfb0484ae02"
     ],
     [
       "setup/enroll.d.ts",
@@ -1144,8 +1144,8 @@
     ],
     [
       "setup/paths.js",
-      1194,
-      "d87c664a34c81fe5b3515bc32821b8bbfee751e998e61f589986603b64e0ad20"
+      1525,
+      "bb54651fbc3ce12fe6173b6162ec72ff8f969e2b3a6064766e35c906e78e4c08"
     ],
     [
       "setup/process-fence.d.ts",
@@ -1174,18 +1174,23 @@
     ],
     [
       "setup/register.d.ts",
-      894,
-      "64e1c96e58f18a8975a01b93ba6d9aace2b7ed697900782c820b6f61cc9bcd84"
+      1150,
+      "86e15095d26fc3f1e96e368f2895684c4b74834656974e7befa829ac76a74590"
     ],
     [
       "setup/register.js",
-      10191,
-      "14990618445beb7d781a7f3957d95efec78fc972388ac18bd943743f0a41370a"
+      13851,
+      "2f1d26aa985891eebf12e0dda5613449248ed1b68cec6af74372d2032c8a08ce"
+    ],
+    [
+      "setup/setup-lock.js",
+      2533,
+      "c25401e9a90d2c223ad8f16f348da0896d30a6e2ad9d6c8ce96154cb385fde86"
     ],
     [
       "setup/types.d.ts",
-      6877,
-      "f6e3ee3aafee1c01ba45903fdf832cb5343535526bb8e16f96b44d96deb39302"
+      6889,
+      "3de3fb0fed597c1a709c95f1c39c6deca651499fde270c0867b69d17df8523f7"
     ],
     [
       "store/attribution.d.ts",
@@ -1249,13 +1254,13 @@
     ],
     [
       "store/mutate.d.ts",
-      9196,
-      "4a46be98d9eb24a690e95f26b69bd3c461d5f225170bd31fcb89147c7baac41c"
+      9307,
+      "56903701864bf1978d5a4c1acc64b80e31443a76314ae23e9412b519eb832fa1"
     ],
     [
       "store/mutate.js",
-      21075,
-      "e2b69c850dface416ff3ebc54e2f57fd5c36b5346055b90195493cada75b6901"
+      21280,
+      "66ec44e7113995af8efcf0c5318d505cc138b70008483ea827394c70b2e4e310"
     ],
     [
       "store/pool.d.ts",
@@ -1264,8 +1269,8 @@
     ],
     [
       "store/pool.js",
-      6528,
-      "efe4ebca02d9a959a621bdf15801617ebdf00537378bb309fa9587fca9568b6e"
+      6579,
+      "aa865b128b5297b95b3b0935b4f3fbbf2f270fed16a54ee4c6704468d9e87994"
     ],
     [
       "store/provider-state.d.ts",
@@ -1289,18 +1294,18 @@
     ],
     [
       "store/pull.d.ts",
-      1626,
-      "d37421210e6e339d3a4166933257588431ce2f83a0d23bc6d5da4deeca7dabb4"
+      1737,
+      "5036291d3e4a9096e616d00afe180b52770c1555adcf1fdfbd48555fca26e762"
     ],
     [
       "store/pull.js",
-      5602,
-      "512a723a49dae3be50aa8c67ca8f6a5c165ec72e8a991a166d8d93e33e895350"
+      6471,
+      "a9998e4822b8836038dab97d15e3606848c5b0b6a59a20f5131a45e8af5b9a26"
     ],
     [
       "store/quota-writer.js",
-      12960,
-      "7816549913b030045e5f7848dd57ca11841a3aa6051c30c96a7d09f82341700e"
+      13496,
+      "f02a55e0c5f15406c52025733add281de3e13bad4121fa2d7a04748624d31452"
     ],
     [
       "store/refresh-lock.d.ts",
@@ -1329,23 +1334,23 @@
     ],
     [
       "store/rows.d.ts",
-      15999,
-      "ea03fd284e8dc07215dbe59df2d593665893d07235acf882178cf7da527fc377"
+      16497,
+      "1c4bed88044985e75e73e0b0054e4d660b849a97bf8d2da9cf8e10413026215e"
     ],
     [
       "store/rows.js",
-      61869,
-      "e368ce903f36bbdc0d9b4dd812798b109ab1833832c298e005a8a98269ac6a56"
+      66168,
+      "e473a3b4d6fca9bbefa890cb5e57ba8ea03323efeb67b9b411d4d0aaa0daa3d4"
     ],
     [
       "store/runtime.d.ts",
-      2100,
-      "34efe7252b6c0aead222cab6164340e76e9c22202049158164c56c3b46bab91f"
+      2372,
+      "f833a967722408f506972035fcb4f2220c571094d729f7998cf9383aeeaecfc6"
     ],
     [
       "store/runtime.js",
-      2847,
-      "ffe3647d4a6f8cb6644b4cf4a00298d9ad89e2483b4dd6efa7f70baa2038461a"
+      3233,
+      "5704141d7a6e3244cbe5d54df6195fa62e5b3bc993cce5b5971b343fdba189a1"
     ],
     [
       "store/schema.d.ts",
@@ -1359,13 +1364,13 @@
     ],
     [
       "store/settings.d.ts",
-      3600,
-      "ea25fc84311df778fb4ac1c6bc5379c13bd074eaf6653c45795999a14201b674"
+      3778,
+      "b4b4034aef00fb55f39833a28ee27c93448f9a08c18be1f0c075e40c761c75c8"
     ],
     [
       "store/settings.js",
-      6839,
-      "693d023ecb7015bb065b349fd2ea83c358634ecf3968c5074fb97726a12bb7a6"
+      7145,
+      "cc52c5c0696b70a3bd28c3b845824b8da8124df074bdf4258973a217f102e33e"
     ],
     [
       "store/torn.d.ts",
@@ -1379,8 +1384,8 @@
     ],
     [
       "tui-prefs/watcher.js",
-      8163,
-      "57f187e2298b4db58a0abac2b7cdf6cca6a0830f5e05373c9cb28a6f058a51e7"
+      9206,
+      "c7287f4fd235acf1dc56c988262412afb5ba89e0c54efe5d90958bd97f6d5c41"
     ],
     [
       "tui/index.d.ts",

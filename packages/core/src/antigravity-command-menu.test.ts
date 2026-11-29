@@ -109,14 +109,34 @@ async function menu(
   })
 }
 
-async function accountItemIds(
-  built: Awaited<ReturnType<typeof menu>>,
-): Promise<string[]> {
+async function accountSection(built: Awaited<ReturnType<typeof menu>>) {
   const payload = await built.open(invocation)
   const accounts = payload.menu.sections.find(
     (section) => section.id === 'accounts',
   )
-  return accounts?.items.map((item) => item.id) ?? []
+  if (!accounts) throw new Error('missing Accounts section')
+  return { command: payload.command, accounts }
+}
+
+async function accountItemIds(built: Awaited<ReturnType<typeof menu>>) {
+  return (await accountSection(built)).accounts.items.map((item) => item.id)
+}
+
+async function accountAction(
+  built: Awaited<ReturnType<typeof menu>>,
+  position: number,
+  label: string,
+) {
+  const { command, accounts } = await accountSection(built)
+  const item = accounts.items[position]
+  const action = item?.actions.find((entry) => entry.label === label)
+  if (!item || !action) throw new Error(`missing account action ${label}`)
+  return {
+    command,
+    sectionId: accounts.id,
+    itemId: item.id,
+    actionId: action.id,
+  }
 }
 
 describe('createAntigravityCommandMenu', () => {
@@ -129,20 +149,8 @@ describe('createAntigravityCommandMenu', () => {
     })
     await repository.recordRateLimits(second.ref, { claude: reset })
     const built = await menu()
-    const [item] = await accountItemIds(built)
-    const opened = await built.open(invocation)
-    expect(
-      opened.menu.sections[0]?.items[0]?.actions.find(
-        (action) => action.id === 'clear-limits',
-      )?.label,
-    ).toBe('Clear limits')
     const result = await built.apply(
-      {
-        command: 'antigravity',
-        sectionId: 'accounts',
-        itemId: item,
-        actionId: 'clear-limits',
-      },
+      await accountAction(built, 0, 'Clear limits'),
       invocation,
     )
     expect(result.ok).toBe(true)
@@ -182,14 +190,8 @@ describe('createAntigravityCommandMenu', () => {
 
   it('disables exactly the credential the item was opened for', async () => {
     const built = await menu()
-    const [, second] = await accountItemIds(built)
     const result = await built.apply(
-      {
-        command: 'antigravity',
-        sectionId: 'accounts',
-        itemId: second,
-        actionId: 'disable',
-      },
+      await accountAction(built, 1, 'Disable'),
       invocation,
     )
     expect(result.ok).toBe(true)
@@ -198,7 +200,7 @@ describe('createAntigravityCommandMenu', () => {
 
   it('refuses an item whose credential was replaced, writing nothing', async () => {
     const built = await menu()
-    const [first] = await accountItemIds(built)
+    const request = await accountAction(built, 0, 'Disable')
     const [row] = await readyRows()
     if (!row) throw new Error('missing row')
     await repository.replaceCredential(row.ref, {
@@ -206,15 +208,7 @@ describe('createAntigravityCommandMenu', () => {
       identity: 'first@example.com',
       disabled: 'keep',
     })
-    const result = await built.apply(
-      {
-        command: 'antigravity',
-        sectionId: 'accounts',
-        itemId: first,
-        actionId: 'disable',
-      },
-      invocation,
-    )
+    const result = await built.apply(request, invocation)
     expect(result.ok).toBe(false)
     expect(result.code).toBe('unavailable')
     expect((await readyRows()).map((entry) => entry.enabled)).toEqual([
@@ -222,7 +216,7 @@ describe('createAntigravityCommandMenu', () => {
       true,
     ])
     const [renewed] = await accountItemIds(built)
-    expect(renewed).not.toBe(first)
+    expect(renewed).not.toBe(request.itemId)
   })
 
   it('keeps item ids across a reorder', async () => {
@@ -236,15 +230,10 @@ describe('createAntigravityCommandMenu', () => {
 
   it('removes only after the library confirmation', async () => {
     const built = await menu()
-    const [first, second] = await accountItemIds(built)
-    if (!first || !second) throw new Error('missing account items')
+    const [, second] = await accountItemIds(built)
+    if (!second) throw new Error('missing second account item')
     const originalRows = await readyRows()
-    const request = {
-      command: 'antigravity',
-      sectionId: 'accounts',
-      itemId: first,
-      actionId: 'remove',
-    }
+    const request = await accountAction(built, 0, 'Remove')
     const unconfirmed = await built.apply(request, invocation)
     expect(unconfirmed.needsConfirmation).toBe(true)
     expect((await readyRows()).map((row) => row.ref)).toEqual(

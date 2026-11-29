@@ -26,7 +26,7 @@ export declare class ScopedUsageReporter {
     private readonly options;
     constructor(options: {
         client: ScopedUsageSource;
-        owns: (credentialId: string) => boolean;
+        binding: (credentialId: string) => object | undefined;
         token: () => Promise<string>;
         logger: ClaustrumLogger;
         setTimeout: typeof setTimeout;

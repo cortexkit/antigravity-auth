@@ -59,12 +59,12 @@ function menu(overrides: { killswitchLine?: string } = {}): MenuModel {
             facts: { health: 92 },
             actions: [
               {
-                id: 'disable',
+                id: 'row:disable:04e8d9d1af00cafe',
                 label: 'Disable',
                 knobs: [],
               },
               {
-                id: 'remove',
+                id: 'row:remove:04e8d9d1af00cafe',
                 label: 'Remove',
                 knobs: [],
                 confirm: { message: 'Remove Account 1?', irreversible: true },
@@ -253,7 +253,7 @@ describe('openAntigravityMenu', () => {
         command: 'antigravity',
         sectionId: 'accounts',
         itemId: 'sel-7f3a',
-        actionId: 'disable',
+        actionId: 'row:disable:04e8d9d1af00cafe',
         values: {},
       },
     ])

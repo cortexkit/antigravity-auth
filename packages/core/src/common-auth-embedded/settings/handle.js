@@ -23,14 +23,18 @@ export function resetSettingsReportedForTest() {
 export function openSettings(definition, options) {
     options = { createMissing: false, lockTimeoutMs: 2_000, ...options };
     const userPath = resolve(options.file);
-    const cacheOptions = {
+    const createCache = () => new FileReadCache({
         followSymlinks: true,
         // Read SettingsFs at call time so setSettingsFsForTest reaches open handles.
         stat: (path) => SettingsFs.stat(path),
         lstat: (path) => SettingsFs.lstat(path),
-    };
-    const userCache = new FileReadCache(cacheOptions);
-    const projectCache = new FileReadCache(cacheOptions);
+        // Stat can succeed while a read fails transiently. Cache absence only when
+        // the probe agrees, and retry I/O errors even if the file hasn't changed.
+        shouldCache: (outcome, [identity]) => !(outcome.status === 'unreadable' && outcome.readFailed) &&
+            (outcome.status === 'missing') === (identity === 'absent'),
+    });
+    const userCache = createCache();
+    const projectCache = createCache();
     let user;
     const projects = new Map();
     // A project's report and resolution use only the source selected by its read.
@@ -54,7 +58,7 @@ export function openSettings(definition, options) {
         let loaded = false;
         const seen = (path, content) => {
             if (!windows) {
-                // The cache calls this reader only when the file changed.
+                // The cache calls this reader on a miss, including retries after failures.
                 loaded = true;
                 return;
             }
@@ -71,7 +75,7 @@ export function openSettings(definition, options) {
                     ? 'missing'
                     : 'unreadable';
                 seen(path, unreadFile[status]);
-                return { status };
+                return status === 'missing' ? { status } : { status, readFailed: true };
             }
             seen(path, text);
             let parsed;
@@ -81,7 +85,7 @@ export function openSettings(definition, options) {
                     value = reader(text);
                 }
                 catch {
-                    return { status: 'unreadable' };
+                    return { status: 'unreadable', readFailed: false };
                 }
                 if (!isJsonObject(value))
                     return { status: 'unparseable' };

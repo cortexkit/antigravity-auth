@@ -118,18 +118,20 @@ export function projectVaultRoster(previous, inventory, options = {}) {
         const claimed = usable.filter((entry) => entry.claimed);
         const choices = claimed.length ? claimed : usable;
         const members = new Set(ordered.map((entry) => entry.credential.credentialId));
-        // An unknown previous account may be learned now; a known one must match.
-        const bound = previousRows.find((row) => !used.has(row) &&
-            memberIds(row).some((id) => members.has(id)) &&
-            (row.accountIdentity === undefined || row.accountIdentity === identity));
-        const chosen = choices.find((entry) => entry.credential.credentialId === bound?.credentialId) ?? choices[0];
+        const available = (row) => !used.has(row);
+        const hasMember = (row) => memberIds(row).some((id) => members.has(id));
+        // If a record learns an already known account, keep that account's route,
+        // position and quota rather than inheriting them from the anonymous row.
+        const exact = (row) => available(row) && row.accountIdentity === identity;
+        const existing = (identity === undefined
+            ? undefined
+            : (previousRows.find((row) => exact(row) && hasMember(row)) ??
+                previousRows.find(exact))) ??
+            previousRows.find((row) => available(row) && row.accountIdentity === undefined && hasMember(row));
+        const chosen = choices.find((entry) => entry.credential.credentialId === existing?.credentialId) ?? choices[0];
         if (!chosen)
             continue;
         const representative = chosen.credential;
-        const existing = bound ??
-            (identity === undefined
-                ? undefined
-                : previousRows.find((row) => !used.has(row) && row.accountIdentity === identity));
         if (existing)
             used.add(existing);
         let routeId = existing?.routeId;
@@ -337,10 +339,27 @@ export function decodedVaultRoster(roster) {
 const rosterReadCache = new FileReadCache({
     followSymlinks: true,
 });
+const rosterSnapshotTokens = new WeakMap();
 export async function readVaultRoster(path) {
     const roster = await readVaultRosterSnapshot(path);
     // Callers edit rows and nested limits data; none may own the cached objects.
     return windowsPrivateFiles ? roster : structuredClone(roster);
+}
+/** Pollers only need a full copy when the file cache returns a new snapshot. */
+export async function readChangedVaultRoster(path, previous) {
+    const roster = await readVaultRosterSnapshot(path);
+    if (!roster)
+        return undefined;
+    // Windows never shares the decoded object: each read checks private files.
+    if (windowsPrivateFiles)
+        return { roster };
+    let token = rosterSnapshotTokens.get(roster);
+    if (!token) {
+        token = Symbol();
+        rosterSnapshotTokens.set(roster, token);
+    }
+    if (token !== previous)
+        return { roster: structuredClone(roster), token };
 }
 /** Copy only the requested row so background lookups cannot mutate the cache. */
 export async function readVaultRosterRow(path, routeId) {
@@ -752,6 +771,20 @@ export async function refreshVaultRoster(options) {
         forgetPendingVaultDiscovery(options.path);
         return undefined;
     }
+    const key = resolve(options.path);
+    const pendingForView = () => {
+        const pending = pendingDiscoveries.get(key);
+        // A watch notice can announce a different vault view even while the file
+        // still has the kept list's base view. Drop that list before retrying.
+        if (options.noticedView !== undefined &&
+            pending &&
+            pending.inventory.view !== options.noticedView) {
+            pendingDiscoveries.delete(key);
+            return undefined;
+        }
+        return pending;
+    };
+    pendingForView();
     const lease = await acquireRefreshFileLock({
         ...DISCOVERY_LEASE,
         path: options.path,
@@ -764,12 +797,11 @@ export async function refreshVaultRoster(options) {
             throw new ClaustrumConsumerError('roster-busy', 'Claustrum account discovery is already in progress');
         return persisted;
     }
-    const key = resolve(options.path);
     const listedOver = options.listedOver;
     let discovered;
     try {
         const previous = await readVaultRoster(options.path);
-        const pending = listedOver ? undefined : pendingDiscoveries.get(key);
+        const pending = listedOver ? undefined : pendingForView();
         // Opaque view cursors cannot be ordered. Reuse a discovery only while no
         // peer has committed a different view since it was read.
         discovered =

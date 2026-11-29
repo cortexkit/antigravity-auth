@@ -86,6 +86,8 @@ export interface RemoveView {
     state: Readonly<Record<string, unknown>>;
 }
 export interface RemoveOptions extends RowToggleOptions {
+    /** Refuse under the store locks if the roster row's generation changed; null expects no epoch. */
+    expectedCredentialEpoch?: number | null;
     /** Exact reservation required to remove a row that is still staged. */
     staged?: {
         reservation: string;
@@ -142,6 +144,11 @@ export interface ReorderOptions {
     onFailure?: (error: PoolOperationError) => void | Promise<void>;
     /** Locks taken, in this order, before the store locks. */
     extraLocks?: readonly PoolLockSpec[];
+    /** Refuse if the roster no longer has these rows, generations and order under the store locks. */
+    expectedRows?: readonly {
+        id: string;
+        credentialEpoch: number | null;
+    }[];
 }
 export type ReorderResult = {
     /** The roster order now on disk. */
@@ -228,6 +235,8 @@ export declare function rotateRow(rt: StoreRuntime, id: string, credential: Rota
  */
 export interface RowTransitionOptions extends RowToggleOptions {
     protect?: ProtectFn;
+    /** Refuse under the store locks if the roster row's generation changed; null expects no epoch. */
+    expectedCredentialEpoch?: number | null;
     /**
      * The credential epoch and recorded identity the caller's evidence for the
      * transition was obtained under (as `recordQuota`'s attribution: an

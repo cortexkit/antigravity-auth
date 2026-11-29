@@ -25,8 +25,10 @@ function sameIdentity(left, right) {
 /** Process-local reads, capped at 64 path sets with one value per resolved set. */
 export class FileReadCache {
     #probe;
+    #shouldCache;
     #entries = new Map();
     constructor(options = {}) {
+        this.#shouldCache = options.shouldCache;
         // Look the probe up on every call, not once here: tests replace the
         // node:fs/promises functions (and SettingsFs methods) after caches exist.
         this.#probe = options.followSymlinks
@@ -53,7 +55,7 @@ export class FileReadCache {
         // A failed probe or read must not leave a previous successful value reusable.
         this.#entries.delete(key);
         const value = await read(resolvedPaths);
-        if (identities) {
+        if (identities && (this.#shouldCache?.(value, identities) ?? true)) {
             if (this.#entries.size >= 64) {
                 const oldest = this.#entries.keys().next().value;
                 if (oldest !== undefined)

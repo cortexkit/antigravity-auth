@@ -17,10 +17,16 @@ export async function writeJsonAtomic(path, value, options = {}) {
  * and removed ids here, because a later directory sync cannot undo the rename.
  */
 export async function writeJsonAtomicTracked(path, value, options, onRenamed) {
+    // A top-level value such as undefined has no JSON representation. Reject
+    // it before staging so it cannot replace a valid file with invalid JSON.
+    const json = options.serialize
+        ? options.serialize(value)
+        : JSON.stringify(value, null, 2);
+    if (json === undefined)
+        throw new TypeError('Value cannot be serialized as JSON');
+    const text = options.serialize ? json : `${json}\n`;
     if (windowsPrivateFiles) {
-        return writePrivateAtomic(path, options.serialize
-            ? options.serialize(value)
-            : `${JSON.stringify(value, null, 2)}\n`, {
+        return writePrivateAtomic(path, text, {
             beforeRename: options.beforeRename,
             stagePath: `${path}.${(options.stageName ?? randomUUID)()}.tmp`,
             onRenamed,
@@ -36,9 +42,7 @@ export async function writeJsonAtomicTracked(path, value, options, onRenamed) {
     try {
         handle = await open(tempPath, 'wx', 0o600);
         created = true;
-        await handle.writeFile(options.serialize
-            ? options.serialize(value)
-            : `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+        await handle.writeFile(text, 'utf8');
         await handle.chmod(0o600);
         if (options.durable) {
             try {

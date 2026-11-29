@@ -34,6 +34,7 @@ export interface LockOptions {
     onRenewalTimer?: Parameters<typeof acquireRefreshFileLock>[0]['onRenewalTimer'];
 }
 export declare function isChangingLockRecord(error: unknown, target: string, name: string): error is PrivateFileError;
+export declare function isChangingLockRecordAtPath(error: unknown, lockPath: string): error is PrivateFileError;
 export declare function withLock<T>(target: string, options: LockOptions, fn: (lock: {
     assertOwned(): Promise<void>;
 }) => Promise<T>): Promise<T>;

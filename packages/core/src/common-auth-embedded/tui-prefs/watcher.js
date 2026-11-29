@@ -1,10 +1,9 @@
-import { lstatSync, readFileSync, readlinkSync, realpathSync, statSync, watch, } from 'node:fs';
+import { readFileSync, realpathSync, statSync, watch, } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
-import { canonicalFilePathSync } from '../fs/canonical-file-path.js';
 import { PrivateFileError, readPrivateText, windowsPrivateFiles, } from '../fs/private-files.js';
-const pathFsDefaults = { lstatSync, readlinkSync, realpathSync };
+const pathFsDefaults = { realpathSync };
 const pathFs = { ...pathFsDefaults };
 /** Internal test hook; omitted path operations use the native implementation. */
 export function setTuiPreferencesPathFsForTest(overrides) {
@@ -16,13 +15,19 @@ function canonicalPath(file) {
     // realpath would follow them before the security backend saw the original path.
     if (windowsPrivateFiles)
         return path;
+    const parent = dirname(path);
+    if (parent === path)
+        return path;
     try {
-        return canonicalFilePathSync(path, pathFs);
+        // Share watches across aliases of the containing folder, but keep the
+        // filename so reads and probes follow a retargeted file symlink. A retargeted
+        // parent-folder alias is picked up only when the watcher restarts.
+        const realpath = pathFs.realpathSync.native ?? pathFs.realpathSync;
+        return join(realpath(parent), basename(path));
     }
     catch {
         // Resolve existing ancestors even when the preferences file is not yet present.
-        const parent = dirname(path);
-        return parent === path ? path : join(canonicalPath(parent), basename(path));
+        return join(canonicalPath(parent), basename(path));
     }
 }
 function identity(info, settings) {
@@ -36,8 +41,8 @@ function identity(info, settings) {
  * across bundled copies. Native events use a 150 ms debounce; missed events
  * recover through a 1,000 ms stat probe (formerly a 100 ms full-file poll).
  * Watching the directory preserves atomic replacement and missing-file recovery.
- * Only changed raw text notifies; each subscriber is isolated and independently
- * disposable. The last unsubscribe stops both the native watcher and the poll.
+ * Only changed raw text or disappearance notifies; each subscriber is isolated
+ * and independently disposable. The last unsubscribe stops both kinds of watch.
  */
 export function watchTuiPreferences(file, onChange, options = {}) {
     return watchFile(file, onChange, options, false);
@@ -85,7 +90,7 @@ function watchFile(file, onChange, options, settings) {
             if (!subscribers.has(subscriber))
                 continue;
             try {
-                subscriber.notify();
+                void Promise.resolve(subscriber.notify()).catch(() => { });
             }
             catch {
                 // A broken subscriber must not prevent the others from observing a change.
@@ -95,10 +100,21 @@ function watchFile(file, onChange, options, settings) {
     let checking = Promise.resolve();
     const checkForChange = (native) => {
         // Serialize native and poll checks so an older read cannot roll back state.
-        checking = checking.then(async () => {
+        checking = checking
+            .then(async () => {
             if (disposed)
                 return;
-            const metadata = identity(await probe(path).catch(() => null), settings);
+            let metadata;
+            try {
+                metadata = identity(await probe(path), settings);
+            }
+            catch (error) {
+                const code = error?.code;
+                // A temporary stat failure is not evidence the file was deleted.
+                if (code !== 'ENOENT' && code !== 'ENOTDIR')
+                    return;
+                metadata = null;
+            }
             if (disposed)
                 return;
             if (!native && metadata === lastMetadata)
@@ -108,8 +124,9 @@ function watchFile(file, onChange, options, settings) {
             if (metadata === null) {
                 const disappeared = lastMetadata !== null;
                 lastMetadata = null;
-                if (settings && disappeared) {
-                    // Dropping the bytes makes recreation observable even with the old text.
+                if (disappeared) {
+                    // Notify so consumers return to defaults. Clear the old bytes so a
+                    // later recreation is observable even with the same text.
                     lastSeen = null;
                     notifySubscribers();
                 }
@@ -118,7 +135,7 @@ function watchFile(file, onChange, options, settings) {
             const text = await read(path).catch((error) => {
                 if (error instanceof PrivateFileError && error.code !== 'ENOENT') {
                     if (options.onError)
-                        options.onError(error);
+                        void Promise.resolve(options.onError(error)).catch(() => { });
                     else
                         process.emitWarning(error.message, error.name);
                 }
@@ -136,6 +153,9 @@ function watchFile(file, onChange, options, settings) {
                 return;
             lastSeen = text;
             notifySubscribers();
+        })
+            .catch(() => {
+            // A failing read or error observer must not stop subsequent checks.
         });
         return checking;
     };
@@ -150,6 +170,17 @@ function watchFile(file, onChange, options, settings) {
         }, 150);
     };
     let watcher = null;
+    const closeWatcher = () => {
+        try {
+            watcher?.close();
+        }
+        catch {
+            // A broken native watcher must not interfere with polling or disposal.
+        }
+        finally {
+            watcher = null;
+        }
+    };
     try {
         watcher = (options.watchDirectory ?? watch)(dirname(path), (_event, filename) => {
             const eventName = filename?.toString();
@@ -161,8 +192,7 @@ function watchFile(file, onChange, options, settings) {
         });
         watcher.on('error', () => {
             // Polling continues if the native watcher fails after construction.
-            watcher?.close();
-            watcher = null;
+            closeWatcher();
         });
     }
     catch {
@@ -191,7 +221,7 @@ function watchFile(file, onChange, options, settings) {
                     clearTimeout(timer);
                 if (pollTimer)
                     clearTimeout(pollTimer);
-                watcher?.close();
+                closeWatcher();
                 if (registry.get(path) === entry)
                     registry.delete(path);
             };

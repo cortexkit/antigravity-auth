@@ -63,6 +63,8 @@ type RefreshFileLockOptions = {
 };
 /** Filesystem leases share wall time across all callers and processes. */
 export declare function acquireRefreshFileLock(options: RefreshFileLockOptions): Promise<RefreshFileLock | null>;
+/** Acquire a lease whose storage path is separate from the target it guards. */
+export declare function acquireRefreshFileLockAtPath(lockPath: string, options: RefreshFileLockOptions): Promise<RefreshFileLock | null>;
 /** @internal Clock seam for lease tests; not exported by the package's fs entry point. */
 export declare function acquireRefreshFileLockWithClock(options: RefreshFileLockOptions & {
     now?: () => number;

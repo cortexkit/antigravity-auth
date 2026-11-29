@@ -1,7 +1,7 @@
 import { rename } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { domainToUnicode } from 'node:url';
-import { applyEdits, createScanner, findNodeAtLocation, modify, parse, parseTree, } from 'jsonc-parser';
+import { applyEdits, createScanner, findNodeAtLocation, getNodeValue, modify, parseTree, } from 'jsonc-parser';
 import { SetupCommandError } from './command-error.js';
 import { defaultCommandRunner, runResolvedCommand } from './command-runner.js';
 import { writeHostConfigAtomic } from './config-write.js';
@@ -13,7 +13,10 @@ function specifierOf(value) {
         ? value
         : Array.isArray(value)
             ? value[0]
-            : value && typeof value === 'object' && 'package' in value
+            : value &&
+                typeof value === 'object' &&
+                'package' in value &&
+                Object.hasOwn(value, 'package')
                 ? value.package
                 : null;
     return typeof entry === 'string' ? entry : null;
@@ -70,17 +73,26 @@ function localPackageOf(entry, configFile, io) {
         return null;
     }
 }
-function pluginConfig(text, key) {
+function pluginConfig(text, key, file) {
     const errors = [];
-    const value = parse(text, errors, { allowTrailingComma: true });
-    if (errors.length ||
-        !value ||
-        typeof value !== 'object' ||
-        Array.isArray(value))
-        throw new Error('Invalid OpenCode config; refusing to overwrite it.');
+    const tree = parseTree(text, errors, { allowTrailingComma: true });
+    const location = file ? ` ${file}` : '';
+    if (errors.length || tree?.type !== 'object')
+        throw new Error(`Invalid OpenCode config${location}. Fix the file so it contains a valid config object, then rerun setup.`);
+    const value = {};
+    // The parser resolves duplicate keys to the last value, but a tree edit could hit the first.
+    for (const property of tree.children ?? []) {
+        const [nameNode, listNode] = property.children ?? [];
+        const name = nameNode?.value;
+        if (!listNode || (name !== 'plugin' && name !== 'plugins'))
+            continue;
+        if (Object.hasOwn(value, name))
+            throw new Error(`OpenCode config${location} has duplicate "${name}" keys. Combine their entries into one "${name}" list, then rerun setup.`);
+        value[name] = getNodeValue(listNode);
+    }
     if (value[key] !== undefined && !Array.isArray(value[key]))
-        throw new Error(`OpenCode ${key} must be an array.`);
-    return value;
+        throw new Error(`OpenCode ${key} must be an array in the config${location}. Fix the list, then rerun setup.`);
+    return { tree, value };
 }
 function removeArrayEntry(text, key, index) {
     const tree = parseTree(text);
@@ -111,9 +123,26 @@ function removeArrayEntry(text, key, index) {
         removeComma(node.offset + node.length, nodes[index + 1]?.offset ?? node.offset + node.length);
     return applyEdits(text, edits);
 }
-/** Edit only array entries so unrelated JSONC text, including comments, survives. */
-export function updatePluginConfig(text, key, pkg, version) {
-    const value = pluginConfig(text, key);
+function packageNode(entry) {
+    if (entry.type === 'string')
+        return entry;
+    const specifier = entry.type === 'array'
+        ? entry.children?.[0]
+        : entry.children?.findLast(({ children }) => children?.[0]?.value === 'package')?.children?.[1];
+    if (specifier?.type !== 'string')
+        throw new Error('Invalid plugin array edit.');
+    return specifier;
+}
+function replaceSpecifier(text, node, entry, start = 0, end = text.length) {
+    const specifier = packageNode(node);
+    // Changing only the package string leaves the options' spelling and comments intact.
+    if (specifier.value === entry)
+        return text.slice(start, end);
+    return (text.slice(start, specifier.offset) +
+        JSON.stringify(entry) +
+        text.slice(specifier.offset + specifier.length, end));
+}
+function editPluginConfig(text, key, pkg, version, { tree, value }) {
     const options = {
         formattingOptions: {
             insertSpaces: !/^\t+/m.test(text),
@@ -123,36 +152,64 @@ export function updatePluginConfig(text, key, pkg, version) {
     };
     let output = text;
     const array = value[key];
-    const entries = Array.isArray(array) ? [...array] : [];
+    const entries = Array.isArray(array) ? array : [];
     const matches = entries.flatMap((entry, index) => packageOf(entry) === pkg ? [index] : []);
+    const other = key === 'plugin' ? 'plugins' : 'plugin';
+    const otherEntries = Array.isArray(value[other])
+        ? value[other]
+        : [];
+    const otherMatches = otherEntries.flatMap((entry, index) => packageOf(entry) === pkg ? [index] : []);
     const entry = `${pkg}@${version}`;
-    if (!matches.length) {
-        output = applyEdits(output, modify(output, array === undefined ? [key] : [key, entries.length], array === undefined ? [entry] : entry, options));
+    const first = matches[0];
+    if (first === undefined) {
+        output = applyEdits(text, modify(text, array === undefined ? [key] : [key, entries.length], array === undefined ? [entry] : entry, options));
+        const migrate = otherMatches[0];
+        if (migrate !== undefined) {
+            const source = findNodeAtLocation(tree, [other, migrate]);
+            const updatedTree = parseTree(output);
+            const destination = updatedTree && findNodeAtLocation(updatedTree, [key, entries.length]);
+            if (!source || !destination)
+                throw new Error('Invalid plugin array edit.');
+            // Let the JSONC editor place the new string, then swap in the original entry so it can't reformat the options.
+            const moved = replaceSpecifier(text, source, entry, source.offset, source.offset + source.length);
+            output = applyEdits(output, [
+                {
+                    offset: destination.offset,
+                    length: destination.length,
+                    content: moved,
+                },
+            ]);
+        }
     }
     else {
-        const first = matches[0];
-        const previous = entries[first];
-        // Preserve options in OpenCode's [package, options] and { package, options } entries.
-        const replacement = Array.isArray(previous)
-            ? [entry, ...previous.slice(1)]
-            : previous && typeof previous === 'object'
-                ? { ...previous, package: entry }
-                : entry;
-        if (JSON.stringify(previous) !== JSON.stringify(replacement))
-            output = applyEdits(output, modify(output, [key, first], replacement, options));
+        const source = findNodeAtLocation(tree, [key, first]);
+        if (!source)
+            throw new Error('Invalid plugin array edit.');
+        output = replaceSpecifier(text, source, entry);
         for (const index of matches.slice(1).reverse())
             output = removeArrayEntry(output, key, index);
     }
-    const other = key === 'plugin' ? 'plugins' : 'plugin';
-    if (Array.isArray(value[other])) {
-        const otherEntries = value[other];
-        for (let index = otherEntries.length - 1; index >= 0; index--) {
-            if (packageOf(otherEntries[index]) === pkg)
-                output = removeArrayEntry(output, other, index);
-        }
-    }
+    for (const index of otherMatches.reverse())
+        output = removeArrayEntry(output, other, index);
     return output;
 }
+/** Edit only array entries so unrelated JSONC text, including comments, survives. */
+export function updatePluginConfig(text, key, pkg, version) {
+    return editPluginConfig(text, key, pkg, version, pluginConfig(text, key));
+}
+function readConfig(fs, file, key) {
+    if (!fs.exists(file))
+        return undefined;
+    let before;
+    try {
+        before = fs.readText(file);
+    }
+    catch (cause) {
+        throw new Error(`Unable to read OpenCode config ${file}. Make sure the file is readable, then rerun setup.`, { cause });
+    }
+    return { file, before, config: pluginConfig(before, key, file) };
+}
+/** A plan reflects the files when read; if you do other work first, plan again just before writing. */
 export function planOpenCodeRegistration(plugin, generation, io = {}) {
     const fs = io.fs ?? defaultSetupFileSystem;
     const { path, opencode } = setupPaths(io);
@@ -161,18 +218,32 @@ export function planOpenCodeRegistration(plugin, generation, io = {}) {
     return names.map((name) => {
         const jsonc = path.join(opencode, `${name}.jsonc`);
         const json = path.join(opencode, `${name}.json`);
-        const file = fs.exists(jsonc) ? jsonc : fs.exists(json) ? json : jsonc;
-        const exists = fs.exists(file);
-        const before = exists
-            ? fs.readText(file)
-            : `${JSON.stringify({ $schema: `https://opencode.ai/${name === 'tui' ? 'tui' : 'config'}.json` }, null, 2)}\n`;
-        const config = pluginConfig(before, key);
+        const withComments = readConfig(fs, jsonc, key);
+        let existing = withComments;
+        if (name === 'opencode' && key === 'plugin') {
+            const plain = readConfig(fs, json, key);
+            // OpenCode 1 replaces the JSON list with the JSONC list, rather than merging them.
+            if (plain?.config.value.plugin !== undefined) {
+                if (withComments?.config.value.plugin !== undefined)
+                    throw new Error(`OpenCode configs ${json} and ${jsonc} both contain a "plugin" list. Combine the entries into one file and remove the list from the other, then rerun setup.`);
+                existing = plain;
+            }
+            else
+                existing ??= plain;
+        }
+        else
+            existing ??= readConfig(fs, json, key);
+        const file = existing?.file ?? jsonc;
+        const before = existing?.before ??
+            `${JSON.stringify({ $schema: `https://opencode.ai/${name === 'tui' ? 'tui' : 'config'}.json` }, null, 2)}\n`;
+        const config = existing?.config ?? pluginConfig(before, key, file);
         const existingLocalEntries = [];
         const existingNpmEntries = [];
         for (const field of ['plugin', 'plugins']) {
-            if (!Array.isArray(config[field]))
+            const list = config.value[field];
+            if (!Array.isArray(list))
                 continue;
-            for (const entry of config[field]) {
+            for (const entry of list) {
                 const spec = specifierOf(entry);
                 if (spec === null)
                     continue;
@@ -191,14 +262,17 @@ export function planOpenCodeRegistration(plugin, generation, io = {}) {
                 existingLocalEntries,
                 existingNpmEntries,
             };
-        const content = updatePluginConfig(before, key, plugin.packages.opencode, plugin.version);
-        return { path: file, content, changed: !exists || content !== before };
+        const content = editPluginConfig(before, key, plugin.packages.opencode, plugin.version, config);
+        return { path: file, content, changed: !existing || content !== before };
     });
 }
 export async function registerOpenCode(writes, beforeWrite) {
     const guard = typeof beforeWrite === 'function'
         ? new SetupProcessGuard(beforeWrite)
         : beforeWrite;
+    await publishOpenCodeRegistration(writes, guard);
+}
+export async function publishOpenCodeRegistration(writes, guard) {
     for (const write of writes) {
         if (!write.changed)
             continue;

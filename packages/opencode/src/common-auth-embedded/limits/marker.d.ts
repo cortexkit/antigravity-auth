@@ -54,6 +54,8 @@ export type FailureEvent = {
 } | {
     readonly type: 'success';
     readonly account: AccountKey;
+    /** Supply the event time to expire other accounts; without it only this account is reset. */
+    readonly at?: number;
 };
 /** Feed committed marker events, not repeated reducer evaluations, into history. */
 export declare function reduceFailureHistory(history: FailureHistory, event: FailureEvent, ttlMs?: number): FailureHistory;
@@ -61,6 +63,8 @@ export interface MarkerHistory {
     readonly now: number;
     /** Includes the current failure event; success removes only that account's streak. */
     readonly failures?: FailureHistory;
+    /** Match a custom TTL passed to reduceFailureHistory; the default is one hour. */
+    readonly failureTtlMs?: number;
     /** Uniform sample in [0, 1] for the capacity fallback duration; omitted means midpoint. */
     readonly random?: number;
 }

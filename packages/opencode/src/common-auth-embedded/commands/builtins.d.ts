@@ -121,6 +121,7 @@ export interface BuiltinOptions {
     extraLocks?: readonly PoolLockSpec[];
     settings?: BuiltinSettingsPort;
     now: () => number;
+    onSettingsReadError?: (error: unknown) => void;
     accounts?: AccountsSectionOptions;
     quota?: QuotaSectionOptions;
     routing?: RoutingSectionOptions;

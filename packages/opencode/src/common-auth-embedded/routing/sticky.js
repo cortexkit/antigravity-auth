@@ -1,8 +1,8 @@
 // `sticky-balanced` routing: openai-auth's quota-weighted session placement
 // and pin-break classification, judged over the quota projection rather than
 // openai-auth's fixed primary/secondary snapshot.
-import { budgetExhaustedResetAt, projectQuota, } from '../quota/projection.js';
-import { admit, } from './admission.js';
+import { budgetExhaustedResetAt, parseResetAt, projectQuota, } from '../quota/projection.js';
+import { admitForRouting, } from './admission.js';
 import { isPinValid } from './pins.js';
 export const QUOTA_STALENESS_MS = 15 * 60_000;
 export const MIN_RESET_HOURS = 1 / 60;
@@ -76,6 +76,12 @@ export function decideStickyBreak(input) {
         return { action: 'migrate', reason: 'killswitch' };
     }
     for (const limit of windowReadings(input.quota)) {
+        // Once the reset passes, the old reading cannot confirm exhaustion.
+        // Keep checking the other windows before deciding whether to move the pin.
+        if (typeof limit.resetsAt === 'string' &&
+            parseResetAt(limit.resetsAt) <= input.now) {
+            continue;
+        }
         const remaining = limit.remainingPercent;
         if (typeof remaining === 'number' &&
             Number.isFinite(remaining) &&
@@ -108,7 +114,7 @@ export function sustainableWindowWeight(window, reservePercent, now) {
         return 0;
     if (!window.resetsAt)
         return spendable;
-    const resetMs = Date.parse(window.resetsAt);
+    const resetMs = parseResetAt(window.resetsAt);
     // A lapsed reset cannot yield a spend rate: the divisor would clamp to
     // MIN_RESET_HOURS and inflate the weight about sixty-fold on stale
     // information, so the un-rate-adjusted spendable capacity is used instead.
@@ -221,7 +227,7 @@ export function selectStickyCandidate(input) {
  * admitted row or with no admissible account.
  */
 export function routeSticky(input) {
-    const admission = admit(input);
+    const admission = admitForRouting(input, input.killswitch);
     const admitted = new Map(admission.admitted.map((row) => [row.id, row]));
     const refusals = new Map(admission.refused.map((r) => [r.id, r]));
     const excluded = new Set(admission.excluded.map((row) => row.id));

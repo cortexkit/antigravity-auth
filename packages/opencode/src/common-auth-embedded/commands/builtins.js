@@ -2,6 +2,7 @@
 // Routing and Limits. They read the pool and the plugin's settings through
 // the store and write only through store operations, so a menu action takes
 // the same locks as any other writer of those files.
+import { createHmac, randomBytes } from 'node:crypto';
 import { formatQuota, isQuotaMap, projectQuota, quotaWindowName, } from '../quota/index.js';
 import { DEFAULT_FORMER_MAIN_ID, orderForPlacement, resolveRoutingMode, } from '../routing/index.js';
 import { CommandError, projectFailure, } from './seam.js';
@@ -37,6 +38,24 @@ function count(n, noun) {
 }
 /** The header every section's own actions are listed under. */
 const ACTIONS_GROUP = 'Actions';
+function rowGeneration({ id, credentialEpoch }) {
+    return { id, credentialEpoch: credentialEpoch ?? null };
+}
+function rowActions(row, actions) {
+    // Hosts already echo action ids. Bind each one to the account key and
+    // credential generation the user saw, not to a label, identity or token.
+    const pin = Buffer.from(JSON.stringify([row.id, row.credentialEpoch ?? null])).toString('base64url');
+    return actions.map((action) => ({ ...action, id: `row:${action.id}:${pin}` }));
+}
+const orderKey = randomBytes(32);
+function orderActionId(snapshot) {
+    // A keyed digest binds the prompt to its ordered roster and label mapping
+    // without putting vault labels (which can be email addresses) on the wire.
+    const pin = createHmac('sha256', orderKey)
+        .update(JSON.stringify(snapshot))
+        .digest('base64url');
+    return `order:${pin}`;
+}
 function loadProblem(load) {
     if (load.status === 'pending-migration')
         return 'The account pool has not been migrated yet.';
@@ -66,7 +85,7 @@ function failureMessage(error) {
     return projectFailure(error).text;
 }
 /** The plugin's settings port, or one over the account store's own settings. */
-function settingsPort(options) {
+function settingsPort(options, row) {
     if (options.settings)
         return options.settings;
     const { store, extraLocks } = options;
@@ -74,22 +93,35 @@ function settingsPort(options) {
     return {
         async read() {
             const read = await store.readSettings();
-            return read.status === 'error' ? {} : read.settings;
+            if (read.status === 'error')
+                throw new Error(read.reason);
+            return read.settings;
         },
         async update(mutator) {
-            await store.updateSettings(mutator, locks);
+            await store.updateSettings(mutator, {
+                ...locks,
+                ...(row ? { expectedRow: rowGeneration(row) } : {}),
+            });
         },
     };
 }
 async function snapshot(options) {
     const { store } = options;
     const load = await store.read();
-    const settings = await settingsPort(options).read();
-    const vault = await options.routing?.vaultOrder?.();
+    // Missing settings use defaults, but an unreadable file must not make
+    // those defaults look like the user's saved settings.
+    let settings;
+    try {
+        settings = await settingsPort(options).read();
+    }
+    catch (error) {
+        options.onSettingsReadError?.(error);
+    }
+    const vault = settings ? await options.routing?.vaultOrder?.() : undefined;
     return {
         load,
         rows: distinctRows(load),
-        settings,
+        ...(settings ? { settings } : {}),
         ...(vault ? { vault } : {}),
     };
 }
@@ -112,10 +144,15 @@ function accountsSection(options, snap) {
     const { store, extraLocks } = options;
     const locks = extraLocks ? { extraLocks } : {};
     const ids = snap.rows.map((row) => row.id);
+    const roster = snap.rows.map(rowGeneration);
     const problem = loadProblem(snap.load);
     const enabledCount = snap.rows.filter((row) => row.enabled).length;
     const items = snap.rows.map((row, index) => {
         const { account, name } = accountView(row, options);
+        const write = {
+            ...locks,
+            expectedCredentialEpoch: row.credentialEpoch ?? null,
+        };
         // An Accounts row shows only the credential type, identity and any
         // disabled reason; the account's quota windows are shown in the Quota
         // section instead, so this row fits one line.
@@ -137,7 +174,7 @@ function accountsSection(options, snap) {
                 id: 'disable',
                 label: 'Disable',
                 run: async () => {
-                    await store.disable(row.id, MENU_DISABLED_REASON, locks);
+                    await store.disable(row.id, MENU_DISABLED_REASON, write);
                     return `Disabled ${name}.`;
                 },
             });
@@ -146,7 +183,7 @@ function accountsSection(options, snap) {
                 id: 'enable',
                 label: 'Enable',
                 run: async () => {
-                    await store.enable(row.id, locks);
+                    await store.enable(row.id, write);
                     return `Enabled ${name}.`;
                 },
             });
@@ -170,7 +207,10 @@ function accountsSection(options, snap) {
                     const position = Number(values.position);
                     const order = ids.filter((id) => id !== row.id);
                     order.splice(position - 1, 0, row.id);
-                    const result = await store.reorder(order, locks);
+                    const result = await store.reorder(order, {
+                        ...locks,
+                        expectedRows: roster,
+                    });
                     return result.outcome === 'unchanged'
                         ? `${name} is already at position ${position}.`
                         : `Moved ${name} to position ${position}.`;
@@ -183,7 +223,7 @@ function accountsSection(options, snap) {
             confirm: `Remove ${name}? Its stored credential is deleted.`,
             run: async () => {
                 await store.remove(row.id, {
-                    ...locks,
+                    ...write,
                     ...(options.accounts?.protect
                         ? { protect: options.accounts.protect }
                         : {}),
@@ -198,7 +238,7 @@ function accountsSection(options, snap) {
             group: 'Accounts',
             status,
             account,
-            actions,
+            actions: rowActions(row, actions),
         };
     });
     const login = options.accounts?.login;
@@ -289,7 +329,7 @@ function quotaSection(options, snap) {
             status: formatQuota(quota, { now, form: 'compact' }),
             detail: formatQuota(quota, { now, form: 'full' }),
             account,
-            actions: [
+            actions: rowActions(row, [
                 {
                     id: 'check',
                     label: 'Check this account',
@@ -298,7 +338,7 @@ function quotaSection(options, snap) {
                         return `Checked quota for ${name}.`;
                     },
                 },
-            ],
+            ]),
         };
     });
     const unchecked = snap.rows
@@ -377,6 +417,7 @@ function vaultNames(vault) {
     }));
     const matches = (entry) => rows.filter((row) => row.id === entry || row.label === entry);
     return {
+        actionId: orderActionId(['vault', rows]),
         ids: rows.map((row) => row.id),
         nameOf: (id) => rows.find((row) => row.id === id)?.label ?? id,
         /**
@@ -410,6 +451,13 @@ function vaultNames(vault) {
     };
 }
 function routingSection(options, snap) {
+    if (!snap.settings)
+        return {
+            id: 'routing',
+            slot: 'routing',
+            title: 'Routing',
+            content: { lines: ['The settings could not be read.'] },
+        };
     const { store, extraLocks } = options;
     const locks = extraLocks ? { extraLocks } : {};
     const port = settingsPort(options);
@@ -426,6 +474,7 @@ function routingSection(options, snap) {
     // In vault mode routing tries the vault accounts, so their order is the
     // one shown and set here; the pool roster's order is not used.
     const vault = snap.vault ? vaultNames(snap.vault) : undefined;
+    const poolRoster = snap.rows.map(rowGeneration);
     const ids = vault ? vault.ids : snap.rows.map((row) => row.id);
     const nameOf = (id) => (vault ? vault.nameOf(id) : id);
     const tried = orderForPlacement(ids, resolved.placement, options.routing?.formerMainId ?? DEFAULT_FORMER_MAIN_ID);
@@ -455,7 +504,7 @@ function routingSection(options, snap) {
     ];
     if (ids.length > 1)
         actions.push({
-            id: 'order',
+            id: vault?.actionId ?? orderActionId(['pool', poolRoster]),
             label: 'Set order',
             group: ACTIONS_GROUP,
             knobs: [
@@ -477,9 +526,14 @@ function routingSection(options, snap) {
                     .split(vault ? /[,\n]+/ : /[\s,]+/)
                     .map((entry) => entry.trim())
                     .filter((entry) => entry.length > 0);
+                // This action id already proved the shown label mapping is unchanged.
+                // Convert typed labels once; the writer only ever receives route ids.
                 const result = snap.vault && vault
                     ? await reorderVault(snap.vault, vault.resolve(entries))
-                    : await store.reorder(entries, locks);
+                    : await store.reorder(entries, {
+                        ...locks,
+                        expectedRows: poolRoster,
+                    });
                 return result.outcome === 'unchanged'
                     ? 'The order is unchanged.'
                     : `Order set to ${result.ids.map(nameOf).join(', ')}.`;
@@ -558,6 +612,13 @@ function floorNames(options, snap) {
     return (label) => names.get(label) ?? label;
 }
 function limitsSection(options, snap) {
+    if (!snap.settings)
+        return {
+            id: 'limits',
+            slot: 'limits',
+            title: 'Limits',
+            content: { lines: ['The settings could not be read.'] },
+        };
     const port = settingsPort(options);
     const killswitch = record(snap.settings.killswitch);
     const enabled = killswitch.enabled === true;
@@ -578,7 +639,7 @@ function limitsSection(options, snap) {
                 ? 'no floors'
                 : set.map((label) => `${nameOf(label)} ≥${own[label]}%`).join(' · '),
             account,
-            actions: [
+            actions: rowActions(row, [
                 {
                     id: 'floors',
                     label: 'Set floors',
@@ -593,7 +654,7 @@ function limitsSection(options, snap) {
                             : {}),
                     })),
                     run: async ({ values }) => {
-                        await port.update((settings) => {
+                        await settingsPort(options, row).update((settings) => {
                             const next = record(settings.killswitch);
                             const accounts = record(next.accounts);
                             const mine = record(accounts[row.id]);
@@ -618,7 +679,7 @@ function limitsSection(options, snap) {
                         return `Floors updated for ${name}.`;
                     },
                 },
-            ],
+            ]),
         };
     });
     return {
@@ -639,7 +700,9 @@ function limitsSection(options, snap) {
                             kind: 'toggle',
                             id: 'enabled',
                             label: 'Killswitch',
-                            value: !enabled,
+                            // Renderers mark the saved setting as current, not the option
+                            // the action label is offering to switch to.
+                            value: enabled,
                         },
                     ],
                     run: async ({ values }) => {

@@ -1,6 +1,6 @@
 // `ordered` routing: admitted rows tried in a fixed order, moving to the next
 // row only when a response carries one of the caller's retry statuses.
-import { admit, } from './admission.js';
+import { admitForRouting, } from './admission.js';
 /** The former main row's id when the caller supplies none. */
 export const DEFAULT_FORMER_MAIN_ID = 'main';
 /**
@@ -35,7 +35,7 @@ export function orderForPlacement(ids, placement, formerMainId = DEFAULT_FORMER_
         : [...rest, formerMainId];
 }
 export function routeOrdered(input) {
-    const admission = admit(input);
+    const admission = admitForRouting(input, input.killswitch);
     const admitted = new Set(admission.admitted.map((row) => row.id));
     const order = orderForPlacement(input.rows.map((row) => row.id), input.placement ?? 'roster', input.formerMainId).filter((id) => admitted.has(id) && input.killswitch?.get(id) !== false);
     return { order, admission };

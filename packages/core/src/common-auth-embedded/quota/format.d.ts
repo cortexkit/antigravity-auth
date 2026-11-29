@@ -1,5 +1,5 @@
 import { type QuotaCredits } from './map.js';
-import type { ProjectedLimit, ProjectedQuota } from './projection.js';
+import { type ProjectedLimit, type ProjectedQuota } from './projection.js';
 /** A reading older than this is marked with its age. */
 export declare const QUOTA_STALE_AFTER_MS: number;
 /** What `formatQuota` returns when there is no reading at all. */

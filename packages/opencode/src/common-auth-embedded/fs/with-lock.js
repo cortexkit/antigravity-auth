@@ -22,7 +22,10 @@ export class LockOwnershipError extends Error {
     }
 }
 export function isChangingLockRecord(error, target, name) {
-    const path = resolve(lockPathFor(target, name));
+    return isChangingLockRecordAtPath(error, lockPathFor(target, name));
+}
+export function isChangingLockRecordAtPath(error, lockPath) {
+    const path = resolve(lockPath);
     const paths = [path, join(path, 'owner.json')];
     return (((isWindowsSharingViolation(error) ||
         isWindowsAccessDeniedRead(error, paths)) &&

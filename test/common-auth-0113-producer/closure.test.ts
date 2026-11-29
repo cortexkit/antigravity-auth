@@ -54,7 +54,7 @@ test('producer.native_windows_archive_pin', async () => {
 
 async function archive() {
   const bytes = await readFile(join(root, inputPath))
-  expect(bytes.length).toBe(512007)
+  expect(bytes.length).toBe(529674)
   expect(digest(bytes)).toBe(publication.sha256)
   expect(createHash('sha1').update(bytes).digest('hex')).toBe(
     publication.shasum,
@@ -192,13 +192,13 @@ test('producer.public_roots_and_exact_closure', async () => {
   const graph = reach(entries, starts)
   expect(graph.files).toEqual(selected)
   expect(graph.externals).toEqual(closure.nonlocalImports)
-  expect(graph.files.length).toBe(254)
+  expect(graph.files.length).toBe(255)
   expect(
     graph.files.reduce(
       (sum, file) => sum + entries.get(`package/dist/${file}`)!.length,
       0,
     ),
-  ).toBe(1503947)
+  ).toBe(1544842)
   expect(graph.files.filter((file) => file.startsWith('routing/'))).toEqual(
     closure.routingFiles,
   )
@@ -298,15 +298,15 @@ test('producer.verbatim_map', async () => {
   const map = JSON.parse(
     await readFile(join(target, outputPath, 'source-output.json'), 'utf8'),
   )
-  expect(map.version).toBe('0.60.3')
+  expect(map.version).toBe('0.60.4')
   expect(map.artifactStatus).toBe('published')
   expect(map.publicRoots).toEqual({
     ...publication.publicRoots,
     './quota-sidebar': publication.sidebarRoot,
     './routing-accessor': publication.routingAccessorRoot,
   })
-  expect(map.canonicalFiles).toBe(261)
-  expect(map.canonicalBytes).toBe(1561390)
+  expect(map.canonicalFiles).toBe(262)
+  expect(map.canonicalBytes).toBe(1602725)
   expect(map.tarballSha256).toBe(publication.sha256)
   expect(map.sri).toBe(publication.sri)
   expect(map.transforms).toEqual([])
@@ -430,7 +430,7 @@ test('producer.shared_core_profile_exact_closure', async () => {
   )
   expect(required.length).toBe(188)
   expect(map.canonicalFiles).toBe(188)
-  expect(map.canonicalBytes).toBe(1185262)
+  expect(map.canonicalBytes).toBe(1217099)
   expect(map.publicRoots).toEqual(profile.publicRoots)
   expect(map.tarballSha256).toBe(publication.sha256)
   expect(map.files.map((file: { output: string }) => file.output)).toEqual(

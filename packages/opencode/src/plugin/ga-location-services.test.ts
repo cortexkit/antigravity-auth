@@ -3212,13 +3212,17 @@ describe('createGaLocationServices (production factory)', () => {
         const items =
           probe.menu.sections.find((section) => section.id === 'accounts')
             ?.items ?? []
+        const second = items[1]
+        const disable = second?.actions.find(({ label }) => label === 'Disable')
+        if (!second || !disable)
+          throw new Error('No second account Disable action')
         expect(JSON.stringify(probe)).not.toContain('@example.com')
         const result = await serving.commands.apply({
           request: {
             command: 'antigravity',
             sectionId: 'accounts',
-            itemId: items[1]?.id ?? '',
-            actionId: 'disable',
+            itemId: second.id,
+            actionId: disable.id,
           },
           scope,
           signal,
@@ -3708,10 +3712,10 @@ describe('GA vault custody location', () => {
           const account = localMenu.menu.sections.find(
             (section) => section.slot === 'accounts',
           )?.items[0]
-          if (!account) throw new Error('no local menu account')
-          expect(account.actions.some((action) => action.id === 'remove')).toBe(
-            true,
+          const remove = account?.actions.find(
+            ({ label }) => label === 'Remove',
           )
+          if (!account || !remove) throw new Error('No local Remove action')
           const before = await seed.read()
           routes.push({
             routeId: 'route-b',
@@ -3740,7 +3744,7 @@ describe('GA vault custody location', () => {
             request: {
               command: 'antigravity',
               sectionId: 'accounts',
-              actionId: 'remove',
+              actionId: remove.id,
               itemId: account.id,
               confirmed: true,
             },
@@ -4806,12 +4810,14 @@ describe('GA drawer account actions through native RPC', () => {
       const second = view.menu.sections.find(
         (section) => section.id === 'accounts',
       )?.items[1]
-      if (!second) throw new Error('Missing second account')
+      const remove = second?.actions.find(({ label }) => label === 'Remove')
+      if (!second || !remove)
+        throw new Error('Missing second account Remove action')
       const request = view.request({
         command: 'antigravity',
         sectionId: 'accounts',
         itemId: second.id,
-        actionId: 'remove',
+        actionId: remove.id,
         values: {},
       })
       const unconfirmed = await client.apply(sessionless, { request })
@@ -4987,8 +4993,8 @@ describe('GA drawer account actions through native RPC', () => {
       let view = wired.view
       const host = await import('../ga/tui/host-ga')
       const choices = [
-        ['accounts', 'disable', {}],
-        ['accounts', 'enable', {}],
+        ['accounts', 'Disable', {}],
+        ['accounts', 'Enable', {}],
         ['accounts', 'select', { target: 'active' }],
         ['accounts', 'select', { target: 'claude' }],
         ['accounts', 'select', { target: 'gemini' }],
@@ -4999,20 +5005,23 @@ describe('GA drawer account actions through native RPC', () => {
         ['diagnostics', 'dump', {}],
         ['diagnostics', 'dump', {}],
       ] as const
-      for (const [sectionId, actionId, values] of choices) {
-        const item =
-          sectionId === 'accounts'
-            ? view.menu.sections.find((section) => section.id === 'accounts')
-                ?.items[1]
-            : undefined
+      for (const [sectionId, choice, values] of choices) {
+        const section = view.menu.sections.find(
+          (entry) => entry.id === sectionId,
+        )
+        const item = sectionId === 'accounts' ? section?.items[1] : undefined
+        const action = (item?.actions ?? section?.actions)?.find(
+          ({ id, label }) => id === choice || label === choice,
+        )
+        if (!action) throw new Error(`Missing ${sectionId} action ${choice}`)
         const request = view.request({
           command: 'antigravity',
           sectionId,
-          actionId,
+          actionId: action.id,
           values,
           ...(item ? { itemId: item.id } : {}),
         })
-        expect(request.actionId).toBe(actionId)
+        expect(request.actionId).toBe(action.id)
         expect(request.values).toEqual(values)
         const result = await wired.client.apply(sessionless, { request })
         expect(result.ok).toBe(true)
@@ -5066,21 +5075,32 @@ describe('GA drawer account actions through native RPC', () => {
           authority,
         )
         const { client, view } = await drawer(scope, fixture)
-        const item = view.menu.sections.find(
+        const accounts = view.menu.sections.find(
           (section) => section.id === 'accounts',
-        )?.items[1]
-        if (!item) throw new Error('Missing local account')
-        const stale = ['add', 'remove'].map((actionId) =>
+        )
+        const item = accounts?.items[1]
+        const add = accounts?.actions.find(
+          ({ label }) => label === 'Add account',
+        )
+        const remove = item?.actions.find(({ label }) => label === 'Remove')
+        if (!item || !add || !remove)
+          throw new Error('Missing local Add or Remove action')
+        const stale = [
           view.request({
             command: 'antigravity',
             sectionId: 'accounts',
-            actionId,
-            ...(actionId === 'remove'
-              ? { itemId: item.id, confirmed: true as const }
-              : {}),
+            actionId: add.id,
             values: {},
           }),
-        )
+          view.request({
+            command: 'antigravity',
+            sectionId: 'accounts',
+            actionId: remove.id,
+            itemId: item.id,
+            confirmed: true,
+            values: {},
+          }),
+        ]
         const bytes = () =>
           [
             ...new Bun.Glob('**/*').scanSync({

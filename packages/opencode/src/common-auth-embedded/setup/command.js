@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { select } from '../auth-menu/select.js';
 import { isInteractive, printLine, processTerminal, } from '../auth-menu/terminal.js';
 import { hostEnrollmentPaths, readClaustrumEnrollmentStatus, validEnrollmentRequestedGrants, vaultAuthority, } from '../claustrum/enrollment.js';
@@ -12,7 +13,8 @@ import { setupPaths } from './paths.js';
 import { assertHostsStopped, createProcessFence, ProcessFenceViolationError, ProcessInspectionError, } from './process-fence.js';
 import { SetupProcessGuard } from './process-guard.js';
 import { selectSetupHosts } from './prompts.js';
-import { planOpenCodeRegistration, registerOpenCode, registerPi, } from './register.js';
+import { planOpenCodeRegistration, publishOpenCodeRegistration, registerPi, } from './register.js';
+import { acquireSetupLock } from './setup-lock.js';
 export const AMBIGUOUS_OPENCODE_MESSAGE = 'Multiple OpenCode generations found. Choose --opencode=1|2|both before running noninteractive setup.';
 function validatePlugin(plugin) {
     for (const pkg of Object.values(plugin.packages)) {
@@ -119,7 +121,7 @@ export async function runSetup(plugin, argv = [], io = {}) {
         printLine(terminal, 'No hosts selected. Install OpenCode or Pi and rerun setup.');
         return { hosts, dryRun: options.dryRun, mode: 'local', detection };
     }
-    const { env, platform } = setupPaths(io);
+    const { env, platform, state } = setupPaths(io);
     const fence = io.fence ??
         createProcessFence(io.runner ?? defaultCommandRunner, {
             platform,
@@ -197,6 +199,7 @@ export async function runSetup(plugin, argv = [], io = {}) {
         if (entries.length > 1)
             printLine(terminal, `Warning: ${plugin.displayName} may load twice in ${write.path}: ${entries.join(', ')}. Entries were left unchanged.`);
     }
+    // Taking a profile lease writes a record, so only real registration locks.
     if (options.dryRun) {
         printLine(terminal, 'Dry run: no registrations, enrollment, sign-in or migration will be performed.');
         for (const host of hosts) {
@@ -258,22 +261,46 @@ export async function runSetup(plugin, argv = [], io = {}) {
                 }
                 if (options.enrollOnly)
                     continue;
-                if (plugin.beforeRegister) {
-                    // Registration callbacks may write provider-specific files.
-                    await guard.check({ reuse: true });
-                    await guard.step(() => plugin.beforeRegister?.(host, mode, context));
+                // A browser or vault approval can take minutes. Only lock the host
+                // profile for registration and migration, after sign-in has finished.
+                const lock = await acquireSetupLock(detection[host].directory, state, {
+                    now: io.now,
+                    // An editor could start while setup is waiting for the other writer.
+                    wait: (ms) => guard.step(() => (io.wait ?? delay)(ms)),
+                });
+                try {
+                    const registrationGuard = {
+                        async check() {
+                            await guard.check({ reuse: true });
+                            // A process check can take time; verify the lease after it,
+                            // immediately before the callback or config publication.
+                            await lock.assertOwned();
+                        },
+                        step: guard.step.bind(guard),
+                    };
+                    if (plugin.beforeRegister) {
+                        // Registration callbacks may write provider-specific files.
+                        await registrationGuard.check();
+                        await guard.step(() => plugin.beforeRegister?.(host, mode, context));
+                    }
+                    if (host === 'opencode') {
+                        // Plan under the lease so the edit includes changes registered by
+                        // another setup while this one was signing in or waiting for it.
+                        await publishOpenCodeRegistration(planOpenCodeRegistration(plugin, generation, io), registrationGuard);
+                    }
+                    else {
+                        // Pi's CLI writes its plugin registration.
+                        await registrationGuard.check();
+                        await guard.step(() => registerPi(plugin, detection.pi.executable, io));
+                    }
+                    if (plugin.migrate) {
+                        // Migration is a plugin callback and may write host credentials.
+                        await registrationGuard.check();
+                        await guard.step(() => plugin.migrate?.(host, context));
+                    }
                 }
-                if (host === 'opencode')
-                    await registerOpenCode(writes, guard);
-                else {
-                    // Pi's CLI writes its plugin registration.
-                    await guard.check({ reuse: true });
-                    await guard.step(() => registerPi(plugin, detection.pi.executable, io));
-                }
-                if (plugin.migrate) {
-                    // Migration is a plugin callback and may write host credentials.
-                    await guard.check({ reuse: true });
-                    await guard.step(() => plugin.migrate?.(host, context));
+                finally {
+                    await lock.release();
                 }
             }
         }

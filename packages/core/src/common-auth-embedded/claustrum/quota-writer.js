@@ -19,6 +19,7 @@ function writerFor(path, clock = quotaCommitTimer) {
             wake: new Set(),
             abort: new AbortController(),
             clock,
+            flushRevision: 0,
             failures: 0,
             draining: false,
             order: 0,
@@ -112,6 +113,10 @@ function overlayPendingVaultQuota(path, value, apply) {
 export function hasPendingVaultQuota(path) {
     return !!writers.get(resolve(path))?.pending.size;
 }
+/** Changes when a flushed batch is removed from the pending quota updates. */
+export function vaultQuotaFlushRevision(path) {
+    return writers.get(resolve(path))?.flushRevision ?? 0;
+}
 function schedule(writer, delay) {
     if (writer.running ||
         writer.timer ||
@@ -155,6 +160,7 @@ function flush(writer) {
             }, { signal: writer.abort.signal });
             if (committed)
                 writer.committedAt = writer.clock.now();
+            writer.flushRevision++;
             for (const [account, fields] of batch) {
                 const pending = writer.pending.get(account);
                 for (const [key, field] of fields) {

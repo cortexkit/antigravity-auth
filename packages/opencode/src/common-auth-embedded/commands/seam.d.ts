@@ -6,7 +6,7 @@ export interface SeamLogger {
 }
 /** Masks the secret-shaped parts of one string. */
 export type TextRedactor = (text: string) => string;
-/** The string redactor every value crossing the seam goes through. */
+/** The string redactor for text crossing the seam. */
 export declare function createTextRedactor(options?: RedactionOptions): TextRedactor;
 /**
  * A failure whose message was written for the user. An action throws it to

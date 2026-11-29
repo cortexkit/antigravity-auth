@@ -3,14 +3,14 @@ import { type PoolOperation, PoolOperationError } from './errors.js';
 import { type ReadResult, type StoreContext } from './mutate.js';
 import type { PoolLockOptions, PoolLockSpec } from './refresh-lock.js';
 import { type PoolRow } from './schema.js';
-/** Where a pull was fired from; `load` fires at most once per process per row. */
+/** Where a pull was fired from; `load` deduplicates by row and credential epoch. */
 export type PullReason = 'load' | 'add' | 'replace' | 'admission';
 /** What every operation module shares. */
 export interface StoreRuntime {
     ctx: StoreContext;
     providerLock: PoolLockSpec;
     rowLockOptions: Partial<PoolLockOptions>;
-    firePull(id: string, reason: PullReason): void;
+    firePull(id: string, reason: Exclude<PullReason, 'load'>): void;
     publishQuota?: (id: string, attribution: Attribution, observation: unknown) => Promise<void>;
 }
 /**
@@ -36,3 +36,5 @@ export declare function unknownRow(operation: PoolOperation, id: string): PoolOp
  */
 export declare function requireBound(operation: PoolOperation, row: PoolRow): void;
 export declare function refusal(operation: PoolOperation, id: string, kind: PoolOperationError['kind'], message: string, retryable?: boolean): PoolOperationError;
+/** A menu must be able to target even a broken row, without requiring a bound credential. */
+export declare function assertCredentialGeneration(operation: PoolOperation, id: string, row: PoolRow | undefined, expected: number | null | undefined): void;

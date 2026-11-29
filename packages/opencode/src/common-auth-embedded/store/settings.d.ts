@@ -1,6 +1,6 @@
 import { PoolOperationError } from './errors.js';
 import type { PoolLockSpec } from './refresh-lock.js';
-import type { StoreRuntime } from './runtime.js';
+import { type StoreRuntime } from './runtime.js';
 /**
  * Top-level config keys the pool owns: the legacy `version`, the legacy
  * roster (`accounts`) and the pool's own key. A settings write never reads
@@ -43,6 +43,11 @@ export interface UpdateSettingsOptions {
     onFailure?: (error: PoolOperationError) => void | Promise<void>;
     /** Locks taken, in this order, before the store locks. */
     extraLocks?: readonly PoolLockSpec[];
+    /** A per-account edit can require that the account still has the shown generation. */
+    expectedRow?: {
+        id: string;
+        credentialEpoch: number | null;
+    };
 }
 export type UpdateSettingsResult = {
     /** The settings now on disk. */

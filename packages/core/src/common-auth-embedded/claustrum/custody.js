@@ -303,7 +303,7 @@ export class ClaustrumScopedCustody {
                     return client.reportUsageScoped?.bind(client);
                 },
             },
-            owns: (id) => this.#usageServed.has(id),
+            binding: (id) => this.#usageServed.get(id),
             token: async () => hasVaultHost() ? '' : checkedEnrollmentToken(await this.#readToken()),
             logger: this.#logger,
             setTimeout: this.#setTimeout,
@@ -691,7 +691,20 @@ export class ClaustrumScopedCustody {
                 attempt = await this.#waitForReceipt({ credentialId, credentialType, accountIdentity }, token, startedAt, error, signal);
             }
             this.#kept.set(credentialId, { attempt, routeId, since: null });
-            this.#usageServed.set(credentialId, { ...identity });
+            // Preserve queued usage across repeated sends for the same binding, but
+            // discard it if a new authorization serves a different account, even
+            // when the roster did not yet name either account.
+            const served = this.#usageServed.get(credentialId);
+            if (!served ||
+                served.accountIdentity !== accountIdentity ||
+                served.credentialType !== credentialType ||
+                served.servedAccountIdentity !== attempt.accountIdentity) {
+                this.#usage.forget(credentialId);
+                this.#usageServed.set(credentialId, {
+                    ...identity,
+                    servedAccountIdentity: attempt.accountIdentity,
+                });
+            }
             return attempt;
         }
         catch (error) {

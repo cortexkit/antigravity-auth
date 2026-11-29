@@ -5,6 +5,7 @@ import { windowsPrivateFiles } from '../fs/private-files.js';
 import { PoolOperationError } from './errors.js';
 import { assertNotInsideHook, runInsideHook } from './hooks.js';
 import { notReadyError, readPool, readPoolConfig, runOperation, } from './mutate.js';
+import { assertCredentialGeneration } from './runtime.js';
 import { isRecord, POOL_KEY } from './schema.js';
 /**
  * Top-level config keys the pool owns: the legacy `version`, the legacy
@@ -113,6 +114,10 @@ export async function updatePoolSettings(rt, mutator, options = {}) {
             const result = await readPool(ctx);
             if (result.status !== 'ready')
                 throw notReadyError(result, 'updateSettings', undefined);
+            if (options.expectedRow) {
+                const { id, credentialEpoch } = options.expectedRow;
+                assertCredentialGeneration('updateSettings', id, result.rows.find((row) => row.id === id), credentialEpoch);
+            }
             const current = settingsOf(result.config);
             const draft = structuredClone(current);
             const returned = await runInsideHook('updateSettings', () => mutator(draft));

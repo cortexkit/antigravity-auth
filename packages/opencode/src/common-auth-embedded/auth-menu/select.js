@@ -21,6 +21,7 @@ export async function select(terminal, items, options) {
         throw new Error('No menu items provided');
     const { input: stdin, output: stdout, signals } = terminal;
     let cursor = 0;
+    let pendingEscape = '';
     let escapeTimeout = null;
     let cleaned = false;
     let renderedLines = 0;
@@ -109,13 +110,25 @@ export async function select(terminal, items, options) {
         };
         const onSignal = () => finish(null);
         const onKey = (data) => {
-            for (const key of parseKeys(data)) {
+            if (escapeTimeout) {
+                clearTimeout(escapeTimeout);
+                escapeTimeout = null;
+            }
+            // A read boundary can fall anywhere in an arrow key. Decode only once
+            // the complete prefix and direction are together; a lone Escape still
+            // cancels if nothing follows it.
+            const input = pendingEscape + data.toString();
+            const last = input.at(-1);
+            pendingEscape =
+                last === '\x1b'
+                    ? last
+                    : (last === '[' || last === 'O') && input.at(-2) === '\x1b'
+                        ? `\x1b${last}`
+                        : '';
+            const complete = input.slice(0, input.length - pendingEscape.length);
+            for (const key of parseKeys(complete)) {
                 if (cleaned)
                     break;
-                if (escapeTimeout) {
-                    clearTimeout(escapeTimeout);
-                    escapeTimeout = null;
-                }
                 switch (key) {
                     case 'up':
                         cursor = (cursor - 1 + items.length) % items.length;
@@ -131,15 +144,12 @@ export async function select(terminal, items, options) {
                     case 'escape':
                         finish(null);
                         break;
-                    case 'escape-start':
-                        // A bare Escape byte is also the start of an arrow-key sequence
-                        // that may arrive split across reads; only a lone one cancels.
-                        escapeTimeout = setTimeout(() => finish(null), ESCAPE_TIMEOUT_MS);
-                        break;
                     default:
                         break;
                 }
             }
+            if (!cleaned && pendingEscape === '\x1b')
+                escapeTimeout = setTimeout(() => finish(null), ESCAPE_TIMEOUT_MS);
         };
         signals?.once('SIGINT', onSignal);
         signals?.once('SIGTERM', onSignal);

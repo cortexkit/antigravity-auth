@@ -22,14 +22,16 @@ export declare class PullScheduler {
     private readonly rt;
     private readonly hook;
     private readonly onFailure;
-    /** Rows a load-time pull has fired for in this process. */
+    /** The latest epoch a load-time pull has fired for on each row. */
     private readonly firedAtLoad;
     private readonly logger;
     private readonly inflight;
     constructor(rt: () => StoreRuntime, hook: PullHook | undefined, onFailure: ((rowId: string, error: PoolOperationError) => void | Promise<void>) | undefined, 
-    /** Rows a load-time pull has fired for in this process. */
-    firedAtLoad: Set<string>, logger: PoolLogger | undefined);
-    fire(id: string, reason: PullReason): void;
+    /** The latest epoch a load-time pull has fired for on each row. */
+    firedAtLoad: Map<string, number>, logger: PoolLogger | undefined);
+    fireAtLoad(id: string, epoch: number): void;
+    fire(id: string, reason: Exclude<PullReason, 'load'>): void;
+    private enqueue;
     /** Resolves once every pull fired so far has settled. */
     settled(): Promise<void>;
     private run;

@@ -12,6 +12,7 @@
 //
 // Like the rest of this module it reads no clock: `now` is a parameter.
 import { ALL_SCOPE } from './map.js';
+import { parseResetAt, } from './projection.js';
 /** A reading older than this is marked with its age. */
 export const QUOTA_STALE_AFTER_MS = 15 * 60_000;
 /** What `formatQuota` returns when there is no reading at all. */
@@ -71,7 +72,7 @@ function percentLeft(remaining) {
     return `${wholePercent(remaining)}% left`;
 }
 function resetDetails(resetsAt, checkedAt, now) {
-    const at = resetsAt === undefined ? Number.NaN : Date.parse(resetsAt);
+    const at = resetsAt === undefined ? Number.NaN : parseResetAt(resetsAt);
     return {
         ...(Number.isFinite(at) && at > now
             ? { resetIn: shortSpan(at - now) }
@@ -395,7 +396,12 @@ export function formatQuota(quota, options) {
     const parts = quotaTextParts(quota, options);
     if (parts.length > 0)
         return parts.join(' · ');
-    return quota && quota.limits.length > 0
+    // A window without a number is still a reading record, not evidence that
+    // the provider has no limits. Only `absent` entries (the provider sent no
+    // window) and `retired` entries (a window it stopped reporting) say that.
+    return quota &&
+        quota.limits.length > 0 &&
+        quota.limits.every((limit) => limit.kind !== 'reading')
         ? NO_LIMITS_REPORTED
         : NO_QUOTA_READING;
 }

@@ -275,12 +275,17 @@ const OWNERLESS_MARKER_GRACE_MS = 1_000;
 export function acquireRefreshFileLock(options) {
     return acquireRefreshFileLockWithClock({ ...options, now: Date.now });
 }
+/** Acquire a lease whose storage path is separate from the target it guards. */
+export function acquireRefreshFileLockAtPath(lockPath, options) {
+    return acquireLease(lockPath, options, Date.now);
+}
 /** @internal Clock seam for lease tests; not exported by the package's fs entry point. */
-export async function acquireRefreshFileLockWithClock(options) {
-    const lockPath = lockPathFor(options.path, options.name);
+export function acquireRefreshFileLockWithClock(options) {
+    return acquireLease(lockPathFor(options.path, options.name), options, options.now ?? Date.now);
+}
+async function acquireLease(lockPath, options, now) {
     const legacyOwnerPath = join(lockPath, 'owner.json');
     const ownerId = randomUUID();
-    const now = options.now ?? Date.now;
     let renewTimer = null;
     let released = false;
     let releaseConfirmed = false;
@@ -886,7 +891,9 @@ export async function acquireRefreshFileLockWithClock(options) {
     function scheduleRenewal() {
         if (!options.renew || released || loss)
             return;
-        const intervalMs = options.renewIntervalMs ?? Math.max(1_000, Math.floor(options.ttlMs / 3));
+        const intervalMs = 
+        // Renew before a short lease expires, with a 1 ms floor for the timer.
+        options.renewIntervalMs ?? Math.max(1, Math.floor(options.ttlMs / 3));
         renewTimer = setRefreshLockRenewalTimeout(() => {
             renewTimer = null;
             const renewal = (async () => {

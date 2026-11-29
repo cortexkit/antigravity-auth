@@ -69,6 +69,7 @@ export interface ExhaustionReset {
     resetsAt: string;
     resetAtMs: number;
 }
+export declare function parseResetAt(value: string): number;
 /**
  * The credit budget's own exhaustion signal. Admission and the sticky
  * routing decision to move a session off its pinned row both use it, so the

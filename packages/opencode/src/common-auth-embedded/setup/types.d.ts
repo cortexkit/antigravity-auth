@@ -148,8 +148,8 @@ export interface SetupIO {
     }) => Promise<ClaustrumEnrollmentConnection>;
     wait?: (ms: number) => Promise<void>;
     /**
-     * Monotonic milliseconds that bound the enrollment wait. Defaults to
-     * `performance.now`; tests pair it with `wait` to run a fake clock.
+     * Monotonic milliseconds that bound enrollment and setup lock waits.
+     * Defaults to `performance.now`; tests pair it with `wait` to run a fake clock.
      */
     now?: () => number;
 }

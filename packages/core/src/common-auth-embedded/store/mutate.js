@@ -292,6 +292,7 @@ export class Transaction {
             for (const id of dropped)
                 this.ctx.removedIds.add(id);
             this.config = next;
+            options.onCommitted?.();
         });
         this.config = next;
     }
@@ -372,7 +373,9 @@ export async function initializePool(ctx, dropKeys) {
             throw notReadyError(result, 'initialize', undefined);
         if (result.status === 'ready')
             return 'already-ready';
-        const next = {};
+        // Copy unknown members as data: assigning __proto__ on a plain object
+        // would change its prototype instead of preserving the member.
+        const next = Object.create(null);
         for (const [key, value] of Object.entries(result.config))
             if (!dropKeys.includes(key))
                 next[key] = value;

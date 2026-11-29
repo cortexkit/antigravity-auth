@@ -142,6 +142,8 @@ export declare class Transaction {
         counted?: boolean;
         durable?: boolean;
         publicationDecision?: boolean;
+        /** Runs synchronously at the rename, before any post-write hook. */
+        onCommitted?: () => void;
     }): Promise<void>;
     /** Writes the state: every unrecognised top-level and per-row key kept. */
     commitState(committed?: StoredCredential, options?: {

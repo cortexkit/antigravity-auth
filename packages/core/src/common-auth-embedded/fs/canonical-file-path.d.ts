@@ -7,9 +7,10 @@ type FilePathSyncFs = Pick<typeof syncFs, 'lstatSync' | 'readlinkSync' | 'realpa
  *
  * On Linux, Bun's realpath on such a file can answer "<file> (deleted)" (Bun
  * 1.3) or ENOENT (Bun 1.4) during the rename. So this resolves the folder with
- * realpath and appends the name, then follows a file symlink one readlink hop at
- * a time, at most 40 hops. A missing file resolves to its would-be path; a
- * dangling link or a loop throws. Pass `node:fs/promises` (or a test double).
+ * realpath and appends the name, then follows file links with readlink. On
+ * POSIX, a parent containing `..` is walked before calling realpath. A missing
+ * file resolves to its would-be path; a dangling link or a loop throws. Pass
+ * `node:fs/promises` (or a test double).
  */
 export declare function canonicalFilePath(file: string, fs: FilePathFs): Promise<string>;
 /** Synchronous counterpart of canonicalFilePath; pass `node:fs`. */

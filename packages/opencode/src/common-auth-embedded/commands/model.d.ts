@@ -1,7 +1,7 @@
 /** The section slots, in the one order every renderer shows them. */
 export declare const SECTION_SLOTS: readonly ['accounts', 'quota', 'routing', 'limits', 'cache', 'diagnostics', 'extra'];
 export type SectionSlot = (typeof SECTION_SLOTS)[number];
-/** One choice of a `choice` input. */
+/** One choice of a `choice` input. Its value is a protocol identifier, not a secret. */
 export interface MenuChoice {
     value: string;
     label: string;
@@ -48,6 +48,7 @@ export interface MenuConfirmation {
     irreversible: boolean;
 }
 export interface MenuAction {
+    /** Opaque, safe to expose, and sent back unchanged; may pin what the action showed. */
     id: string;
     label: string;
     description?: string;
@@ -74,6 +75,7 @@ export interface MenuAccount {
     identity?: string;
 }
 export interface MenuItem {
+    /** A non-secret identifier sent back unchanged. */
     id: string;
     label: string;
     detail?: string;
@@ -157,7 +159,7 @@ export interface CommandApplyResult {
     /**
      * A stable code naming why the apply failed; present on every failure.
      * The library's own codes are `unavailable`, `needs-confirmation`,
-     * `invalid-input`, `refused`, `action-failed` and `pool-<store failure
+     * `invalid-input`, `changed`, `refused`, `action-failed` and `pool-<store failure
      * kind>`; a plugin's `CommandError` or `ActionOutcome` names its own.
      */
     code?: string;
@@ -209,6 +211,7 @@ export type ActionDefinition = ActionBase & ({
     confirm?: string;
 });
 export interface ItemDefinition {
+    /** Protocol identifier, not a credential or display label. */
     id: string;
     label: string;
     detail?: string;

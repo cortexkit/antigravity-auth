@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "@cortexkit/common-auth",
-  "version": "0.60.3",
+  "version": "0.60.4",
   "artifactStatus": "published",
-  "archiveBytes": 512007,
+  "archiveBytes": 529674,
   "publicRoots": {
     "./store": {
       "types": "./dist/store/index.d.ts",
@@ -42,16 +42,16 @@
       "import": "./dist/pi-slot/index.js"
     }
   },
-  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.60.3.tgz",
-  "tarballSha256": "dbb71f89e1d67047fb8681f42a3cc7428abf1d0fdd50d81786d0dadca4b35d4d",
-  "sri": "sha512-afLJ6DFxnCfeX2NBvDWZMZNtZDmz1+9L5YKkbKwPpqdBmK6ZRM4uGDG185LHyGqogQgFcpC4SKR61F+9jok7pw==",
-  "shasum": "afb241cae3c170b2a2701b54080622a46a701791",
+  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.60.4.tgz",
+  "tarballSha256": "23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce",
+  "sri": "sha512-m2+7Bq0f26hvM8P4gLy/+rWTmV/qS4Yk3Yh4Jn7+lWxo89vwwAlB0dbNHDuO3Pzcx3TSX0rkoZVBYyTZq/TkyQ==",
+  "shasum": "312bd27f4149d8837361e23d3539bf9b60aaa4a5",
   "canonicalFiles": 188,
-  "canonicalBytes": 1185262,
+  "canonicalBytes": 1217099,
   "generator": {
     "path": "packages/opencode/scripts/embed-common-auth.ts",
     "version": 4,
-    "sha256": "e042670761be8459090351435c08135a2deac54131b534a4e339d2b713fb2143"
+    "sha256": "060731ad1bc990da950c225c62a2b9b83c0f2f7c30afef9e593552e75df1ab7c"
   },
   "files": [
     {
@@ -193,9 +193,9 @@
     {
       "source": "package/dist/auth-menu/select.js",
       "output": "auth-menu/select.js",
-      "bytes": 6431,
-      "sourceSha256": "442bd3e3e8d288df217c24ad257b1498ef799f621c3a116b5509ad5c860c0272",
-      "outputSha256": "442bd3e3e8d288df217c24ad257b1498ef799f621c3a116b5509ad5c860c0272",
+      "bytes": 6873,
+      "sourceSha256": "4675a8072c53341b6f0e13351271ea8d05381fef5cf7970706f04fe84d0d9270",
+      "outputSha256": "4675a8072c53341b6f0e13351271ea8d05381fef5cf7970706f04fe84d0d9270",
       "transform": "verbatim"
     },
     {
@@ -249,17 +249,17 @@
     {
       "source": "package/dist/claustrum/consumer.d.ts",
       "output": "claustrum/consumer.d.ts",
-      "bytes": 15756,
-      "sourceSha256": "3118eb0112ebb100c4f0ec8528eae840fee076b99e39d30c9c204042a9e2fc5e",
-      "outputSha256": "3118eb0112ebb100c4f0ec8528eae840fee076b99e39d30c9c204042a9e2fc5e",
+      "bytes": 15798,
+      "sourceSha256": "64eed7847d42cb445255bf00f6bad2e73244d3c36ba03ebbfc1b1068a19f93ba",
+      "outputSha256": "64eed7847d42cb445255bf00f6bad2e73244d3c36ba03ebbfc1b1068a19f93ba",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/consumer.js",
       "output": "claustrum/consumer.js",
-      "bytes": 42595,
-      "sourceSha256": "eb248b092337c4046ad5eb4016203406dbfb71e66bd70d05a505a0a31d59bb8a",
-      "outputSha256": "eb248b092337c4046ad5eb4016203406dbfb71e66bd70d05a505a0a31d59bb8a",
+      "bytes": 44732,
+      "sourceSha256": "2d5f24c3c71a70245a40cd00be391834dba5fdb9147abf0272ebda5b060e31b4",
+      "outputSha256": "2d5f24c3c71a70245a40cd00be391834dba5fdb9147abf0272ebda5b060e31b4",
       "transform": "verbatim"
     },
     {
@@ -273,9 +273,9 @@
     {
       "source": "package/dist/claustrum/custody.js",
       "output": "claustrum/custody.js",
-      "bytes": 50079,
-      "sourceSha256": "fdb2f9a4eee791b44d6bb953d31bb7f560159302e2f83932c03964e1ae24cf22",
-      "outputSha256": "fdb2f9a4eee791b44d6bb953d31bb7f560159302e2f83932c03964e1ae24cf22",
+      "bytes": 50775,
+      "sourceSha256": "1915d12294c144776bfa2e21b1352e41d84f07ed39b5c8036e015210dbe18673",
+      "outputSha256": "1915d12294c144776bfa2e21b1352e41d84f07ed39b5c8036e015210dbe18673",
       "transform": "verbatim"
     },
     {
@@ -385,9 +385,9 @@
     {
       "source": "package/dist/claustrum/insula.js",
       "output": "claustrum/insula.js",
-      "bytes": 20059,
-      "sourceSha256": "3c030fa706c3e33ba45bb5c79855600b7de0cf78092f0da4c405144682e5a9b9",
-      "outputSha256": "3c030fa706c3e33ba45bb5c79855600b7de0cf78092f0da4c405144682e5a9b9",
+      "bytes": 20355,
+      "sourceSha256": "33d59e7c4aa7641252f6caa5255332d962815622d0a23751c393b60ae220130e",
+      "outputSha256": "33d59e7c4aa7641252f6caa5255332d962815622d0a23751c393b60ae220130e",
       "transform": "verbatim"
     },
     {
@@ -409,33 +409,33 @@
     {
       "source": "package/dist/claustrum/quota-writer.d.ts",
       "output": "claustrum/quota-writer.d.ts",
-      "bytes": 1701,
-      "sourceSha256": "d4b9253041bee6b82f16c74039072cf522939fd9cf010fa28bc577161d9c9129",
-      "outputSha256": "d4b9253041bee6b82f16c74039072cf522939fd9cf010fa28bc577161d9c9129",
+      "bytes": 1851,
+      "sourceSha256": "b00dcd8d09f65e8faf3ef7ee9883bd16b5487699bc4ba9e6a3e41dd859a2edc7",
+      "outputSha256": "b00dcd8d09f65e8faf3ef7ee9883bd16b5487699bc4ba9e6a3e41dd859a2edc7",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/quota-writer.js",
       "output": "claustrum/quota-writer.js",
-      "bytes": 8984,
-      "sourceSha256": "202223e3894fb3fb4dad6bd379f87c80a647c43805cea185cc839814003199d4",
-      "outputSha256": "202223e3894fb3fb4dad6bd379f87c80a647c43805cea185cc839814003199d4",
+      "bytes": 9238,
+      "sourceSha256": "167621028731b9161af1e121c379b950504594d94c2345665d8ce0db02e87fa1",
+      "outputSha256": "167621028731b9161af1e121c379b950504594d94c2345665d8ce0db02e87fa1",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/roster.d.ts",
       "output": "claustrum/roster.d.ts",
-      "bytes": 15649,
-      "sourceSha256": "cdc7317fbf286bdb3faee1a08ab35408f0a09b7ee94ca0e245eeff7ef92af8e0",
-      "outputSha256": "cdc7317fbf286bdb3faee1a08ab35408f0a09b7ee94ca0e245eeff7ef92af8e0",
+      "bytes": 15984,
+      "sourceSha256": "622cde0fa000008eb862e565b8050ed22f0daaf5c9bd81773cd4cc3ecc89e136",
+      "outputSha256": "622cde0fa000008eb862e565b8050ed22f0daaf5c9bd81773cd4cc3ecc89e136",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/roster.js",
       "output": "claustrum/roster.js",
-      "bytes": 41122,
-      "sourceSha256": "75e3ed5c99353cd97d9054444de685101101eefe2b781d772306ac74352aa503",
-      "outputSha256": "75e3ed5c99353cd97d9054444de685101101eefe2b781d772306ac74352aa503",
+      "bytes": 42488,
+      "sourceSha256": "194c174d60e0871d8b17bfa24fc68e3e75f7961d5e4023085050b7fe55755eb1",
+      "outputSha256": "194c174d60e0871d8b17bfa24fc68e3e75f7961d5e4023085050b7fe55755eb1",
       "transform": "verbatim"
     },
     {
@@ -449,17 +449,17 @@
     {
       "source": "package/dist/claustrum/usage.d.ts",
       "output": "claustrum/usage.d.ts",
-      "bytes": 1451,
-      "sourceSha256": "21e836ab0303511fe68ccd48a661b5d0f65573be432b5b45955953a9c7bdbab4",
-      "outputSha256": "21e836ab0303511fe68ccd48a661b5d0f65573be432b5b45955953a9c7bdbab4",
+      "bytes": 1465,
+      "sourceSha256": "8ca728cf829534ee4cb5d5792ad3a43cf8126169ca90e3cac3ca90f770aecd0c",
+      "outputSha256": "8ca728cf829534ee4cb5d5792ad3a43cf8126169ca90e3cac3ca90f770aecd0c",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/usage.js",
       "output": "claustrum/usage.js",
-      "bytes": 5373,
-      "sourceSha256": "1e7c31cd67709503afe5329fa67e3b68317427e4572a89e24cbb8cb151c80028",
-      "outputSha256": "1e7c31cd67709503afe5329fa67e3b68317427e4572a89e24cbb8cb151c80028",
+      "bytes": 5632,
+      "sourceSha256": "1616a78ab8dbb82e5d714c08ed2094670c947376c090c353e548d4aa9b5a8169",
+      "outputSha256": "1616a78ab8dbb82e5d714c08ed2094670c947376c090c353e548d4aa9b5a8169",
       "transform": "verbatim"
     },
     {
@@ -481,17 +481,17 @@
     {
       "source": "package/dist/commands/builtins.d.ts",
       "output": "commands/builtins.d.ts",
-      "bytes": 5716,
-      "sourceSha256": "e2507c6b55b50cef01cd55b6f505cc0ed03b49cc98405f836254943d1c2d5c6c",
-      "outputSha256": "e2507c6b55b50cef01cd55b6f505cc0ed03b49cc98405f836254943d1c2d5c6c",
+      "bytes": 5768,
+      "sourceSha256": "dfd2c20b56053cd3f7dfa56234f598515553fcf1f4a4781b4402e026b94ea3a0",
+      "outputSha256": "dfd2c20b56053cd3f7dfa56234f598515553fcf1f4a4781b4402e026b94ea3a0",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/commands/builtins.js",
       "output": "commands/builtins.js",
-      "bytes": 27175,
-      "sourceSha256": "6e390020659787f5d8d6bea02cea2dc7a5753c82c7d3e73af51e5b1951a07390",
-      "outputSha256": "6e390020659787f5d8d6bea02cea2dc7a5753c82c7d3e73af51e5b1951a07390",
+      "bytes": 29905,
+      "sourceSha256": "e292cfa6fb470be8c5b55b34244acf8f14cb403c33a77743e690e2d18c62c3b8",
+      "outputSha256": "e292cfa6fb470be8c5b55b34244acf8f14cb403c33a77743e690e2d18c62c3b8",
       "transform": "verbatim"
     },
     {
@@ -513,25 +513,25 @@
     {
       "source": "package/dist/commands/menu.d.ts",
       "output": "commands/menu.d.ts",
-      "bytes": 3394,
-      "sourceSha256": "11ba1568a0b79f4c00d7ba747117c61b55669482798a4d81bf30c1a0b49cf104",
-      "outputSha256": "11ba1568a0b79f4c00d7ba747117c61b55669482798a4d81bf30c1a0b49cf104",
+      "bytes": 3370,
+      "sourceSha256": "ba6144129077fb1af9a534090848239fc56844115b55e3f25e81572ca9088655",
+      "outputSha256": "ba6144129077fb1af9a534090848239fc56844115b55e3f25e81572ca9088655",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/commands/menu.js",
       "output": "commands/menu.js",
-      "bytes": 12399,
-      "sourceSha256": "0673eadf319da33bc3b90d1883caebe1c203d60b331903715ff1d699d7784086",
-      "outputSha256": "0673eadf319da33bc3b90d1883caebe1c203d60b331903715ff1d699d7784086",
+      "bytes": 14581,
+      "sourceSha256": "0febd9bd1b5052a57f2212128d7cc0edbfd19ca3c3d043dc8f3909befa0a73e1",
+      "outputSha256": "0febd9bd1b5052a57f2212128d7cc0edbfd19ca3c3d043dc8f3909befa0a73e1",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/commands/model.d.ts",
       "output": "commands/model.d.ts",
-      "bytes": 7986,
-      "sourceSha256": "0b70d9cc750184dee6d4c1e7f117ec60417ab7889752ab9f0516694bae0524f2",
-      "outputSha256": "0b70d9cc750184dee6d4c1e7f117ec60417ab7889752ab9f0516694bae0524f2",
+      "bytes": 8262,
+      "sourceSha256": "1729f8353731eee54732a2d6695b2ac0926d8b26513e57deb07687257bcebe57",
+      "outputSha256": "1729f8353731eee54732a2d6695b2ac0926d8b26513e57deb07687257bcebe57",
       "transform": "verbatim"
     },
     {
@@ -561,17 +561,17 @@
     {
       "source": "package/dist/commands/seam.d.ts",
       "output": "commands/seam.d.ts",
-      "bytes": 3433,
-      "sourceSha256": "bae574e565f9ccdc6ead34f959009e85c2a8f770cbd2ae152ec30e93b294e0b1",
-      "outputSha256": "bae574e565f9ccdc6ead34f959009e85c2a8f770cbd2ae152ec30e93b294e0b1",
+      "bytes": 3417,
+      "sourceSha256": "800fda2e0423986fa20810883fd5c3cae84c5896f607a2354794ef1812f0c9f9",
+      "outputSha256": "800fda2e0423986fa20810883fd5c3cae84c5896f607a2354794ef1812f0c9f9",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/commands/seam.js",
       "output": "commands/seam.js",
-      "bytes": 11326,
-      "sourceSha256": "856649e0849e61d77201abae978ab69c4aa4613361468411da97ef0e0fb74584",
-      "outputSha256": "856649e0849e61d77201abae978ab69c4aa4613361468411da97ef0e0fb74584",
+      "bytes": 12198,
+      "sourceSha256": "350e4d250b0e48aea7a784d57ad975c19556f5f6b1489a40670b475f4327f83d",
+      "outputSha256": "350e4d250b0e48aea7a784d57ad975c19556f5f6b1489a40670b475f4327f83d",
       "transform": "verbatim"
     },
     {
@@ -585,33 +585,33 @@
     {
       "source": "package/dist/fs/atomic-write.js",
       "output": "fs/atomic-write.js",
-      "bytes": 3450,
-      "sourceSha256": "80779a8078e673ef68deaa7fdee3a0e1322078521a1f4156c0a595814c374044",
-      "outputSha256": "80779a8078e673ef68deaa7fdee3a0e1322078521a1f4156c0a595814c374044",
+      "bytes": 3662,
+      "sourceSha256": "dc757d18b847c77261e9b76415d688483c190fffa75355b886ef7c5bc1f80edd",
+      "outputSha256": "dc757d18b847c77261e9b76415d688483c190fffa75355b886ef7c5bc1f80edd",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/canonical-file-path.d.ts",
       "output": "fs/canonical-file-path.d.ts",
-      "bytes": 992,
-      "sourceSha256": "4c8360a283be9b00bbc3f41d61682582fda47af25ceed43f286cabcf95255697",
-      "outputSha256": "4c8360a283be9b00bbc3f41d61682582fda47af25ceed43f286cabcf95255697",
+      "bytes": 1031,
+      "sourceSha256": "0a6eaccfe5da6a37cbdeab013cc8ed507c396822a2df7113c42d0b5072d9ea22",
+      "outputSha256": "0a6eaccfe5da6a37cbdeab013cc8ed507c396822a2df7113c42d0b5072d9ea22",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/canonical-file-path.js",
       "output": "fs/canonical-file-path.js",
-      "bytes": 2287,
-      "sourceSha256": "c5a4b4ebb3468681bb237d45bb12284a165dc5faf18cfbb9d19cc19531020f40",
-      "outputSha256": "c5a4b4ebb3468681bb237d45bb12284a165dc5faf18cfbb9d19cc19531020f40",
+      "bytes": 5771,
+      "sourceSha256": "a76c78683fd44c8d74a0d5867c8ecf30bf781f86b3c5d34382df4bc7ecd11077",
+      "outputSha256": "a76c78683fd44c8d74a0d5867c8ecf30bf781f86b3c5d34382df4bc7ecd11077",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/file-read-cache.js",
       "output": "fs/file-read-cache.js",
-      "bytes": 2598,
-      "sourceSha256": "38a98883fda0457a7dcc30b4508b7c5cdb36007747491de29abbceb6f57b7adc",
-      "outputSha256": "38a98883fda0457a7dcc30b4508b7c5cdb36007747491de29abbceb6f57b7adc",
+      "bytes": 2717,
+      "sourceSha256": "f0429504134879313f08f7a12c9b18a2854a73bd10344d19601ba74de69783b5",
+      "outputSha256": "f0429504134879313f08f7a12c9b18a2854a73bd10344d19601ba74de69783b5",
       "transform": "verbatim"
     },
     {
@@ -673,33 +673,33 @@
     {
       "source": "package/dist/fs/refresh-file-lock.d.ts",
       "output": "fs/refresh-file-lock.d.ts",
-      "bytes": 4049,
-      "sourceSha256": "5ac8445327934a3a42ad22ee182668cf717fe70e60f7d22986bb2b34ec659531",
-      "outputSha256": "5ac8445327934a3a42ad22ee182668cf717fe70e60f7d22986bb2b34ec659531",
+      "bytes": 4268,
+      "sourceSha256": "eb5d743b543dd6dbfe228b19db6f0e39540d085fef1344d426ec937f0073e5d5",
+      "outputSha256": "eb5d743b543dd6dbfe228b19db6f0e39540d085fef1344d426ec937f0073e5d5",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/refresh-file-lock.js",
       "output": "fs/refresh-file-lock.js",
-      "bytes": 53498,
-      "sourceSha256": "0ba013556cedf94cd643de80d3a8383c0cbd0db425940c67bf516056fc6bba9d",
-      "outputSha256": "0ba013556cedf94cd643de80d3a8383c0cbd0db425940c67bf516056fc6bba9d",
+      "bytes": 53833,
+      "sourceSha256": "d0fdfeea75010557b855fd4ef09e411fdd70677d21e75fdde67ef1d68b080804",
+      "outputSha256": "d0fdfeea75010557b855fd4ef09e411fdd70677d21e75fdde67ef1d68b080804",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/with-lock.d.ts",
       "output": "fs/with-lock.d.ts",
-      "bytes": 1358,
-      "sourceSha256": "38d393f3aeee5b48011ca1ccb742e203cd49258716ae1c85a6eed154c77b422b",
-      "outputSha256": "38d393f3aeee5b48011ca1ccb742e203cd49258716ae1c85a6eed154c77b422b",
+      "bytes": 1471,
+      "sourceSha256": "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9",
+      "outputSha256": "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/with-lock.js",
       "output": "fs/with-lock.js",
-      "bytes": 3285,
-      "sourceSha256": "72141717fe2b5cf1c027a2349cf85fabfb2debc2761738afc06299484471f86f",
-      "outputSha256": "72141717fe2b5cf1c027a2349cf85fabfb2debc2761738afc06299484471f86f",
+      "bytes": 3405,
+      "sourceSha256": "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f",
+      "outputSha256": "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f",
       "transform": "verbatim"
     },
     {
@@ -841,17 +841,17 @@
     {
       "source": "package/dist/quota/format.d.ts",
       "output": "quota/format.d.ts",
-      "bytes": 5816,
-      "sourceSha256": "1865f4a06b8bd06b3dda73b59a7becc3eb2d13036134c1a34b8b6dce12678f21",
-      "outputSha256": "1865f4a06b8bd06b3dda73b59a7becc3eb2d13036134c1a34b8b6dce12678f21",
+      "bytes": 5821,
+      "sourceSha256": "7ea909890e6c67119bba4770e45367f851d7bbabea155ae265cb4fc0204653ac",
+      "outputSha256": "7ea909890e6c67119bba4770e45367f851d7bbabea155ae265cb4fc0204653ac",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/quota/format.js",
       "output": "quota/format.js",
-      "bytes": 18881,
-      "sourceSha256": "ffd69317391a225fb8e75550c22ea401480626cde762c52e61001955952ee013",
-      "outputSha256": "ffd69317391a225fb8e75550c22ea401480626cde762c52e61001955952ee013",
+      "bytes": 19243,
+      "sourceSha256": "4ca8b276f5e4a712c12336f315177d291b59244e19d6771f4b5c0740c8f72f57",
+      "outputSha256": "4ca8b276f5e4a712c12336f315177d291b59244e19d6771f4b5c0740c8f72f57",
       "transform": "verbatim"
     },
     {
@@ -889,17 +889,17 @@
     {
       "source": "package/dist/quota/merge.d.ts",
       "output": "quota/merge.d.ts",
-      "bytes": 1997,
-      "sourceSha256": "b1f5d76d4176b118f7dbc19dd7d2f986697c8ecae2476b2cbe0c5a2538560527",
-      "outputSha256": "b1f5d76d4176b118f7dbc19dd7d2f986697c8ecae2476b2cbe0c5a2538560527",
+      "bytes": 2123,
+      "sourceSha256": "2ab105e943ccc23940115e9ea631fbd860549badc98c91820a6f39816eedd285",
+      "outputSha256": "2ab105e943ccc23940115e9ea631fbd860549badc98c91820a6f39816eedd285",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/quota/merge.js",
       "output": "quota/merge.js",
-      "bytes": 8096,
-      "sourceSha256": "b1d76faf1fb480b97ef1886ce75dbd2156002baedc39249468559cb4eece5bbb",
-      "outputSha256": "b1d76faf1fb480b97ef1886ce75dbd2156002baedc39249468559cb4eece5bbb",
+      "bytes": 8754,
+      "sourceSha256": "e4b242ce1aef09d0256a14626e27320ce21adfb4d7c0c4d72ca71ea21774a4ef",
+      "outputSha256": "e4b242ce1aef09d0256a14626e27320ce21adfb4d7c0c4d72ca71ea21774a4ef",
       "transform": "verbatim"
     },
     {
@@ -913,33 +913,33 @@
     {
       "source": "package/dist/quota/projection.d.ts",
       "output": "quota/projection.d.ts",
-      "bytes": 3661,
-      "sourceSha256": "c4f4c8c53245bd0c8bd08a1483aede705a4c3e21e4a131f14835340ffee38fab",
-      "outputSha256": "c4f4c8c53245bd0c8bd08a1483aede705a4c3e21e4a131f14835340ffee38fab",
+      "bytes": 3722,
+      "sourceSha256": "31f46345361dc077774da69472d838df543c48484484f8b0feec0d824a8d02cf",
+      "outputSha256": "31f46345361dc077774da69472d838df543c48484484f8b0feec0d824a8d02cf",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/quota/projection.js",
       "output": "quota/projection.js",
-      "bytes": 5787,
-      "sourceSha256": "762f4ba4f64accc7f7344402897ddaad3cfc908c11ff8e6ee9b6277602b78702",
-      "outputSha256": "762f4ba4f64accc7f7344402897ddaad3cfc908c11ff8e6ee9b6277602b78702",
+      "bytes": 6414,
+      "sourceSha256": "4b99b9ce6d9caa8cab24d6987d1420bb8ae87f96374cc3caf404a0af3f3cf510",
+      "outputSha256": "4b99b9ce6d9caa8cab24d6987d1420bb8ae87f96374cc3caf404a0af3f3cf510",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/routing/admission.d.ts",
       "output": "routing/admission.d.ts",
-      "bytes": 3046,
-      "sourceSha256": "060b65e47133e58c0d651441675162335f19a1107ec84b1cd0060ec57d71e94c",
-      "outputSha256": "060b65e47133e58c0d651441675162335f19a1107ec84b1cd0060ec57d71e94c",
+      "bytes": 3170,
+      "sourceSha256": "885ea5510ad881077132a25d1c68c9c8fdcaaa66f29642983d37a667ea99d620",
+      "outputSha256": "885ea5510ad881077132a25d1c68c9c8fdcaaa66f29642983d37a667ea99d620",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/routing/admission.js",
       "output": "routing/admission.js",
-      "bytes": 6417,
-      "sourceSha256": "95b93ca3848fa5a28df6f3a8e07594c0f6185bfc11c52811dd8ae03394ec8d6e",
-      "outputSha256": "95b93ca3848fa5a28df6f3a8e07594c0f6185bfc11c52811dd8ae03394ec8d6e",
+      "bytes": 6790,
+      "sourceSha256": "40777dfbc1c02cf1faa6a182f8ec5f9b354ab050a7e775c9849a3420c58c3b2b",
+      "outputSha256": "40777dfbc1c02cf1faa6a182f8ec5f9b354ab050a7e775c9849a3420c58c3b2b",
       "transform": "verbatim"
     },
     {
@@ -969,9 +969,9 @@
     {
       "source": "package/dist/routing/ordered.js",
       "output": "routing/ordered.js",
-      "bytes": 2601,
-      "sourceSha256": "e491610dda778863e98ac193f00689445380f0e9adf83319b27545cceae44b6e",
-      "outputSha256": "e491610dda778863e98ac193f00689445380f0e9adf83319b27545cceae44b6e",
+      "bytes": 2639,
+      "sourceSha256": "1a47cc5537a89e6091f28db6220f70b62be80414898c7b206fc2ac75df97b30c",
+      "outputSha256": "1a47cc5537a89e6091f28db6220f70b62be80414898c7b206fc2ac75df97b30c",
       "transform": "verbatim"
     },
     {
@@ -1001,9 +1001,9 @@
     {
       "source": "package/dist/routing/sticky.js",
       "output": "routing/sticky.js",
-      "bytes": 14763,
-      "sourceSha256": "b10f825eb45c4dfd56da1812d4c956b6479c07974d95d07699bbc6793d3d6283",
-      "outputSha256": "b10f825eb45c4dfd56da1812d4c956b6479c07974d95d07699bbc6793d3d6283",
+      "bytes": 15117,
+      "sourceSha256": "de9b9944ece945b321842eed401ff60052b6b69aed02bd8c6eba4f60ef942540",
+      "outputSha256": "de9b9944ece945b321842eed401ff60052b6b69aed02bd8c6eba4f60ef942540",
       "transform": "verbatim"
     },
     {
@@ -1049,9 +1049,9 @@
     {
       "source": "package/dist/settings/edit.js",
       "output": "settings/edit.js",
-      "bytes": 10682,
-      "sourceSha256": "bee8adcd3f244bfa8be32cbbe75e90707a1ffc8e622c70ca0e94471f39415911",
-      "outputSha256": "bee8adcd3f244bfa8be32cbbe75e90707a1ffc8e622c70ca0e94471f39415911",
+      "bytes": 11102,
+      "sourceSha256": "0c406bedbe6b9fadfceb872e9136cbde658d3c28543812ff8ccad31b484019f5",
+      "outputSha256": "0c406bedbe6b9fadfceb872e9136cbde658d3c28543812ff8ccad31b484019f5",
       "transform": "verbatim"
     },
     {
@@ -1073,9 +1073,9 @@
     {
       "source": "package/dist/settings/handle.js",
       "output": "settings/handle.js",
-      "bytes": 9231,
-      "sourceSha256": "4efeb5fff7f3e2f2508e6a9d440ff26b1bc1e89cd15095218d6ead4077a106f7",
-      "outputSha256": "4efeb5fff7f3e2f2508e6a9d440ff26b1bc1e89cd15095218d6ead4077a106f7",
+      "bytes": 9654,
+      "sourceSha256": "2a735ee76024e0efe28b91fdc9492ffc1c4d192d5b9f796e8e353bd21de64268",
+      "outputSha256": "2a735ee76024e0efe28b91fdc9492ffc1c4d192d5b9f796e8e353bd21de64268",
       "transform": "verbatim"
     },
     {
@@ -1113,9 +1113,9 @@
     {
       "source": "package/dist/settings/move.js",
       "output": "settings/move.js",
-      "bytes": 13464,
-      "sourceSha256": "df87a4dbec8812e685ae9b7036a333dd6de66d77fed78978d436fe186f37c7c6",
-      "outputSha256": "df87a4dbec8812e685ae9b7036a333dd6de66d77fed78978d436fe186f37c7c6",
+      "bytes": 14384,
+      "sourceSha256": "eacf776c1e7b8405ccd53fbbd08c9f7d507733de3ddcc49fd2b6360721d0443a",
+      "outputSha256": "eacf776c1e7b8405ccd53fbbd08c9f7d507733de3ddcc49fd2b6360721d0443a",
       "transform": "verbatim"
     },
     {
@@ -1217,25 +1217,25 @@
     {
       "source": "package/dist/settings/update.d.ts",
       "output": "settings/update.d.ts",
-      "bytes": 863,
-      "sourceSha256": "4bb1820b65c2cdca47332d051a9f68aa88e1277ae97ae72f1679dc6baf615cb1",
-      "outputSha256": "4bb1820b65c2cdca47332d051a9f68aa88e1277ae97ae72f1679dc6baf615cb1",
+      "bytes": 898,
+      "sourceSha256": "7eb0cc79a73b50732d3aa2408155f015bef7a3009a0d5b401de90cda60b11237",
+      "outputSha256": "7eb0cc79a73b50732d3aa2408155f015bef7a3009a0d5b401de90cda60b11237",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/settings/update.js",
       "output": "settings/update.js",
-      "bytes": 5825,
-      "sourceSha256": "023abdeb144bb3f39bdc667eca99a6020253f4ec1cb5fe3506ed75628361df9a",
-      "outputSha256": "023abdeb144bb3f39bdc667eca99a6020253f4ec1cb5fe3506ed75628361df9a",
+      "bytes": 7328,
+      "sourceSha256": "054cb75462fa480fcd5a8d1be8df3964776db99f21edd038157b0e60f31a8ccb",
+      "outputSha256": "054cb75462fa480fcd5a8d1be8df3964776db99f21edd038157b0e60f31a8ccb",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/settings/write.js",
       "output": "settings/write.js",
-      "bytes": 3346,
-      "sourceSha256": "a2d7b87fe0d5da33e782fb5002f1076eb5b801ac0d854b87d6b5b7b50fd5d614",
-      "outputSha256": "a2d7b87fe0d5da33e782fb5002f1076eb5b801ac0d854b87d6b5b7b50fd5d614",
+      "bytes": 3585,
+      "sourceSha256": "d7e49898ec3d55109123d5be171d4b8de31c15134a49e79ecefd3a911486cffd",
+      "outputSha256": "d7e49898ec3d55109123d5be171d4b8de31c15134a49e79ecefd3a911486cffd",
       "transform": "verbatim"
     },
     {
@@ -1337,17 +1337,17 @@
     {
       "source": "package/dist/store/mutate.d.ts",
       "output": "store/mutate.d.ts",
-      "bytes": 9196,
-      "sourceSha256": "4a46be98d9eb24a690e95f26b69bd3c461d5f225170bd31fcb89147c7baac41c",
-      "outputSha256": "4a46be98d9eb24a690e95f26b69bd3c461d5f225170bd31fcb89147c7baac41c",
+      "bytes": 9307,
+      "sourceSha256": "56903701864bf1978d5a4c1acc64b80e31443a76314ae23e9412b519eb832fa1",
+      "outputSha256": "56903701864bf1978d5a4c1acc64b80e31443a76314ae23e9412b519eb832fa1",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/mutate.js",
       "output": "store/mutate.js",
-      "bytes": 21075,
-      "sourceSha256": "e2b69c850dface416ff3ebc54e2f57fd5c36b5346055b90195493cada75b6901",
-      "outputSha256": "e2b69c850dface416ff3ebc54e2f57fd5c36b5346055b90195493cada75b6901",
+      "bytes": 21280,
+      "sourceSha256": "66ec44e7113995af8efcf0c5318d505cc138b70008483ea827394c70b2e4e310",
+      "outputSha256": "66ec44e7113995af8efcf0c5318d505cc138b70008483ea827394c70b2e4e310",
       "transform": "verbatim"
     },
     {
@@ -1361,9 +1361,9 @@
     {
       "source": "package/dist/store/pool.js",
       "output": "store/pool.js",
-      "bytes": 6528,
-      "sourceSha256": "efe4ebca02d9a959a621bdf15801617ebdf00537378bb309fa9587fca9568b6e",
-      "outputSha256": "efe4ebca02d9a959a621bdf15801617ebdf00537378bb309fa9587fca9568b6e",
+      "bytes": 6579,
+      "sourceSha256": "aa865b128b5297b95b3b0935b4f3fbbf2f270fed16a54ee4c6704468d9e87994",
+      "outputSha256": "aa865b128b5297b95b3b0935b4f3fbbf2f270fed16a54ee4c6704468d9e87994",
       "transform": "verbatim"
     },
     {
@@ -1401,25 +1401,25 @@
     {
       "source": "package/dist/store/pull.d.ts",
       "output": "store/pull.d.ts",
-      "bytes": 1626,
-      "sourceSha256": "d37421210e6e339d3a4166933257588431ce2f83a0d23bc6d5da4deeca7dabb4",
-      "outputSha256": "d37421210e6e339d3a4166933257588431ce2f83a0d23bc6d5da4deeca7dabb4",
+      "bytes": 1737,
+      "sourceSha256": "5036291d3e4a9096e616d00afe180b52770c1555adcf1fdfbd48555fca26e762",
+      "outputSha256": "5036291d3e4a9096e616d00afe180b52770c1555adcf1fdfbd48555fca26e762",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/pull.js",
       "output": "store/pull.js",
-      "bytes": 5602,
-      "sourceSha256": "512a723a49dae3be50aa8c67ca8f6a5c165ec72e8a991a166d8d93e33e895350",
-      "outputSha256": "512a723a49dae3be50aa8c67ca8f6a5c165ec72e8a991a166d8d93e33e895350",
+      "bytes": 6471,
+      "sourceSha256": "a9998e4822b8836038dab97d15e3606848c5b0b6a59a20f5131a45e8af5b9a26",
+      "outputSha256": "a9998e4822b8836038dab97d15e3606848c5b0b6a59a20f5131a45e8af5b9a26",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/quota-writer.js",
       "output": "store/quota-writer.js",
-      "bytes": 12960,
-      "sourceSha256": "7816549913b030045e5f7848dd57ca11841a3aa6051c30c96a7d09f82341700e",
-      "outputSha256": "7816549913b030045e5f7848dd57ca11841a3aa6051c30c96a7d09f82341700e",
+      "bytes": 13496,
+      "sourceSha256": "f02a55e0c5f15406c52025733add281de3e13bad4121fa2d7a04748624d31452",
+      "outputSha256": "f02a55e0c5f15406c52025733add281de3e13bad4121fa2d7a04748624d31452",
       "transform": "verbatim"
     },
     {
@@ -1465,33 +1465,33 @@
     {
       "source": "package/dist/store/rows.d.ts",
       "output": "store/rows.d.ts",
-      "bytes": 15999,
-      "sourceSha256": "ea03fd284e8dc07215dbe59df2d593665893d07235acf882178cf7da527fc377",
-      "outputSha256": "ea03fd284e8dc07215dbe59df2d593665893d07235acf882178cf7da527fc377",
+      "bytes": 16497,
+      "sourceSha256": "1c4bed88044985e75e73e0b0054e4d660b849a97bf8d2da9cf8e10413026215e",
+      "outputSha256": "1c4bed88044985e75e73e0b0054e4d660b849a97bf8d2da9cf8e10413026215e",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/rows.js",
       "output": "store/rows.js",
-      "bytes": 61869,
-      "sourceSha256": "e368ce903f36bbdc0d9b4dd812798b109ab1833832c298e005a8a98269ac6a56",
-      "outputSha256": "e368ce903f36bbdc0d9b4dd812798b109ab1833832c298e005a8a98269ac6a56",
+      "bytes": 66168,
+      "sourceSha256": "e473a3b4d6fca9bbefa890cb5e57ba8ea03323efeb67b9b411d4d0aaa0daa3d4",
+      "outputSha256": "e473a3b4d6fca9bbefa890cb5e57ba8ea03323efeb67b9b411d4d0aaa0daa3d4",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/runtime.d.ts",
       "output": "store/runtime.d.ts",
-      "bytes": 2100,
-      "sourceSha256": "34efe7252b6c0aead222cab6164340e76e9c22202049158164c56c3b46bab91f",
-      "outputSha256": "34efe7252b6c0aead222cab6164340e76e9c22202049158164c56c3b46bab91f",
+      "bytes": 2372,
+      "sourceSha256": "f833a967722408f506972035fcb4f2220c571094d729f7998cf9383aeeaecfc6",
+      "outputSha256": "f833a967722408f506972035fcb4f2220c571094d729f7998cf9383aeeaecfc6",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/runtime.js",
       "output": "store/runtime.js",
-      "bytes": 2847,
-      "sourceSha256": "ffe3647d4a6f8cb6644b4cf4a00298d9ad89e2483b4dd6efa7f70baa2038461a",
-      "outputSha256": "ffe3647d4a6f8cb6644b4cf4a00298d9ad89e2483b4dd6efa7f70baa2038461a",
+      "bytes": 3233,
+      "sourceSha256": "5704141d7a6e3244cbe5d54df6195fa62e5b3bc993cce5b5971b343fdba189a1",
+      "outputSha256": "5704141d7a6e3244cbe5d54df6195fa62e5b3bc993cce5b5971b343fdba189a1",
       "transform": "verbatim"
     },
     {
@@ -1513,17 +1513,17 @@
     {
       "source": "package/dist/store/settings.d.ts",
       "output": "store/settings.d.ts",
-      "bytes": 3600,
-      "sourceSha256": "ea25fc84311df778fb4ac1c6bc5379c13bd074eaf6653c45795999a14201b674",
-      "outputSha256": "ea25fc84311df778fb4ac1c6bc5379c13bd074eaf6653c45795999a14201b674",
+      "bytes": 3778,
+      "sourceSha256": "b4b4034aef00fb55f39833a28ee27c93448f9a08c18be1f0c075e40c761c75c8",
+      "outputSha256": "b4b4034aef00fb55f39833a28ee27c93448f9a08c18be1f0c075e40c761c75c8",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/store/settings.js",
       "output": "store/settings.js",
-      "bytes": 6839,
-      "sourceSha256": "693d023ecb7015bb065b349fd2ea83c358634ecf3968c5074fb97726a12bb7a6",
-      "outputSha256": "693d023ecb7015bb065b349fd2ea83c358634ecf3968c5074fb97726a12bb7a6",
+      "bytes": 7145,
+      "sourceSha256": "cc52c5c0696b70a3bd28c3b845824b8da8124df074bdf4258973a217f102e33e",
+      "outputSha256": "cc52c5c0696b70a3bd28c3b845824b8da8124df074bdf4258973a217f102e33e",
       "transform": "verbatim"
     },
     {
@@ -1545,9 +1545,9 @@
     {
       "source": "package/dist/tui-prefs/watcher.js",
       "output": "tui-prefs/watcher.js",
-      "bytes": 8163,
-      "sourceSha256": "57f187e2298b4db58a0abac2b7cdf6cca6a0830f5e05373c9cb28a6f058a51e7",
-      "outputSha256": "57f187e2298b4db58a0abac2b7cdf6cca6a0830f5e05373c9cb28a6f058a51e7",
+      "bytes": 9206,
+      "sourceSha256": "c7287f4fd235acf1dc56c988262412afb5ba89e0c54efe5d90958bd97f6d5c41",
+      "outputSha256": "c7287f4fd235acf1dc56c988262412afb5ba89e0c54efe5d90958bd97f6d5c41",
       "transform": "verbatim"
     },
     {

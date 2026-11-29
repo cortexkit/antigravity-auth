@@ -3,7 +3,7 @@
 // produced here: each part is projected field by field from its definition,
 // so action bodies and stray properties never travel, and the whole payload
 // is then scrubbed as a backstop: credential-shaped property names are
-// dropped and every string value is passed through the redactor. Nothing
+// dropped and display strings are passed through the redactor. Nothing
 // outside this module can build a payload without passing through
 // `dialogPayload` or `applyResult`. A failed action never shows its raw
 // exception text: `projectFailure` turns it into a stable code and a message
@@ -21,7 +21,7 @@ const SEAM_VALUE_PATTERNS = [
     /\b[\w-]*(?:secret|token|password|passwd|api[_-]?key|authorization|verifier)["']?\s*[:=]\s*["']?(?:(?:Bearer|Basic)\s+)?[^\s"'&,;}]+/gi,
     /\b[0-9a-fA-F]{32,}\b/g,
 ];
-/** The string redactor every value crossing the seam goes through. */
+/** The string redactor for text crossing the seam. */
 export function createTextRedactor(options = {}) {
     const { redactStrings } = createRedactor({
         ...options,
@@ -120,12 +120,23 @@ function isCredentialName(name) {
 function isPlainRecord(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+// The host echoes protocol fields verbatim. Allow only these projected paths
+// through unchanged; a plugin fact named "id" or "value" is still scrubbed.
+const WIRE_STRINGS = [
+    /^payload\.(?:command|code|menu\.command)$/,
+    /^payload\.menu\.sections\[\d+\]\.(?:id|slot)$/,
+    /^payload\.menu\.sections\[\d+\]\.items\[\d+\]\.(?:id|account\.(?:id|type))$/,
+    /^payload\.menu\.sections\[\d+\]\.(?:items\[\d+\]\.)?actions\[\d+\]\.(?:id|knobs\[\d+\]\.(?:id|kind|choices\[\d+\]\.value))$/,
+];
+const CHOICE_DEFAULT = /^payload\.menu\.sections\[\d+\]\.(?:items\[\d+\]\.)?actions\[\d+\]\.knobs\[\d+\]$/;
 /**
- * A copy of `value` without credential-shaped properties and with every
- * string redacted; the paths of both go to `report`.
+ * A copy of `value` without credential-shaped properties and with display
+ * strings redacted; the paths of both go to `report`.
  */
 function scrub(value, path, report) {
     if (typeof value === 'string') {
+        if (WIRE_STRINGS.some((pattern) => pattern.test(path)))
+            return value;
         const clean = report.redact(value);
         if (clean !== value)
             report.redacted.push(path);
@@ -142,7 +153,12 @@ function scrub(value, path, report) {
             continue;
         }
         Object.defineProperty(out, name, {
-            value: scrub(entry, `${path}.${name}`, report),
+            value: name === 'value' &&
+                typeof entry === 'string' &&
+                value.kind === 'choice' &&
+                CHOICE_DEFAULT.test(path)
+                ? entry
+                : scrub(entry, `${path}.${name}`, report),
             enumerable: true,
             writable: true,
             configurable: true,

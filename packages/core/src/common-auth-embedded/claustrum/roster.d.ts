@@ -114,6 +114,11 @@ export declare function vaultRoutingRows(roster: VaultRosterFile | undefined): R
  */
 export declare function decodedVaultRoster(roster: VaultRosterFile): VaultRosterFile;
 export declare function readVaultRoster(path: string): Promise<VaultRosterFile | undefined>;
+/** Pollers only need a full copy when the file cache returns a new snapshot. */
+export declare function readChangedVaultRoster(path: string, previous?: symbol): Promise<{
+    roster: VaultRosterFile;
+    token?: symbol;
+} | undefined>;
 /** Copy only the requested row so background lookups cannot mutate the cache. */
 export declare function readVaultRosterRow(path: string, routeId: string): Promise<VaultRosterRow | undefined>;
 /** The ownership assertion available to a roster mutation callback. */
@@ -248,6 +253,8 @@ export declare function refreshVaultRoster(options: {
     signal?: AbortSignal;
     projection?: ProjectionOptions | (() => ProjectionOptions);
     onInventory?: (inventory: VaultInventory) => void;
+    /** A watch notice invalidates a kept list for a different view. */
+    noticedView?: string;
     /**
      * For a caller that listed before taking this path's discovery lease (the
      * discovery hub lists once for several rosters): the view this roster file

@@ -22,6 +22,8 @@ export declare function pendingVaultQuotaRow(path: string, row: VaultRosterRow |
  * everything this process would publish.
  */
 export declare function hasPendingVaultQuota(path: string): boolean;
+/** Changes when a flushed batch is removed from the pending quota updates. */
+export declare function vaultQuotaFlushRevision(path: string): number;
 /** Wait at most timeoutMs for detached publication; shutdown loss is acceptable. */
 export declare function drainVaultQuota(path: string, timeoutMs?: number): Promise<void>;
 export {};

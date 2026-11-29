@@ -219,6 +219,7 @@
     ],
     "claustrum/insula.d.ts": ["./client-options.js", "./watch.js"],
     "claustrum/insula.js": [
+      "../quota/merge.js",
       "./availability.js",
       "./client-options.js",
       "./watch.js",
@@ -264,7 +265,8 @@
     "commands/builtins.js": [
       "../quota/index.js",
       "../routing/index.js",
-      "./seam.js"
+      "./seam.js",
+      "node:crypto"
     ],
     "commands/index.d.ts": [
       "./builtins.js",
@@ -287,7 +289,12 @@
       "./model.js",
       "./seam.js"
     ],
-    "commands/menu.js": ["../logger/index.js", "./builtins.js", "./seam.js"],
+    "commands/menu.js": [
+      "../logger/index.js",
+      "../store/index.js",
+      "./builtins.js",
+      "./seam.js"
+    ],
     "commands/pi.d.ts": ["./menu.js", "./model.js"],
     "commands/seam.d.ts": ["../logger/index.js", "./model.js"],
     "commands/seam.js": ["../logger/index.js", "../store/index.js"],
@@ -423,7 +430,7 @@
     ],
     "quota/codec.js": ["./map.js", "./merge.js"],
     "quota/format.d.ts": ["./map.js", "./projection.js"],
-    "quota/format.js": ["./map.js"],
+    "quota/format.js": ["./map.js", "./projection.js"],
     "quota/index.d.ts": [
       "./codec.js",
       "./format.js",
@@ -647,9 +654,12 @@
       "./process-fence.js",
       "./process-guard.js",
       "./prompts.js",
-      "./register.js"
+      "./register.js",
+      "./setup-lock.js",
+      "node:timers/promises"
     ],
     "setup/config-write.js": [
+      "../fs/canonical-file-path.js",
       "node:crypto",
       "node:fs/promises",
       "node:path",
@@ -723,6 +733,14 @@
       "node:fs/promises",
       "node:timers/promises",
       "node:url"
+    ],
+    "setup/setup-lock.js": [
+      "../fs/private-files.js",
+      "../fs/refresh-file-lock.js",
+      "../fs/with-lock.js",
+      "node:crypto",
+      "node:fs/promises",
+      "node:path"
     ],
     "setup/types.d.ts": ["../auth-menu/terminal.js", "../claustrum/index.js"],
     "store/attribution.d.ts": ["./mutate.js", "./runtime.js", "./schema.js"],
@@ -937,13 +955,13 @@
       "./errors.js",
       "./hooks.js",
       "./mutate.js",
+      "./runtime.js",
       "./schema.js",
       "node:util"
     ],
     "store/torn.d.ts": ["./identity.js", "./schema.js"],
     "store/torn.js": ["./identity.js", "./schema.js"],
     "tui-prefs/watcher.js": [
-      "../fs/canonical-file-path.js",
       "../fs/private-files.js",
       "node:fs",
       "node:fs/promises",

@@ -199,10 +199,10 @@ export declare class ClaustrumConsumer<Q = QuotaObservation> {
      * vault watch is accepted, and whenever it is unavailable, every tick lists
      * the vault exactly as before watches existed. While it is open a tick
      * lists only when five minutes have passed since the last discovery, since
-     * the watch keeps no history; it still checks `isCustodyActive`, so a switch
-     * to local mode closes the connection as quickly as before. Insula is
-     * polled on the tick only while its own watch is not open. A host not in
-     * vault mode makes no request.
+     * the watch keeps no history. Other ticks reload same-view file changes
+     * and still check `isCustodyActive`, so a switch to local mode closes the
+     * connection as quickly as before. Insula is polled on the tick only while
+     * its own watch is not open. A host not in vault mode makes no request.
      */
     start(): void;
     /**

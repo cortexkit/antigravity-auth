@@ -69,6 +69,15 @@ export function SidebarFrame(props: SidebarFrameProps) {
           }).windows.some((part) => part.reading === 'known')
         },
         get collapsedQuotaText() {
+          // Once a window resets, the last percentage describes the previous
+          // window, even if the reading is young. Use the expanded row's
+          // wording so a short collapsed line cannot present it as current.
+          if (
+            quotaWindowParts(account.quota, { now: props.now }).windows.some(
+              (part) => part.resetSinceReading,
+            )
+          )
+            return 'reset since last check'
           return formatQuota(account.quota, { now: props.now, form: 'narrow' })
         },
         get quotaAge() {

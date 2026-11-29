@@ -159,6 +159,16 @@ export class PoolQuotaWriter {
             return this.running ?? Promise.resolve();
         // Every queued reading, each row's in arrival order.
         const batch = [...this.pending.values()].flat();
+        const finishBatch = () => {
+            const flushed = new Set(batch);
+            for (const [id, queue] of this.pending) {
+                const rest = queue.filter((publication) => !flushed.has(publication));
+                if (rest.length)
+                    this.pending.set(id, rest);
+                else
+                    this.pending.delete(id);
+            }
+        };
         // Short lock attempts allow retries to pick up freshly queued readings and
         // bound shutdown even when the normal store acquisition budget is long.
         const ctx = {
@@ -221,18 +231,20 @@ export class PoolQuotaWriter {
                         changed = true;
                     }
                     if (changed && !this.stopped) {
-                        await tx.commitConfig();
-                        this.committedAt = this.clock.now();
+                        await tx.commitConfig({
+                            onCommitted: () => {
+                                // Once the rename makes these readings visible on disk, the
+                                // overlay must stop merging them. A later hook can fail but
+                                // cannot undo the write, so retries must not replay the batch.
+                                finishBatch();
+                                this.committedAt = this.clock.now();
+                            },
+                        });
+                    }
+                    else {
+                        finishBatch();
                     }
                 }, { completeTorn: false });
-                const flushed = new Set(batch);
-                for (const [id, queue] of this.pending) {
-                    const rest = queue.filter((publication) => !flushed.has(publication));
-                    if (rest.length)
-                        this.pending.set(id, rest);
-                    else
-                        this.pending.delete(id);
-                }
                 this.failures = 0;
             }
             catch (error) {
@@ -240,7 +252,7 @@ export class PoolQuotaWriter {
                     this.warn('pool quota publication delayed; retrying', {
                         error: error instanceof Error ? error.message : String(error),
                     });
-                // Retain the mailbox on failure, including fresher readings queued meanwhile.
+                // An uncommitted batch and any fresher readings stay in the queue.
             }
             finally {
                 await locks.releaseAll();

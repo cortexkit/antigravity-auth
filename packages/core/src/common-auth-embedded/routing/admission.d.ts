@@ -96,3 +96,4 @@ export interface AdmissionResult {
 export declare function exclusionFor(id: string, inputs: ExclusionInputs, now: number): AdmissionExclusion | undefined;
 /** Runs both admission stages over `input.rows`. */
 export declare function admit(input: AdmissionInput): AdmissionResult;
+export declare function admitForRouting(input: AdmissionInput, killswitch?: ReadonlyMap<string, boolean>): AdmissionResult;

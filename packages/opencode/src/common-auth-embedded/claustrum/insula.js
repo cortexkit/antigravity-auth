@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 // import makes bundlers emit a separate chunk that a running host loses when
 // its dist folder is rebuilt underneath it.
 import { SubcClient } from '@cortexkit/subc-client';
+import { MAX_QUOTA_FUTURE_MS } from '../quota/merge.js';
 import { classifyVaultFailure } from './availability.js';
 import { defaultStoreIdentity, } from './client-options.js';
 import { ChangeNoticeReader, CoalescedRead, RESUBSCRIBE_BACKOFF_MS, WATCH_RETRY_MS, } from './watch.js';
@@ -127,6 +128,15 @@ export function insulaUsageTransport(options) {
 }
 const MINUTE = 60_000;
 const MAX_AGE = 4 * MINUTE;
+function readingTime(entry, now) {
+    if (typeof entry.fetchedAt !== 'string')
+        return undefined;
+    const fetchedAt = Date.parse(entry.fetchedAt);
+    // Insula runs on the same machine. A time far ahead is bad data, and storing
+    // it could make the quota merge discard subsequent valid observations.
+    if (Number.isFinite(fetchedAt) && fetchedAt <= now + MAX_QUOTA_FUTURE_MS)
+        return fetchedAt;
+}
 // consumer-contract.md:331 refetches a slot after 60 s. Two such intervals
 // bound our willingness to wait, not a claim that insula completed its sweep.
 const COLD_WAIT = 2 * MINUTE;
@@ -393,10 +403,8 @@ export class InsulaQuotaSource {
                 entry.errorClass !== undefined ||
                 !record(entry.usage))
                 continue;
-            const fetchedAt = typeof entry.fetchedAt === 'string'
-                ? Date.parse(entry.fetchedAt)
-                : Number.NaN;
-            if (!Number.isFinite(fetchedAt) || now - fetchedAt >= MAX_AGE)
+            const fetchedAt = readingTime(entry, now);
+            if (fetchedAt === undefined || now - fetchedAt >= MAX_AGE)
                 continue;
             return {
                 entry,
@@ -430,10 +438,8 @@ export class InsulaQuotaSource {
         if (errorClass !== undefined)
             return { miss: 'unreachable' };
         if (entry) {
-            const fetchedAt = typeof entry.fetchedAt === 'string'
-                ? Date.parse(entry.fetchedAt)
-                : Number.NaN;
-            if (!record(entry.usage) || !Number.isFinite(fetchedAt))
+            const fetchedAt = readingTime(entry, now);
+            if (!record(entry.usage) || fetchedAt === undefined)
                 return { miss: 'unreachable' };
             const reading = {
                 entry,

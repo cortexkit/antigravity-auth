@@ -1,4 +1,6 @@
 import { type QuotaCounter, type QuotaCredits, type QuotaMap } from './map.js';
+/** Clock-skew allowance shared by Insula reads and stored quota merges. */
+export declare const MAX_QUOTA_FUTURE_MS = 30000;
 export interface ObservedReading {
     /** Defaults to `all`. */
     scope?: string;

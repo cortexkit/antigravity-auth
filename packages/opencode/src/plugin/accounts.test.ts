@@ -2823,9 +2823,9 @@ describe('loadAccountManagerFromRepository', () => {
 
 const EMBEDDED_COMMON_AUTH = {
   package: '@cortexkit/common-auth',
-  version: '0.60.3',
+  version: '0.60.4',
   tarballSha256:
-    'dbb71f89e1d67047fb8681f42a3cc7428abf1d0fdd50d81786d0dadca4b35d4d',
+    '23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce',
 } as const
 
 async function embeddedFilesBelow(

@@ -4,7 +4,7 @@ import { assertNotInsideHook, runInsideHook } from './hooks.js';
 import { DUPLICATE_IDENTITY_REASON, disableIdentityDuplicates, disableIn, enableIn, IDENTITY_CONTRADICTED_REASON_PREFIX, recordIdentityIn, } from './identity.js';
 import { notReadyError, readPool, runOperation, withTransaction, } from './mutate.js';
 import { acceptProviderState, mergedProviderState, planProviderStateIn, providerStateCoverage, replacementProviderState, } from './provider-state.js';
-import { readRow, refusal, requireBound, rowLockSpec, unknownRow, } from './runtime.js';
+import { assertCredentialGeneration, readRow, refusal, requireBound, rowLockSpec, unknownRow, } from './runtime.js';
 import { boundProviderStateDigest, buildRawRows, CREDENTIAL_STAMP_KEY, canonicalDigest, credentialDigest, credentialProblem, dispatchDigest, fingerprintOf, idProblem, isCredentialEpoch, isRecord, nextAddEpochIn, POOL_KEY, PROVIDER_STATE_KEY, parseStamp, providerStateDigest, rosterRowFor, rotationStamp, rowLockKey, stampFor, stateFieldsFor, storedCredential, } from './schema.js';
 import { applyTransition, bindReplacement, TRANSITION_STAMP_KEY, } from './torn.js';
 export async function protectIn(tx, id, protect) {
@@ -418,6 +418,23 @@ function replayStagedAdd(rt, tx, input, incoming) {
         credentialEpoch: stamp.credentialEpoch,
     }));
 }
+function checkStrictIdentity(rt, operation, id, identity) {
+    // The stamp reader rejects an empty identity. Refuse it before even a
+    // torn-row repair can write, rather than stamping an unusable credential.
+    if (rt.ctx.requireCredentialStamps &&
+        identity !== undefined &&
+        (typeof identity !== 'string' || identity.length === 0))
+        throw refusal(operation, id, 'invalid-input', 'identity must be non-empty');
+}
+function clearLegacyCorruption(tx, id) {
+    const raw = tx.rosterRow(id);
+    if (!raw || raw.type === 'api' || raw.corrupt !== true)
+        return false;
+    // Only remove the legacy flag after the new credential has been written:
+    // readers must never dispatch the old, flagged credential during the edit.
+    delete raw.corrupt;
+    return true;
+}
 export async function addRow(rt, input, options = {}) {
     assertNotInsideHook('add');
     const { ctx } = rt;
@@ -425,6 +442,7 @@ export async function addRow(rt, input, options = {}) {
     const preparing = input.stage !== undefined || input.disabled !== undefined;
     const result = await runOperation(ctx, 'add', id, options.onFailure, async (locks, progress) => {
         checkInput('add', id, credential);
+        checkStrictIdentity(rt, 'add', id, identity);
         const mode = options.onExisting ?? 'rotate';
         if (input.stage !== undefined && mode === 'rotate')
             throw refusal('add', id, 'invalid-input', "a staged add needs onExisting: 'refuse' or 'stage-duplicate'");
@@ -554,15 +572,20 @@ export async function addRow(rt, input, options = {}) {
                     throw refusal('add', id, 'invalid-row', `row ${id} is invalid`);
                 if (existing.credential)
                     throw refusal('add', id, 'id-exists', `row ${id} already holds a credential`);
-                // Completing a credential-less row keeps its epoch, identity and
-                // quota; when stamps are required those belong to no proved
-                // credential, so the row must be replaced instead.
+                // Completing an ordinary credential-less row keeps its epoch,
+                // identity and quota; a corrupt row taking a different secret
+                // starts a new epoch below. When stamps are required those records
+                // belong to no proved credential, so the row must be replaced.
                 requireBound('add', existing);
                 if (existing.type !== credential.type)
                     throw refusal('add', id, 'type-mismatch', `row ${id} is a ${existing.type} row`);
+                const legacyCredentialChanged = tx.rosterRow(id)?.corrupt === true &&
+                    credential.type === 'oauth' &&
+                    tx.stateAccount(id)?.refresh !== credential.refresh;
                 if (identity !== undefined &&
                     existing.identity !== undefined &&
-                    identity !== existing.identity)
+                    identity !== existing.identity &&
+                    !legacyCredentialChanged)
                     throw identityMismatch('add', id);
                 // A roster row without a credential (left by another writer, or
                 // by an add of an earlier version that stopped between its
@@ -572,21 +595,49 @@ export async function addRow(rt, input, options = {}) {
                         credentialEpoch: 1,
                         needsFirstReading: credential.type === 'oauth',
                     });
+                let credentialEpoch = existing.credentialEpoch ?? 1;
+                let replacementBinding;
+                if (legacyCredentialChanged) {
+                    // A corrupt row hides its credential, so compare the incoming
+                    // secret with the state copy before overwriting it. A different
+                    // secret starts a new epoch as replace does: retaining the old
+                    // reading would admit it on another credential's known quota
+                    // while its own quota is still unknown. Re-adding the same
+                    // secret keeps both the epoch and its reading.
+                    const priorEpoch = tx.entry(id)?.credentialEpoch;
+                    credentialEpoch =
+                        (typeof priorEpoch === 'number' ? priorEpoch : 1) + 1;
+                    if (!isCredentialEpoch(credentialEpoch))
+                        throw refusal('add', id, 'invalid-row', `row ${id}'s credential epoch cannot advance past ${Number.MAX_SAFE_INTEGER}; remove the row and add the new credential as a new row`);
+                    // The supplied identity describes the new secret and may name a
+                    // new account. Only an omitted identity inherits the old one;
+                    // the epoch change above detaches either choice from old quota.
+                    const replacementIdentity = identity ?? existing.identity;
+                    replacementBinding = {
+                        ...(replacementIdentity !== undefined
+                            ? { identity: replacementIdentity }
+                            : {}),
+                    };
+                    bindReplacement(tx, id, credentialEpoch, replacementBinding);
+                }
                 const prepared = planRotationIn(rt, tx, id, credential, {
                     clearErrors: true,
+                    ...(replacementBinding !== undefined
+                        ? { binding: replacementBinding }
+                        : {}),
                     ...(incoming !== undefined
                         ? { providerState: { kind: 'set', value: incoming } }
                         : {}),
                 });
                 await tx.completeTorn();
                 const stored = await persistRotationIn(tx, id, prepared);
-                if (!existing.hasEntry)
+                if (clearLegacyCorruption(tx, id) || !existing.hasEntry)
                     await tx.commitConfig();
                 return {
                     id,
                     outcome: 'completed',
                     credential: stored,
-                    credentialEpoch: existing.credentialEpoch ?? 1,
+                    credentialEpoch,
                 };
             }
             // An id the pool held before starts past every epoch it held, so
@@ -685,6 +736,7 @@ export async function replaceRow(rt, id, credential, input = {}, options = {}) {
     const { ctx } = rt;
     const result = await runOperation(ctx, 'replace', id, options.onFailure, async (locks, progress) => {
         checkInput('replace', id, credential);
+        checkStrictIdentity(rt, 'replace', id, input.identity);
         validateAttribution('replace', id, options.attribution);
         const expected = options.attribution?.expect;
         if (expected !== undefined &&
@@ -747,6 +799,7 @@ export async function replaceRow(rt, id, credential, input = {}, options = {}) {
                 binding,
                 providerState,
             });
+            clearLegacyCorruption(tx, id);
             await tx.commitConfig();
             return { id, credential: stored, credentialEpoch };
         }, { completeTorn: options.attribution === undefined });
@@ -760,6 +813,7 @@ export async function rotateRow(rt, id, credential, input = {}, options = {}) {
     const { ctx } = rt;
     return runOperation(ctx, 'rotate', id, options.onFailure, async (locks, progress) => {
         checkInput('rotate', id, credential);
+        checkStrictIdentity(rt, 'rotate', id, input.identity);
         validateAttribution('rotate', id, options.attribution);
         const incoming = input.providerState === undefined
             ? undefined
@@ -853,6 +907,7 @@ async function transitionRow(rt, operation, id, flag, options) {
         for (const extra of options.extraLocks ?? [])
             await locks.acquire(extra);
         return withTransaction(ctx, locks, progress, { operation, rowId: id }, async (tx) => {
+            assertCredentialGeneration(operation, id, tx.row(id), options.expectedCredentialEpoch);
             await protectIn(tx, id, options.protect);
             tx.assertNotStaged(id);
             const loaded = tx.row(id);
@@ -1006,6 +1061,8 @@ export async function removeRow(rt, id, options = {}) {
         for (const extra of options.extraLocks ?? [])
             await locks.acquire(extra);
         return withTransaction(ctx, locks, progress, { operation: 'remove', rowId: id }, async (tx) => {
+            const row = tx.row(id);
+            assertCredentialGeneration('remove', id, row, options.expectedCredentialEpoch);
             const reservation = tx.reservation(id);
             if (reservation !== undefined) {
                 if (!isRecord(reservation) ||
@@ -1015,7 +1072,6 @@ export async function removeRow(rt, id, options = {}) {
             }
             else if (options.staged)
                 throw refusal('remove', id, 'attribution', `row ${id} is no longer reserved`);
-            const row = tx.row(id);
             const orphan = hasStateAccount(tx.state, id);
             if (!row && !orphan)
                 throw unknownRow('remove', id);
@@ -1195,6 +1251,23 @@ export async function reorderRows(rt, ids, options = {}) {
         for (const extra of options.extraLocks ?? [])
             await locks.acquire(extra);
         return withTransaction(ctx, locks, progress, { operation: 'reorder', rowId: undefined }, async (tx) => {
+            const expected = options.expectedRows;
+            if (expected) {
+                const rows = tx.rows();
+                if (rows.length !== expected.length ||
+                    expected.some(({ id, credentialEpoch }, index) => {
+                        const row = rows[index];
+                        return (row?.id !== id ||
+                            (row.credentialEpoch ?? null) !== credentialEpoch);
+                    }))
+                    throw new PoolOperationError({
+                        operation: 'reorder',
+                        phase: 'before-first-write',
+                        retryable: false,
+                        kind: 'attribution',
+                        message: 'The roster changed before it could be reordered.',
+                    });
+            }
             const roster = tx.roster();
             const problem = orderProblem(roster, ids);
             if (problem)

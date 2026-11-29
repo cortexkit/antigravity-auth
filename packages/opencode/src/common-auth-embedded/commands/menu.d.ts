@@ -1,5 +1,5 @@
 import { type RedactionOptions } from '../logger/index.js';
-import type { PoolLockSpec, PoolStore } from '../store/index.js';
+import { type PoolLockSpec, type PoolStore } from '../store/index.js';
 import { type AccountsSectionOptions, type BuiltinSettingsPort, type LimitsSectionOptions, type QuotaSectionOptions, type RoutingSectionOptions } from './builtins.js';
 import type { CommandApplyRequest, CommandApplyResult, CommandDialogPayload, CommandInvocation, PluginExtraSection, PluginSection } from './model.js';
 import { type SeamLogger } from './seam.js';
@@ -43,8 +43,8 @@ export interface CommandMenuOptions {
     /** Receives the seam's warnings and failed actions; defaults to the library logger. */
     logger?: SeamLogger;
     /**
-     * The provider's secret shapes, added to the redactor every string that
-     * leaves the menu goes through (payloads and notifications). Without a
+     * The provider's secret shapes, added to the redactor for display text
+     * in payloads and notifications. Without a
      * pattern for its key format, a plugin's API key quoted in an outcome's
      * text is not recognised.
      */

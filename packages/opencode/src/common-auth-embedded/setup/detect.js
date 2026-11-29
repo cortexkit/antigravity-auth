@@ -49,7 +49,7 @@ export function findExecutableOnPath(name, io = {}) {
     return null;
 }
 export function openCodeDesktopMarkers(io = {}) {
-    const { platform, home, env, path } = setupPaths(io);
+    const { platform, home, localAppData, path } = setupPaths(io);
     if (platform === 'darwin')
         return [
             '/Applications/OpenCode.app',
@@ -57,13 +57,11 @@ export function openCodeDesktopMarkers(io = {}) {
             path.join(home, 'Applications', 'OpenCode.app'),
             path.join(home, 'Applications', 'OpenCode Beta.app'),
         ];
-    if (platform === 'win32') {
-        const local = env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+    if (platform === 'win32')
         return [
-            path.join(local, 'Programs', 'opencode'),
-            path.join(local, 'opencode'),
+            path.join(localAppData, 'Programs', 'opencode'),
+            path.join(localAppData, 'opencode'),
         ];
-    }
     return [
         '/opt/OpenCode',
         '/usr/lib/opencode',

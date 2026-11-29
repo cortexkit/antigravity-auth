@@ -35,6 +35,12 @@ export async function writeSettings(options) {
         await stepHook?.('staged', { target, temp });
         await lock.assertOwned();
         if (existingMode !== undefined) {
+            if (options.sourceStillCurrent) {
+                if (!(await options.sourceStillCurrent())) {
+                    return { outcome: 'source-changed' };
+                }
+                await lock.assertOwned();
+            }
             try {
                 await SettingsFs.rename(temp, target);
             }
