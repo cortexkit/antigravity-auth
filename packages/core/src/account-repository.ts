@@ -1089,9 +1089,6 @@ export function applyAccessVerdict(
       const wasBlocked =
         metadata.verificationRequired === true ||
         metadata.accountIneligible === true
-      const hadEligibility =
-        metadata.accountIneligible === true ||
-        metadata.eligibilityStateUpdatedAt != null
       next.verificationRequired = false
       delete next.verificationRequiredAt
       delete next.verificationRequiredReason
@@ -1099,7 +1096,8 @@ export function applyAccessVerdict(
       next.accountIneligible = false
       delete next.accountIneligibleAt
       delete next.accountIneligibleReason
-      if (hadEligibility) next.eligibilityStateUpdatedAt = verdict.observedAt
+      // Keep the clear as evidence after removing the earlier stop's timestamp.
+      next.eligibilityStateUpdatedAt = verdict.observedAt
       return {
         metadata: next,
         transition: verdict.enable && wasBlocked ? 'enable' : 'keep',

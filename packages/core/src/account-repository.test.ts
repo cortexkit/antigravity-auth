@@ -2230,6 +2230,50 @@ describe('repository on the genuine public store', () => {
   )
 
   it(
+    'declines a verification verdict older than the clear that followed it',
+    async () => {
+      await withPool(async (pool) => {
+        const repository = pool.open()
+        const { ref } = await repository.login(
+          login('main', 'tok-1', {}, 'acct-1'),
+        )
+        await repository.recordAccessVerdict(ref, {
+          kind: 'verification-required',
+          observedAt: 1_000,
+        })
+        expect((await rowOf(repository, 'main')).enabled).toBe(false)
+
+        await repository.recordAccessVerdict(ref, {
+          kind: 'cleared',
+          observedAt: 3_000,
+          enable: true,
+        })
+        expect((await rowOf(repository, 'main')).enabled).toBe(true)
+
+        const late = await repository.recordAccessVerdict(ref, {
+          kind: 'verification-required',
+          observedAt: 2_000,
+        })
+        expect(late.declined).toBe(true)
+        expect((await rowOf(repository, 'main')).enabled).toBe(true)
+        expect(
+          (await metadataOf(repository, 'main')).verificationRequired,
+        ).not.toBe(true)
+
+        await repository.recordAccessVerdict(ref, {
+          kind: 'verification-required',
+          observedAt: 4_000,
+        })
+        expect((await rowOf(repository, 'main')).enabled).toBe(false)
+        expect(
+          (await metadataOf(repository, 'main')).verificationRequiredAt,
+        ).toBe(4_000)
+      })
+    },
+    STORE_TEST_TIMEOUT_MS,
+  )
+
+  it(
     'matches logins by exact email, then by secret',
     async () => {
       await withPool(async (pool) => {
