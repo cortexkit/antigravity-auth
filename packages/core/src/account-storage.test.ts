@@ -139,7 +139,20 @@ it('a local pool usage save does not restore a mark cleared by another manager',
   try {
     const a = open(seed)
     const [aRow] = a.getAccounts()
-    a.markRateLimited(aRow!, weekly, 'gemini', model)
+    a.updateQuotaCache(0, {
+      gemini: {
+        remainingFraction: 0,
+        modelCount: 1,
+        resetTime: new Date(now + weekly).toISOString(),
+      },
+    })
+    a.markRateLimitedWithReason(
+      aRow!,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      weekly,
+    )
     await a.saveToDisk()
     const b = open(await loadAccountStorage(path))
     const quota = (...windows: ('weekly' | '5h')[]) => ({

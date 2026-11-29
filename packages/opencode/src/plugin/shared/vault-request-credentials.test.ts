@@ -426,11 +426,21 @@ describe('createVaultSelectionState', () => {
     const row = selector.getAccounts()[0]!
     state.admitted(row, attribution(1))
     const key = 'gemini:gemini-3.8-flash'
-    selector.markRateLimited(
+    const wait = 65 * 60 * 60 * 1000
+    row.cachedQuota = {
+      gemini: {
+        modelCount: 1,
+        remainingFraction: 0,
+        resetTime: new Date(now + wait).toISOString(),
+      },
+    }
+    row.cachedQuotaUpdatedAt = now
+    selector.markRateLimitedWithReason(
       row,
-      65 * 60 * 60 * 1000,
       'gemini',
       'gemini-3.8-flash',
+      'QUOTA_EXHAUSTED',
+      wait,
     )
     await state.flush()
     const reading = (at: number) => ({
@@ -720,6 +730,27 @@ describe('vault pools sharing one provider-state file', () => {
   const limitMs = 5 * 60 * 60 * 1000
   let f: Awaited<ReturnType<typeof fixture>>
 
+  function markUntaggedQuota(
+    { pool, row }: Awaited<ReturnType<typeof f.open>>,
+    wait: number,
+  ) {
+    row.cachedQuota = {
+      gemini: {
+        modelCount: 1,
+        remainingFraction: 0,
+        resetTime: new Date(f.now() + wait).toISOString(),
+      },
+    }
+    row.cachedQuotaUpdatedAt = f.now()
+    pool.selector.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      wait,
+    )
+  }
+
   beforeEach(async () => {
     f = await fixture()
   })
@@ -987,7 +1018,7 @@ describe('vault pools sharing one provider-state file', () => {
     const b = await f.open()
     const weekly = 65 * 60 * 60 * 1000
     const reset = f.now() + weekly
-    a.pool.selector.markRateLimited(a.row, weekly, 'gemini', model)
+    markUntaggedQuota(a, weekly)
     await a.pool.flush()
 
     f.advance(100)
@@ -1014,7 +1045,7 @@ describe('vault pools sharing one provider-state file', () => {
     const a = await f.open()
     const weekly = 65 * 60 * 60 * 1000
     const oldWrite = f.now()
-    a.pool.selector.markRateLimited(a.row, weekly, 'gemini', model)
+    markUntaggedQuota(a, weekly)
     await a.pool.flush()
     const b = await f.open()
     expect(b.row.rateLimitWrittenAt?.[key]).toBe(oldWrite)
@@ -1052,7 +1083,7 @@ describe('vault pools sharing one provider-state file', () => {
     const a = await f.open()
     const c = await f.open()
     const weekly = 65 * 60 * 60 * 1_000
-    a.pool.selector.markRateLimited(a.row, weekly, 'gemini', model)
+    markUntaggedQuota(a, weekly)
     await a.pool.flush()
     const b = await f.open()
 
@@ -1091,7 +1122,7 @@ describe('vault pools sharing one provider-state file', () => {
     const a = await f.open()
     const oldWrite = f.now()
     const weekly = 65 * 60 * 60 * 1_000
-    a.pool.selector.markRateLimited(a.row, weekly, 'gemini', model)
+    markUntaggedQuota(a, weekly)
     await a.pool.flush()
     const b = await f.open()
 
@@ -1149,9 +1180,40 @@ describe('vault pools sharing one provider-state file', () => {
     expect(b.row.rateLimitWindow?.[key]).toBeUndefined()
   })
 
+  it('preserves the request-rate cause across vault writes, quota checks and hydration', async () => {
+    const writer = await f.open()
+    const retryAfter = 30_000
+    const retryAt = f.now() + retryAfter
+    writer.pool.selector.markRateLimitedWithReason(
+      writer.row,
+      'gemini',
+      model,
+      'RATE_LIMIT_EXCEEDED',
+      retryAfter,
+    )
+    await writer.pool.flush()
+    expect((await f.read())?.metadata?.rateLimitCause?.[key]).toBe('rate')
+
+    const reader = await f.open()
+    expect(reader.row.rateLimitCause?.[key]).toBe('rate')
+    f.advance(100)
+    await f.checkQuota(reader.pool, f.now(), 0.8, 'both')
+    expect((await f.read())?.metadata?.rateLimitResetTimes?.[key]).toBe(retryAt)
+    expect(
+      reader.pool.selector.isRateLimited(reader.row, 'gemini', model),
+    ).toBe(true)
+
+    reader.pool.selector.clearAllRateLimitsForFamily('gemini', model)
+    await reader.pool.flush()
+    expect((await f.read())?.metadata?.rateLimitCause?.[key]).toBeUndefined()
+    expect(
+      (await f.read())?.metadata?.rateLimitResetTimes?.[key],
+    ).toBeUndefined()
+  })
+
   it('issue77 a kept vault row becomes selectable after another pool checks quota', async () => {
     const a = await f.open()
-    a.pool.selector.markRateLimited(a.row, limitMs, 'gemini', model)
+    markUntaggedQuota(a, limitMs)
     await a.pool.flush()
     expect((await f.read())?.metadata?.rateLimitResetTimes?.[key]).toBe(
       f.now() + limitMs,

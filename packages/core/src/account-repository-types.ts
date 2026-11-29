@@ -55,7 +55,11 @@
  * (`dist/store/refresh.d.ts` `refreshRow`).
  */
 
-import type { AccountModelFamily, CooldownReason } from './account-types.ts'
+import type {
+  AccountModelFamily,
+  CooldownReason,
+  RateLimitCause,
+} from './account-types.ts'
 
 // ---------------------------------------------------------------------------
 // JSON
@@ -245,6 +249,7 @@ export interface ProviderMetadata {
   /** Per-key write time; older readers preserve it as an extension. */
   rateLimitWrittenAt?: StoredRateLimitResetTimes | null
   rateLimitWindow?: Record<string, '5h' | 'weekly'>
+  rateLimitCause?: Record<string, RateLimitCause> | null
   rateLimitRemovedAt?: Record<string, number>
   /** Last operator clear; fences stale in-memory snapshots from resurrecting limits. */
   rateLimitClearedAt?: number | null

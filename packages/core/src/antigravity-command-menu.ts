@@ -668,6 +668,9 @@ function accountsSection(
                             ...(metadata.rateLimitWindow
                               ? { rateLimitWindow: {} }
                               : {}),
+                            ...(metadata.rateLimitCause
+                              ? { rateLimitCause: {} }
+                              : {}),
                             rateLimitClearedAt: now(),
                           },
                         }

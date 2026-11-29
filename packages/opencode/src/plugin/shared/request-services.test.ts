@@ -876,8 +876,10 @@ describe('harness rewrite and unconfirmed refusals', () => {
           })),
         },
       }
+      const sentAt: number[] = []
       const h = harness({
         respond: async () => {
+          sentAt.push(clock.now())
           if (reading.startsWith('background'))
             clock.schedule(
               () =>
@@ -924,7 +926,11 @@ describe('harness rewrite and unconfirmed refusals', () => {
         )
         expect(response.status).toBe(412)
         if (reading === 'fresh empty' || reading === 'background empty') {
-          expect(h.calls).toHaveLength(1)
+          // A background reading cannot extend the active rate backoff. The
+          // refusal after that backoff is the one the empty reading corroborates.
+          expect(h.calls).toHaveLength(reading === 'background empty' ? 2 : 1)
+          if (reading === 'background empty')
+            expect(sentAt[1]!).toBeGreaterThanOrEqual(sentAt[0]! + 5_000)
           expect(account.rateLimitResetTimes['gemini:gemini-3-flash']).toBe(
             reset,
           )
@@ -1043,6 +1049,37 @@ describe('harness rewrite and unconfirmed refusals', () => {
       await response.body?.cancel()
     } finally {
       await executor.dispose()
+    }
+  })
+
+  it('records a quota mark when a dated empty reading confirms an unconfirmed refusal', async () => {
+    const date = spyOn(Date, 'now').mockReturnValue(FIXED_NOW)
+    const h = harness({
+      pool: makePool(2),
+      respond: async (_call, index) => (index === 0 ? refusal() : okJson()),
+    })
+    const row = h.pool.getAccounts()[0]!
+    const resetAt = FIXED_NOW + 4 * 60 * 60_000
+    const resetTime = new Date(resetAt).toISOString()
+    h.pool.updateQuotaCache(0, {
+      gemini: {
+        modelCount: 1,
+        remainingFraction: 0,
+        resetTime,
+        windows: [{ window: '5h', remainingFraction: 0, resetTime }],
+      },
+    })
+    const executor = createRequestExecutor(h.deps)
+    try {
+      const response = await executor.execute(NON_STREAM_URL, CHAT_INIT())
+      expect(response.status).toBe(200)
+      await response.body?.cancel()
+      const key = 'gemini:gemini-3-flash'
+      expect(row.rateLimitResetTimes[key]).toBe(resetAt)
+      expect(row.rateLimitCause?.[key]).toBe('quota')
+    } finally {
+      await executor.dispose()
+      date.mockRestore()
     }
   })
 
@@ -2776,7 +2813,21 @@ describe('createRequestExecutor quota reset text', () => {
       config: { max_rate_limit_wait_seconds: 1 },
     })
     const row = h.pool.getAccounts()[0]!
-    h.pool.markRateLimited(row, 65 * 60 * 60 * 1000, 'gemini', model)
+    const wait = 65 * 60 * 60 * 1000
+    h.pool.updateQuotaCache(0, {
+      gemini: {
+        modelCount: 1,
+        remainingFraction: 0,
+        resetTime: new Date(now + wait).toISOString(),
+      },
+    })
+    h.pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      wait,
+    )
     const executor = createRequestExecutor(h.deps)
     try {
       const blocked = await executor.execute(url, CHAT_INIT())

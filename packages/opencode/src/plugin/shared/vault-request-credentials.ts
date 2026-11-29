@@ -244,6 +244,7 @@ type DurableSelection = Pick<
   | 'rateLimitResetTimes'
   | 'rateLimitWrittenAt'
   | 'rateLimitWindow'
+  | 'rateLimitCause'
   | 'rateLimitRemovedAt'
   | 'rateLimitClearedAt'
   | 'coolingDownUntil'
@@ -322,6 +323,9 @@ function durableSelectionOf(row: VaultAccountRow): DurableSelection {
     ...(row.rateLimitWindow
       ? { rateLimitWindow: { ...row.rateLimitWindow } }
       : {}),
+    ...(row.rateLimitCause
+      ? { rateLimitCause: { ...row.rateLimitCause } }
+      : {}),
     ...(row.rateLimitRemovedAt
       ? { rateLimitRemovedAt: { ...row.rateLimitRemovedAt } }
       : {}),
@@ -366,6 +370,9 @@ function loadDurableRateLimits(
   row.rateLimitWindow = metadata.rateLimitWindow && {
     ...metadata.rateLimitWindow,
   }
+  row.rateLimitCause = metadata.rateLimitCause
+    ? { ...metadata.rateLimitCause }
+    : undefined
   row.rateLimitRemovedAt = metadata.rateLimitRemovedAt && {
     ...metadata.rateLimitRemovedAt,
   }
@@ -618,6 +625,7 @@ export function createVaultSelectionState(
             rateLimitResetTimes: current?.metadata?.rateLimitResetTimes,
             rateLimitWrittenAt: current?.metadata?.rateLimitWrittenAt,
             rateLimitWindow: current?.metadata?.rateLimitWindow,
+            rateLimitCause: current?.metadata?.rateLimitCause,
             rateLimitRemovedAt: mergeRateLimitRemovalStamps(
               current?.metadata?.rateLimitRemovedAt,
               selection.rateLimitRemovedAt,
@@ -637,6 +645,7 @@ export function createVaultSelectionState(
           selection.rateLimitResetTimes ?? {},
           selection.rateLimitWrittenAt ?? {},
           selection.rateLimitWindow,
+          selection.rateLimitCause,
         )
         // Cooldown has no write time. Prefer the later expiry and its reason.
         if (
@@ -666,16 +675,21 @@ export function createVaultSelectionState(
           const windows = metadata.rateLimitWindow && {
             ...metadata.rateLimitWindow,
           }
+          const causes = metadata.rateLimitCause && {
+            ...metadata.rateLimitCause,
+          }
           for (const key of cleared) {
             delete resets[key]
             delete written[key]
             if (windows) delete windows[key]
+            if (causes) delete causes[key]
           }
           metadata = {
             ...metadata,
             rateLimitResetTimes: resets,
             rateLimitWrittenAt: written,
             ...(windows ? { rateLimitWindow: windows } : {}),
+            ...(causes ? { rateLimitCause: causes } : {}),
           }
         }
         if (current?.quota)
@@ -1005,6 +1019,11 @@ export function createVaultAccountPool(
         prior.rateLimitWindow ??= {}
         prior.rateLimitWindow[key] = window
       } else if (prior.rateLimitWindow) delete prior.rateLimitWindow[key]
+      const cause = fresh.rateLimitCause?.[key]
+      if (cause !== undefined) {
+        prior.rateLimitCause ??= {}
+        prior.rateLimitCause[key] = cause
+      } else if (prior.rateLimitCause) delete prior.rateLimitCause[key]
       reconcileReading = true
     }
     reconcileRemovedRateLimits(prior)
