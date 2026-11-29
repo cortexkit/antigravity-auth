@@ -50,6 +50,7 @@ import {
 } from './process-heartbeat'
 import {
   runStoreMove,
+  type StoreMoveInput,
   type StoreMoveResult,
   writeStateHomeStoreForward,
 } from './runtime-layout'
@@ -128,12 +129,14 @@ export interface AccountStoreOperations {
   initialize(legacyPath: string): Promise<AccountMigrationOutcome>
   /** Reads the accounts list and quota show, without writing. */
   read(legacyPath: string): Promise<CliAccountsRead>
+  /** Refuses a move before the CLI writes a heartbeat or asks for confirmation. */
+  checkRelocation?(back: boolean): void
   /**
    * Moves the account store between OpenCode's config folder and the
    * state-home folder, or back for a downgrade. Requires `--offline`, like
    * `migrate`.
    */
-  relocate?(): Promise<StoreMoveResult>
+  relocate?(back: boolean): Promise<StoreMoveResult>
   /**
    * Writes the forwarding pointer a move leaves at the config anchor for a
    * store this version initializes at the state-home anchor.
@@ -327,15 +330,31 @@ function describeOutcome(
 }
 
 /** The store's position this process settled, for messages and the forward. */
-function localStore(): { source: string; stateAnchor: string } {
+function localStore() {
   const location = runtimeLayoutLocation()
-  const forward = readForwardedAccountStore(
-    legacyAccountFile(location.configDir),
-  )
+  const configAnchor = legacyAccountFile(location.configDir)
+  const forward = readForwardedAccountStore(configAnchor)
   return {
-    source: forward?.legacyPath ?? legacyAccountFile(location.configDir),
+    source: forward?.legacyPath ?? configAnchor,
+    configAnchor,
     stateAnchor: stateHomeAccountFile(location),
   }
+}
+
+function storeMoveInput(back: boolean): StoreMoveInput {
+  // The on-disk forward tells us where the store is, not which way to move it.
+  const { source, configAnchor, stateAnchor } = localStore()
+  const inConfig = samePath(source, configAnchor)
+  const inState = samePath(source, stateAnchor)
+  if (!inConfig && !inState)
+    throw new Error(
+      "The account store's location doesn't match this setup. Nothing was moved.",
+    )
+  if (back ? inConfig : inState)
+    throw new Error(
+      `The account store is already in the ${back ? 'config' : 'state'} folder. Nothing was moved.`,
+    )
+  return { source, target: back ? configAnchor : stateAnchor, back }
 }
 
 /**
@@ -510,6 +529,9 @@ export async function runCli(
     if (parsed.value.command === 'list' || parsed.value.command === 'quota')
       await assertLocalAccounts()
 
+    if (parsed.value.command === 'store-relocate')
+      deps.accountStore.checkRelocation?.(parsed.value.back)
+
     // Setup itself moves the vault folder to its current location and writes
     // this process's running-version record, and only on a real run that
     // passed its checks. `list` and `quota` read the vault layout as it is and
@@ -555,7 +577,7 @@ export async function runCli(
           return 1
         }
       }
-      const moved = await deps.accountStore.relocate()
+      const moved = await deps.accountStore.relocate(parsed.value.back)
       const result = describeStoreMove(operation, moved)
       ;(result.code === 0 ? deps.stdout : deps.stderr).write(result.text)
       return result.code
@@ -999,20 +1021,11 @@ export function createDefaultAccountStoreOperations(): AccountStoreOperations {
         now: Date.now,
       }),
     read: readAccountStore,
-    relocate: () => {
-      // The store's position comes only from what is on disk: a forward at
-      // the config anchor means the store is at the anchor it names, and
-      // without one the store is at the config anchor.
-      const store = localStore()
-      const back = samePath(store.source, store.stateAnchor)
-      return runStoreMove({
-        source: store.source,
-        target: back
-          ? legacyAccountFile(runtimeLayoutLocation().configDir)
-          : store.stateAnchor,
-        back,
-      })
+    checkRelocation: (back) => {
+      storeMoveInput(back)
     },
+    // The pointer may have changed while the operator was confirming the move.
+    relocate: async (back) => runStoreMove(storeMoveInput(back)),
     leaveForward: (id, stateAnchor) =>
       writeStateHomeStoreForward(id, stateAnchor),
   }

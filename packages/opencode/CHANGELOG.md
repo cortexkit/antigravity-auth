@@ -3,6 +3,7 @@
 ## Unreleased
 
 - When all routing slots are busy and the next check gives no answer, OpenCode keeps waiting instead of refusing immediately. It still never sends without routing approval.
+- `store relocate` now moves the account store only in the requested direction. If it is already in the destination folder, the command leaves it and any pre-move backup untouched ([issue #115](https://github.com/cortexkit/antigravity-auth/issues/115), thanks @iceteaSA).
 
 ## [3.2.4] - 2026-11-28
 
