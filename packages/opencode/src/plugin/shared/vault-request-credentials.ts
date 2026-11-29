@@ -51,7 +51,6 @@ import type {
   RequestSendAdmission,
   VaultRequestCredentials,
 } from '@cortexkit/antigravity-auth-core/engine'
-import { combineAbortSignals } from '../../common-auth-embedded/util/any-signal.js'
 import type { VaultQuotaReason } from '../vault-quota-outcome'
 
 /**
@@ -505,11 +504,19 @@ async function withVaultStateCommitDeadline<T>(
 ): Promise<T> {
   const deadline = AbortSignal.timeout(VAULT_STATE_COMMIT_DEADLINE_MS)
   if (!callerSignal) return commit(deadline)
-  const combined = combineAbortSignals([callerSignal, deadline])
+  if (callerSignal.aborted) return commit(callerSignal)
+  // Early Node 20 releases lack AbortSignal.any, so forward both by hand and
+  // keep whichever reason arrives first.
+  const combined = new AbortController()
+  const fromCaller = () => combined.abort(callerSignal.reason)
+  const fromDeadline = () => combined.abort(deadline.reason)
+  callerSignal.addEventListener('abort', fromCaller, { once: true })
+  deadline.addEventListener('abort', fromDeadline, { once: true })
   try {
     return await commit(combined.signal)
   } finally {
-    combined.dispose()
+    callerSignal.removeEventListener('abort', fromCaller)
+    deadline.removeEventListener('abort', fromDeadline)
   }
 }
 

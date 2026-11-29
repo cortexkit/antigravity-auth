@@ -13,8 +13,5 @@
     "outDir": "dist/types",
     "rootDir": "."
   },
-  "include": [
-    "src/server.ts",
-    "src/plugin/shared/vault-commit-signal-shim.d.ts"
-  ]
+  "include": ["src/server.ts"]
 }
