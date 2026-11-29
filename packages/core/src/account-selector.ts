@@ -416,7 +416,7 @@ function exhaustedQuotaWindow(
   let latestReset = now
   let latestWindow: QuotaWindow | undefined
   for (const entry of quota?.windows ?? []) {
-    if (entry.remainingFraction !== 0) continue
+    if (entry.remainingFraction !== 0 || !entry.resetTime) continue
     const at = Date.parse(entry.resetTime)
     if (!(at > now)) continue
     if (at === reset) return entry.window
@@ -541,9 +541,9 @@ export function quotaExhaustedUntil(
   const quota = account.cachedQuota?.[group]
   if (quota?.remainingFraction !== 0) return 0
   const resets =
-    quota.windows
-      ?.filter((w) => w.remainingFraction === 0)
-      .map((w) => Date.parse(w.resetTime)) ?? []
+    quota.windows?.flatMap((w) =>
+      w.remainingFraction === 0 && w.resetTime ? [Date.parse(w.resetTime)] : [],
+    ) ?? []
   if (quota.resetTime) resets.push(Date.parse(quota.resetTime))
   return Math.max(0, ...resets.filter(Number.isFinite))
 }

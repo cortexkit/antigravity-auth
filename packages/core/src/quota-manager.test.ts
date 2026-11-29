@@ -1939,6 +1939,64 @@ describe('aggregateQuotaSummary', () => {
     expect(summary.groups.gemini!.windows).toHaveLength(2)
     expect(summary.groups.gemini!.remainingFraction).toBeCloseTo(0.7, 3)
   })
+
+  it('preserves unused buckets that omit resetTime', () => {
+    const response: RetrieveUserQuotaSummaryResponse = {
+      groups: [
+        {
+          displayName: 'Gemini Models',
+          description: 'Models within this group: Gemini 4 Neon',
+          buckets: [
+            {
+              bucketId: 'gemini-weekly',
+              displayName: 'Weekly Limit Remaining',
+              window: 'weekly',
+              resetTime: '2026-12-05T12:18:18Z',
+              remainingFraction: 0.875,
+            },
+            {
+              bucketId: 'gemini-5h',
+              displayName: 'Five Hour Limit Remaining',
+              window: '5h',
+              resetTime: '2026-11-29T11:30:19Z',
+              remainingFraction: 0.94,
+            },
+          ],
+        },
+        {
+          displayName: 'Claude and GPT models',
+          description:
+            'Models within this group: Claude Opus 5.5, Claude Sonnet 5.5',
+          buckets: [
+            {
+              bucketId: '3p-weekly',
+              displayName: 'Weekly Limit Remaining',
+              window: 'weekly',
+              remainingFraction: 1,
+            },
+            {
+              bucketId: '3p-5h',
+              displayName: 'Five Hour Limit Remaining',
+              window: '5h',
+              remainingFraction: 1,
+            },
+          ],
+        },
+      ],
+    }
+    const summary = aggregateQuotaSummary(response)
+    expect(summary.groups.gemini?.remainingFraction).toBe(0.875)
+    expect(summary.groups.gemini?.resetTime).toBe('2026-12-05T12:18:18Z')
+    const nonGemini = summary.groups['non-gemini']
+    expect(nonGemini).toBeDefined()
+    expect(nonGemini?.remainingFraction).toBe(1)
+    expect(nonGemini?.resetTime).toBeUndefined()
+    expect(Object.hasOwn(nonGemini ?? {}, 'resetTime')).toBe(false)
+    expect(nonGemini?.windows).toEqual([
+      { window: '5h', remainingFraction: 1 },
+      { window: 'weekly', remainingFraction: 1 },
+    ])
+  })
 })
 
 // ============================================================================

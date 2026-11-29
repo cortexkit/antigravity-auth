@@ -540,7 +540,7 @@ const quotaShape = {
                 openRecord({
                   window: required(enumOf(['weekly', '5h'] as const)),
                   remainingFraction: required(finiteNumber),
-                  resetTime: required(string),
+                  resetTime: optional(nullable(string)),
                 }),
               ),
             ),

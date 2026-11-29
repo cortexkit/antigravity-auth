@@ -607,7 +607,7 @@ export interface RetrieveUserQuotaSummaryBucket {
   bucketId: string
   displayName: string
   window: 'weekly' | '5h'
-  resetTime: string
+  resetTime?: string
   remainingFraction: number
   disabled?: boolean
   description?: string
@@ -632,7 +632,7 @@ export interface RetrieveUserQuotaSummaryResponse {
  */
 function mostConstrainedWindow(
   windows: QuotaWindowEntry[],
-): { remainingFraction: number; resetTime: string } | undefined {
+): { remainingFraction: number; resetTime?: string } | undefined {
   if (windows.length === 0) return undefined
   let best = windows[0]!
   for (let i = 1; i < windows.length; i++) {
@@ -642,7 +642,7 @@ function mostConstrainedWindow(
   }
   return {
     remainingFraction: best.remainingFraction,
-    resetTime: best.resetTime,
+    ...(best.resetTime !== undefined ? { resetTime: best.resetTime } : {}),
   }
 }
 
@@ -737,7 +737,9 @@ export function aggregateQuotaSummary(
       const window: QuotaWindowEntry = {
         window: bucket.window,
         remainingFraction: normalizeRemainingFraction(bucket.remainingFraction),
-        resetTime: bucket.resetTime,
+        ...(typeof bucket.resetTime === 'string'
+          ? { resetTime: bucket.resetTime }
+          : {}),
       }
       const previous = windowsByPool[pool].get(bucket.bucketId)
       if (seenBucketIds.has(bucket.bucketId)) {
@@ -776,7 +778,9 @@ export function aggregateQuotaSummary(
     const modelCount = modelCounts[pool]
     groups[pool] = {
       remainingFraction: constrained.remainingFraction,
-      resetTime: constrained.resetTime,
+      ...(constrained.resetTime !== undefined
+        ? { resetTime: constrained.resetTime }
+        : {}),
       modelCount,
       windows,
     }

@@ -322,7 +322,7 @@ export type QuotaWindowName = 'weekly' | '5h'
 export interface StoredQuotaWindow {
   window: QuotaWindowName
   remainingFraction: number
-  resetTime: string
+  resetTime?: string | null
   extensions?: JsonObject
 }
 

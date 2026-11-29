@@ -16,7 +16,7 @@ export type QuotaWindow = 'weekly' | '5h'
 export interface QuotaWindowEntry {
   window: QuotaWindow
   remainingFraction: number
-  resetTime: string
+  resetTime?: string
 }
 
 export interface QuotaGroupSummary {
