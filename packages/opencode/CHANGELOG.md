@@ -12,6 +12,7 @@
 - When OpenCode checks quota using the model list, the reset time now comes from the model with the least quota left; if models tie, it uses the later reset (issue #114, thanks @iceteaSA).
 - After a quota window resets, OpenCode no longer keeps the account out of rotation based on that window’s old reading (issue #113, thanks @iceteaSA).
 - A quota check no longer cuts short a request-rate wait just because there is quota left (issue #108, thanks @iceteaSA).
+- Quota readings now save when a quota pool hasn't been used yet; before, the sidebar could stay on "no quota reading yet" (issue #118, thanks @timrichardson).
 
 ## [3.2.4] - 2026-11-28
 

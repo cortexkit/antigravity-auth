@@ -302,7 +302,9 @@ export function cachedQuotaOf(
             windows: group.windows.map((window) => ({
               window: window.window,
               remainingFraction: window.remainingFraction,
-              resetTime: window.resetTime,
+              ...(window.resetTime != null
+                ? { resetTime: window.resetTime }
+                : {}),
             })),
           }
         : {}),
@@ -1282,7 +1284,15 @@ export function vaultQuotaState(quota: QuotaSummary, at: number): QuotaState {
         : {}),
       ...(group.resetTime !== undefined ? { resetTime: group.resetTime } : {}),
       ...(group.windows !== undefined
-        ? { windows: group.windows.map((window) => ({ ...window })) }
+        ? {
+            windows: group.windows.map((window) => ({
+              window: window.window,
+              remainingFraction: window.remainingFraction,
+              ...(window.resetTime != null
+                ? { resetTime: window.resetTime }
+                : {}),
+            })),
+          }
         : {}),
     }
   }

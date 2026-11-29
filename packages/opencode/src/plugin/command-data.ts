@@ -31,7 +31,7 @@ type CommandDataQuotaGroupSummary = {
   windows?: Array<{
     window: 'weekly' | '5h'
     remainingFraction: number
-    resetTime: string
+    resetTime?: string | null
   }>
 }
 

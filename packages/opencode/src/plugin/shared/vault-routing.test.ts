@@ -367,6 +367,19 @@ test('routing exhausted: strict classification rejects quota left, unknown or st
       {
         quota: {
           modelCount: 1,
+          windows: [
+            { window: '5h' as const, remainingFraction: 0 },
+            {
+              window: 'weekly' as const,
+              remainingFraction: 0,
+              resetTime: null,
+            },
+          ],
+        },
+      },
+      {
+        quota: {
+          modelCount: 1,
           windows: [{ ...valid.quota.windows[0]!, remainingFraction: 0.25 }],
         },
       },

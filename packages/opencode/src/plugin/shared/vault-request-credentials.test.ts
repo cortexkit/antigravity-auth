@@ -33,6 +33,7 @@ import {
   okJson,
 } from './request-services-harness.test.ts'
 import {
+  cachedQuotaOf,
   checkVaultQuota,
   createVaultAccountPool,
   createVaultRequestCredentials,
@@ -45,12 +46,47 @@ import {
   type VaultStateSource,
   vaultAccountRowKey,
   vaultAccountRows,
+  vaultQuotaState,
 } from './vault-request-credentials.ts'
 
 const quotaWindow = (window: '5h' | 'weekly', remainingFraction: number) => ({
   window,
   remainingFraction,
   resetTime: '2030-01-08T00:00:00Z',
+})
+
+it('keeps undated windows when writing and hydrating vault quota', () => {
+  const windows = [
+    { window: '5h' as const, remainingFraction: 1 },
+    { window: 'weekly' as const, remainingFraction: 0 },
+  ]
+  const weekly = { ...windows[1]!, resetTime: null }
+  const state = vaultQuotaState(
+    {
+      modelCount: 1,
+      groups: {
+        gemini: {
+          modelCount: 1,
+          remainingFraction: 0,
+          windows: [windows[0]!, weekly],
+        },
+      },
+    },
+    FIXED_NOW,
+  )
+  expect(state.cachedQuota?.gemini?.windows).toStrictEqual(windows)
+
+  const hydrated = cachedQuotaOf({
+    ...state,
+    cachedQuota: {
+      gemini: {
+        modelCount: 1,
+        remainingFraction: 0,
+        windows: [windows[0]!, weekly],
+      },
+    },
+  })
+  expect(hydrated?.gemini?.windows).toStrictEqual(windows)
 })
 
 it('passes an abort signal to a pending selection state commit', async () => {

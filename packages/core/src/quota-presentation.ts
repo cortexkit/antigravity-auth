@@ -60,7 +60,7 @@ export function projectAntigravityQuota(
           checkedAt,
           windowMinutes: window.window === 'weekly' ? 7 * 24 * 60 : 5 * 60,
           remainingPercent: window.remainingFraction * 100,
-          resetsAt: window.resetTime,
+          ...(window.resetTime ? { resetsAt: window.resetTime } : {}),
         })
       }
     } else if (

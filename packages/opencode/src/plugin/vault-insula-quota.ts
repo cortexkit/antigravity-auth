@@ -45,10 +45,11 @@ export const normalizeVaultInsulaQuota: InsulaOptions['normalize'] = (
       reading.usedPercent > 100
     )
       continue
+    const resetTime = reading.resetsAt || undefined
     const normalized: QuotaWindowEntry = {
       window,
       remainingFraction: 1 - reading.usedPercent / 100,
-      resetTime: reading.resetsAt ?? '',
+      ...(resetTime !== undefined ? { resetTime } : {}),
     }
     let summary = groups[group]
     if (summary === undefined) {
@@ -61,7 +62,8 @@ export const normalizeVaultInsulaQuota: InsulaOptions['normalize'] = (
       normalized.remainingFraction < summary.remainingFraction
     ) {
       summary.remainingFraction = normalized.remainingFraction
-      summary.resetTime = normalized.resetTime
+      if (resetTime === undefined) delete summary.resetTime
+      else summary.resetTime = resetTime
     }
   }
   if (Object.keys(groups).length === 0) return undefined

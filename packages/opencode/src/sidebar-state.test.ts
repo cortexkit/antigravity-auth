@@ -768,6 +768,26 @@ describe('redaction', () => {
 })
 
 describe('windows rework — producer seam tests', () => {
+  it('retains quota balances without predicting a reset for undated windows', () => {
+    const redacted = redactAccountForSidebar({
+      index: 0,
+      cachedQuota: {
+        gemini: {
+          remainingFraction: 0,
+          windows: [
+            { window: '5h', remainingFraction: 1 },
+            { window: 'weekly', remainingFraction: 0, resetTime: null },
+          ],
+        },
+      },
+    })
+    expect(redacted.quota.gemini?.resetAt).toBeUndefined()
+    expect(redacted.quota.gemini?.windows).toMatchObject([
+      { window: '5h', remainingPercent: 100, resetAt: undefined },
+      { window: 'weekly', remainingPercent: 0, resetAt: undefined },
+    ])
+  })
+
   it('redactAccountForSidebar carries windows when cachedQuota has them', () => {
     const redacted = redactAccountForSidebar({
       index: 0,

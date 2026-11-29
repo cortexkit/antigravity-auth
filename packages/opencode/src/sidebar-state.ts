@@ -605,7 +605,7 @@ export interface SidebarAccountRedactionInput {
       windows?: Array<{
         window: 'weekly' | '5h'
         remainingFraction: number
-        resetTime: string
+        resetTime?: string | null
       }>
     }
     'non-gemini'?: {
@@ -614,7 +614,7 @@ export interface SidebarAccountRedactionInput {
       windows?: Array<{
         window: 'weekly' | '5h'
         remainingFraction: number
-        resetTime: string
+        resetTime?: string | null
       }>
     }
     // Reported only by paid Pro accounts with the Argon weekly allowance.
@@ -624,7 +624,7 @@ export interface SidebarAccountRedactionInput {
       windows?: Array<{
         window: 'weekly' | '5h'
         remainingFraction: number
-        resetTime: string
+        resetTime?: string | null
       }>
     }
     // Legacy per-pool keys written by older versions of the plugin.
@@ -638,7 +638,7 @@ export interface SidebarAccountRedactionInput {
           windows?: Array<{
             window: 'weekly' | '5h'
             remainingFraction: number
-            resetTime: string
+            resetTime?: string | null
           }>
         }
       | undefined
@@ -795,7 +795,7 @@ export function projectQuotaPoolForSidebar(
     windows?: ReadonlyArray<{
       window: 'weekly' | '5h'
       remainingFraction: number
-      resetTime: string
+      resetTime?: string | null
     }>
   },
   checkedAt?: number,

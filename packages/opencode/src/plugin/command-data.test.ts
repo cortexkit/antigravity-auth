@@ -62,6 +62,36 @@ function makeProjectionFixture(options: { accounts: AccountFixture[] }) {
 }
 
 describe('projectCommandAccountRows', () => {
+  it('projects menu window balances without turning unknown resets into dates', () => {
+    const storage: CommandDataAccountStorage = {
+      version: 4,
+      activeIndex: 0,
+      accounts: [
+        {
+          refreshToken: 'refresh-a',
+          addedAt: 0,
+          lastUsed: 0,
+          cachedQuota: {
+            gemini: {
+              modelCount: 1,
+              remainingFraction: 0,
+              windows: [
+                { window: '5h', remainingFraction: 1 },
+                { window: 'weekly', remainingFraction: 0, resetTime: null },
+              ],
+            },
+          },
+        },
+      ],
+    }
+    const quota = projectCommandAccountRows(storage)[0]?.quota[0]
+    expect(quota?.resetAt).toBeUndefined()
+    expect(quota?.windows).toMatchObject([
+      { window: '5h', remainingPercent: 100, resetAt: undefined },
+      { window: 'weekly', remainingPercent: 0, resetAt: undefined },
+    ])
+  })
+
   it('returns privacy-safe rows with ordinal labels, both quota groups, percentages and reset times', () => {
     const storage = makeProjectionFixture({
       accounts: [

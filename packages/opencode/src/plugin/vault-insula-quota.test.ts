@@ -479,6 +479,39 @@ describe('insula vault quota', () => {
     ).toBeUndefined()
   })
 
+  it('keeps undated insula windows without borrowing a less constrained reset', () => {
+    const normalized = normalizeVaultInsulaQuota(
+      entry({
+        usage: {
+          extraRateWindows: [
+            {
+              id: 'gemini-5h',
+              window: { usedPercent: 20, resetsAt: RESET_5H },
+            },
+            { id: 'gemini-weekly', window: { usedPercent: 100 } },
+            { id: '3p-weekly', window: { usedPercent: 0 } },
+          ],
+        },
+      }),
+      { fetchedAt: FETCHED },
+    )
+    expect(normalized?.quota.groups).toStrictEqual({
+      gemini: {
+        modelCount: 0,
+        remainingFraction: 0,
+        windows: [
+          { window: '5h', remainingFraction: 0.8, resetTime: RESET_5H },
+          { window: 'weekly', remainingFraction: 0 },
+        ],
+      },
+      'non-gemini': {
+        modelCount: 0,
+        remainingFraction: 1,
+        windows: [{ window: 'weekly', remainingFraction: 1 }],
+      },
+    })
+  })
+
   it('maps the confirmed argon weekly bucket to its own pool without touching gemini', () => {
     const normalized = normalizeVaultInsulaQuota(
       entry({

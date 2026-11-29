@@ -1144,6 +1144,7 @@ describe('account-store quota service', () => {
       assertGrantCurrent?: ReturnType<
         typeof createLocalAccountCredentials
       >['assertGrantCurrent']
+      summaryResponse?: unknown
     } = {},
   ) {
     options.trace?.('modules-start')
@@ -1245,21 +1246,23 @@ describe('account-store quota service', () => {
         await onRequest?.(bearer)
         if (url.includes('retrieveUserQuotaSummary')) {
           return new Response(
-            JSON.stringify({
-              groups: [
-                {
-                  displayName: 'Gemini',
-                  buckets: [
-                    {
-                      bucketId: 'gemini-weekly',
-                      remainingFraction: 0.25,
-                      window: 'weekly',
-                      resetTime: '2030-01-01T00:00:00Z',
-                    },
-                  ],
-                },
-              ],
-            }),
+            JSON.stringify(
+              options.summaryResponse ?? {
+                groups: [
+                  {
+                    displayName: 'Gemini',
+                    buckets: [
+                      {
+                        bucketId: 'gemini-weekly',
+                        remainingFraction: 0.25,
+                        window: 'weekly',
+                        resetTime: '2030-01-01T00:00:00Z',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ),
             { status: 200 },
           )
         }
@@ -1291,6 +1294,104 @@ describe('account-store quota service', () => {
     const [rowA, rowB] = await store.rows()
     expect(rowB?.quota.status).toBe('present')
     expect(rowA?.quota.status).toBe('absent')
+  })
+
+  it('persists a quota reading when unused buckets omit resetTime', async () => {
+    const store = await storeService(undefined, {
+      summaryResponse: {
+        groups: [
+          {
+            displayName: 'Gemini Models',
+            description: 'Models within this group: Gemini 4 Neon',
+            buckets: [
+              {
+                bucketId: 'gemini-weekly',
+                displayName: 'Weekly Limit Remaining',
+                window: 'weekly',
+                resetTime: '2030-01-08T00:00:00Z',
+                remainingFraction: 0.875,
+              },
+              {
+                bucketId: 'gemini-5h',
+                displayName: 'Five Hour Limit Remaining',
+                window: '5h',
+                resetTime: '2030-01-01T05:00:00Z',
+                remainingFraction: 0.94,
+              },
+            ],
+          },
+          {
+            displayName: 'Claude and GPT models',
+            description: 'Models within this group: Claude Opus 5.5',
+            buckets: [
+              {
+                bucketId: '3p-weekly',
+                displayName: 'Weekly Limit Remaining',
+                window: 'weekly',
+                remainingFraction: 1,
+              },
+              {
+                bucketId: '3p-5h',
+                displayName: 'Five Hour Limit Remaining',
+                window: '5h',
+                remainingFraction: 1,
+              },
+            ],
+          },
+        ],
+      },
+    })
+    try {
+      const [rowA] = await store.rows()
+      const report = await store.service.checkStoreQuota([rowA!.ref])
+      expect(report).toEqual({ checked: 1, notChecked: 0 })
+      const [persisted] = await store.rows()
+      expect(persisted?.quota.status).toBe('present')
+      if (persisted?.quota.status !== 'present')
+        throw new Error('expected quota')
+      expect(
+        persisted.quota.quota.cachedQuota?.['non-gemini']?.windows,
+      ).toEqual([
+        { window: '5h', remainingFraction: 1 },
+        { window: 'weekly', remainingFraction: 1 },
+      ])
+    } finally {
+      await store.service.dispose()
+    }
+  })
+
+  it('loads local-store window balances when resetTime is absent or null', async () => {
+    const checkedAt = 1_700_000_000_000
+    const store = await storeService(undefined, {
+      seed: async (repository) => {
+        const read = await repository.read()
+        if (read.status !== 'ready') throw new Error('store is not ready')
+        await repository.recordQuota(read.rows[0]!.ref, {
+          schemaVersion: 1,
+          cachedQuotaUpdatedAt: checkedAt,
+          cachedQuota: {
+            gemini: {
+              modelCount: 1,
+              remainingFraction: 0,
+              windows: [
+                { window: '5h', remainingFraction: 1 },
+                { window: 'weekly', remainingFraction: 0, resetTime: null },
+              ],
+            },
+          },
+        })
+      },
+    })
+    try {
+      expect(
+        store.manager.getAccounts()[0]?.cachedQuota?.gemini?.windows,
+      ).toStrictEqual([
+        { window: '5h', remainingFraction: 1 },
+        { window: 'weekly', remainingFraction: 0 },
+      ])
+    } finally {
+      await store.service.dispose()
+    }
   })
 
   it('discards deferred quota metadata after local authority changes without vetoing an admitted successor save', async () => {

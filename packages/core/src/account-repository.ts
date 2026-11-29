@@ -1006,7 +1006,17 @@ export function rateLimitReadingUpdateOf(
           ? { remainingFraction: group.remainingFraction }
           : {}),
         ...(group.resetTime != null ? { resetTime: group.resetTime } : {}),
-        ...(group.windows != null ? { windows: group.windows } : {}),
+        ...(group.windows != null
+          ? {
+              windows: group.windows.map((window) => ({
+                window: window.window,
+                remainingFraction: window.remainingFraction,
+                ...(window.resetTime != null
+                  ? { resetTime: window.resetTime }
+                  : {}),
+              })),
+            }
+          : {}),
       }
   }
   return {

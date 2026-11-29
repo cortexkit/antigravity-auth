@@ -54,6 +54,29 @@ describe('Antigravity quota presentation', () => {
     )
   })
 
+  it('shows window balances without inventing reset information', () => {
+    const quota: QuotaState = {
+      schemaVersion: 1,
+      cachedQuotaUpdatedAt: NOW,
+      cachedQuota: {
+        gemini: {
+          modelCount: 1,
+          remainingFraction: 0,
+          windows: [
+            { window: '5h', remainingFraction: 1 },
+            { window: 'weekly', remainingFraction: 0, resetTime: null },
+          ],
+        },
+      },
+    }
+    expect(
+      projectAntigravityQuota(quota)?.limits.map((limit) => limit.resetsAt),
+    ).toEqual([undefined, undefined])
+    expect(formatAntigravityQuota(quota, { now: NOW })).toBe(
+      'Gemini 5h 100% left · Gemini 7d 0% left',
+    )
+  })
+
   it('omits percentages whose reading age is unknown', () => {
     const undated = reading()
     delete undated.cachedQuotaUpdatedAt

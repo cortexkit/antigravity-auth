@@ -45,6 +45,7 @@ import {
   decodeManagementRecord,
   decodeTransferFile,
   mergeRateLimitResets,
+  rateLimitReadingUpdateOf,
   replacementInputDigest,
   utcDay,
 } from './account-repository.ts'
@@ -92,6 +93,27 @@ function fingerprint(seed: string): StoredFingerprint {
 }
 
 describe('issue69 locked reading clears', () => {
+  it('preserves undated window balances in the repository rate-limit reading', () => {
+    const reading = rateLimitReadingUpdateOf({
+      schemaVersion: 1,
+      cachedQuotaUpdatedAt: 1_700_000_000_000,
+      cachedQuota: {
+        gemini: {
+          modelCount: 1,
+          remainingFraction: 0,
+          windows: [
+            { window: '5h', remainingFraction: 1 },
+            { window: 'weekly', remainingFraction: 0, resetTime: null },
+          ],
+        },
+      },
+    })
+    expect(reading.quota?.gemini?.windows).toStrictEqual([
+      { window: '5h', remainingFraction: 1 },
+      { window: 'weekly', remainingFraction: 0 },
+    ])
+  })
+
   it(
     'a local repository fences a stale rate-limit snapshot but accepts a newer mark',
     async () => {

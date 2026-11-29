@@ -382,7 +382,9 @@ function quotaOf(row: AccountRow): CachedQuota | undefined {
             windows: group.windows.map((window) => ({
               window: window.window,
               remainingFraction: window.remainingFraction,
-              resetTime: window.resetTime,
+              ...(typeof window.resetTime === 'string'
+                ? { resetTime: window.resetTime }
+                : {}),
             })),
           }
         : {}),

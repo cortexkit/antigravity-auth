@@ -77,7 +77,7 @@ export function reportVaultExhaustion(
     return
   let proof: VaultExhaustionProof | undefined
   for (const window of input.quota?.windows ?? []) {
-    if (window.remainingFraction !== 0) continue
+    if (window.remainingFraction !== 0 || !window.resetTime) continue
     const scope = routingQuotaScope(input.group, window.window)
     const resetsAt = Date.parse(window.resetTime)
     if (!scope || !Number.isFinite(resetsAt) || resetsAt <= now) continue

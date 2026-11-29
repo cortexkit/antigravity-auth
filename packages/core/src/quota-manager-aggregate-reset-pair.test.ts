@@ -51,3 +51,28 @@ it('uses the latest reset when models tie for minimum remaining quota', () => {
     aggregateQuota({ ...later, ...earlier }).groups.gemini?.resetTime,
   ).toBe(laterReset)
 })
+
+it.each([
+  {},
+  { resetTime: null },
+])('does not borrow a reset from a less constrained model (%o)', (undated) => {
+  const empty = {
+    'gemini-3.1-pro-low': { quotaInfo: { remainingFraction: 0, ...undated } },
+  }
+  const available = {
+    'gemini-3.5-flash-low': {
+      quotaInfo: { remainingFraction: 0.7, resetTime: '2099-01-01T06:00:00Z' },
+    },
+  }
+  for (const models of [
+    { ...empty, ...available },
+    { ...available, ...empty },
+  ]) {
+    const quota = aggregateQuota(models)
+    expect(quota.groups.gemini?.remainingFraction).toBe(0)
+    expect(quota.groups.gemini?.resetTime).toBeUndefined()
+    expect(
+      quota.perModel?.find((entry) => entry.remainingFraction === 0)?.resetTime,
+    ).toBeUndefined()
+  }
+})

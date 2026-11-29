@@ -152,6 +152,58 @@ it('clears a quota mark after the window that admitted it reports room', () => {
   expect(row.rateLimitCause?.[key]).toBeUndefined()
 })
 
+it('counts both undated windows with room as a complete reading', () => {
+  const { pool, row, moveTo } = manager()
+  pool.markRateLimitedWithReason(row, 'gemini', model, 'QUOTA_EXHAUSTED')
+  expect(row.rateLimitCause?.[key]).toBe('quota')
+  expect(row.rateLimitWindow?.[key]).toBeUndefined()
+  moveTo(start + 1_000)
+  expect(
+    pool.updateQuotaCache(0, {
+      gemini: {
+        remainingFraction: 1,
+        modelCount: 1,
+        windows: [
+          { window: '5h', remainingFraction: 1 },
+          { window: 'weekly', remainingFraction: 1, resetTime: null },
+        ],
+      },
+    }),
+  ).toBe(true)
+  expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+  expect(row.rateLimitCause?.[key]).toBeUndefined()
+})
+
+it('does not extend or tag a quota mark from an undated empty window', () => {
+  const { pool, row, moveTo } = manager()
+  const undated = {
+    gemini: {
+      remainingFraction: 0,
+      modelCount: 1,
+      windows: [
+        { window: '5h', remainingFraction: 0, resetTime: null },
+        { window: 'weekly', remainingFraction: 0 },
+      ],
+    },
+  } satisfies NonNullable<AccountStorageV4['accounts'][number]['cachedQuota']>
+  expect(pool.updateQuotaCache(0, undated)).toBe(true)
+  const wait = pool.markRateLimitedWithReason(
+    row,
+    'gemini',
+    model,
+    'QUOTA_EXHAUSTED',
+    5 * hour,
+  )
+  expect(wait).toBeLessThan(5 * hour)
+  expect(row.rateLimitResetTimes[key]).toBe(start + wait)
+  expect(row.rateLimitWindow?.[key]).toBeUndefined()
+
+  moveTo(start + 1_000)
+  expect(pool.updateQuotaCache(0, undated)).toBe(true)
+  expect(row.rateLimitResetTimes[key]).toBe(start + wait)
+  expect(row.rateLimitWindow?.[key]).toBeUndefined()
+})
+
 it.each([
   ['long', MAX_QUOTA_EXHAUSTED_BACKOFF_MS + hour, false],
   ['short', MAX_QUOTA_EXHAUSTED_BACKOFF_MS, true],

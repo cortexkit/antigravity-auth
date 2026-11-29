@@ -977,6 +977,52 @@ describe('quota codec', () => {
     expect(QUOTA_CODEC.validate(wire)).toBe(true)
   })
 
+  it('accepts quota windows without resetTime or with null resetTime', () => {
+    const wire: JsonObject = {
+      schemaVersion: 1,
+      cachedQuota: {
+        gemini: {
+          modelCount: 2,
+          remainingFraction: 0.875,
+          resetTime: '2026-12-05T12:18:18Z',
+          windows: [
+            {
+              window: '5h',
+              remainingFraction: 0.94,
+              resetTime: '2026-11-29T11:30:19Z',
+            },
+            {
+              window: 'weekly',
+              remainingFraction: 0.875,
+              resetTime: '2026-12-05T12:18:18Z',
+            },
+          ],
+        },
+        'non-gemini': {
+          modelCount: 3,
+          remainingFraction: 1,
+          windows: [
+            { window: '5h', remainingFraction: 1 },
+            { window: 'weekly', remainingFraction: 1, resetTime: null },
+          ],
+        },
+      },
+      cachedQuotaUpdatedAt: 1795934000000,
+    }
+    expect(QUOTA_CODEC.validate(wire)).toBe(true)
+    const decoded = decodeQuotaState(json(wire))
+    expect(encodeQuotaState(decoded)).toEqual(wire)
+    expect(
+      Object.hasOwn(
+        decoded.cachedQuota?.['non-gemini']?.windows?.[0] ?? {},
+        'resetTime',
+      ),
+    ).toBe(false)
+    expect(
+      decoded.cachedQuota?.['non-gemini']?.windows?.[1]?.resetTime,
+    ).toBeNull()
+  })
+
   const cases: Array<[string, unknown, string]> = [
     ['a newer schema version', { schemaVersion: 3 }, '$.schemaVersion'],
     [

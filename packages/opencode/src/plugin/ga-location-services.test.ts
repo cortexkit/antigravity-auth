@@ -546,6 +546,41 @@ describe('GA account state', () => {
     expect(undated.status.checkedAt).toBeNull()
   })
 
+  it('carries stored quota windows without requiring reset dates', async () => {
+    const repository = new MemoryRepository([
+      row(A, {
+        quota: {
+          status: 'present',
+          quota: {
+            schemaVersion: 1,
+            cachedQuotaUpdatedAt: 1_700_000_000_000,
+            cachedQuota: {
+              gemini: {
+                modelCount: 1,
+                remainingFraction: 0,
+                windows: [
+                  { window: '5h', remainingFraction: 1 },
+                  { window: 'weekly', remainingFraction: 0, resetTime: null },
+                ],
+              },
+            },
+          },
+        },
+      }),
+    ])
+    const read = await stateSource(repository).read({
+      scope: sessionless,
+      signal: new AbortController().signal,
+    })
+    if (read.accounts.kind !== 'complete') throw new Error('over limit')
+    expect(
+      read.accounts.rows[0]?.row.cachedQuota?.gemini?.windows,
+    ).toStrictEqual([
+      { window: '5h', remainingFraction: 1 },
+      { window: 'weekly', remainingFraction: 0 },
+    ])
+  })
+
   it('reports an unknown access block when metadata was dropped', () => {
     expect(
       accessBlockOf(
