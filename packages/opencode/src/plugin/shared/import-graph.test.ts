@@ -170,6 +170,7 @@ describe('shared request engine import graph', () => {
         'accessTokenExpired',
         'calculateBackoffMs',
         'computeSoftQuotaCacheTtlMs',
+        'currentSoftQuotaReading',
         'getPublicModelDefinitions',
         'getQuotaKey',
         'getResolverAliasMap',

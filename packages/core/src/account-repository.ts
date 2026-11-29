@@ -630,7 +630,9 @@ function mergeSameCredential(
     stored.rateLimitRemovedAt ||
     incoming.rateLimitRemovedAt ||
     stored.rateLimitWindow ||
-    incoming.rateLimitWindow
+    incoming.rateLimitWindow ||
+    stored.rateLimitCause ||
+    incoming.rateLimitCause
   ) {
     const fenced = fenceRateLimitRemovals(
       { ...stored, rateLimitClearedAt: clearedAt },
@@ -641,11 +643,14 @@ function mergeSameCredential(
       incoming.rateLimitResetTimes ?? {},
       incoming.rateLimitWrittenAt ?? {},
       incoming.rateLimitWindow,
+      incoming.rateLimitCause,
     )
     out.rateLimitResetTimes = merged.rateLimitResetTimes
     out.rateLimitWrittenAt = merged.rateLimitWrittenAt
     if (merged.rateLimitWindow) out.rateLimitWindow = merged.rateLimitWindow
     else delete out.rateLimitWindow
+    if (merged.rateLimitCause) out.rateLimitCause = merged.rateLimitCause
+    else delete out.rateLimitCause
     if (merged.rateLimitRemovedAt)
       out.rateLimitRemovedAt = merged.rateLimitRemovedAt
     else delete out.rateLimitRemovedAt
@@ -847,6 +852,7 @@ export function applyRateLimitObservation(
   resets: Readonly<StoredRateLimitResetTimes>,
   writtenAt: Readonly<StoredRateLimitResetTimes> = {},
   windows?: Readonly<ProviderMetadata['rateLimitWindow']>,
+  causes?: Readonly<ProviderMetadata['rateLimitCause']>,
 ): ProviderMetadata {
   metadata = fenceRateLimitRemovals(metadata)
   const clearedAt = metadata.rateLimitClearedAt ?? undefined
@@ -855,6 +861,10 @@ export function applyRateLimitObservation(
   const storedWindows =
     metadata.rateLimitWindow || windows
       ? { ...metadata.rateLimitWindow }
+      : undefined
+  const storedCauses =
+    metadata.rateLimitCause || causes
+      ? { ...metadata.rateLimitCause }
       : undefined
   for (const [key, reset] of Object.entries(resets)) {
     const stamp = writtenAt[key] ?? undefined
@@ -866,7 +876,7 @@ export function applyRateLimitObservation(
 
     const prior = storedResets[key]
     const priorStamp = typeof prior === 'number' ? storedWrites[key] : undefined
-    // Only a clear can shorten a backoff. Keep the winning reset's stamp and window together.
+    // Only a clear can shorten a backoff. Keep the winning reset and its evidence together.
     if (typeof prior === 'number') {
       if (reset === null || reset < prior) continue
       if (stamp === undefined && (priorStamp != null || reset === prior))
@@ -888,6 +898,11 @@ export function applyRateLimitObservation(
       if (reset !== null && window !== undefined) storedWindows[key] = window
       else delete storedWindows[key]
     }
+    const cause = causes?.[key]
+    if (storedCauses) {
+      if (reset !== null && cause !== undefined) storedCauses[key] = cause
+      else delete storedCauses[key]
+    }
   }
   const next: ProviderMetadata = {
     ...metadata,
@@ -896,6 +911,8 @@ export function applyRateLimitObservation(
   }
   if (storedWindows) next.rateLimitWindow = storedWindows
   else delete next.rateLimitWindow
+  if (storedCauses) next.rateLimitCause = storedCauses
+  else delete next.rateLimitCause
   if (next.rateLimitRemovedAt === undefined) delete next.rateLimitRemovedAt
   if (clearedAt !== undefined) {
     const state = {
@@ -903,6 +920,7 @@ export function applyRateLimitObservation(
       rateLimitWrittenAt: numericLimits(storedWrites),
       rateLimitClearedAt: clearedAt,
       rateLimitWindow: storedWindows,
+      rateLimitCause: storedCauses,
     }
     reconcileManualLimitClear(state)
     next.rateLimitResetTimes = state.rateLimitResetTimes
@@ -920,6 +938,7 @@ export function clearAccountLimits(
     rateLimitResetTimes: {},
     rateLimitWrittenAt: {},
     ...(metadata.rateLimitWindow ? { rateLimitWindow: {} } : {}),
+    ...(metadata.rateLimitCause ? { rateLimitCause: {} } : {}),
     rateLimitClearedAt: at,
   }
 }
@@ -937,6 +956,9 @@ export function applyRateLimitReadingUpdate(
     rateLimitClearedAt: metadata.rateLimitClearedAt ?? undefined,
     rateLimitWindow: metadata.rateLimitWindow
       ? { ...metadata.rateLimitWindow }
+      : undefined,
+    rateLimitCause: metadata.rateLimitCause
+      ? { ...metadata.rateLimitCause }
       : undefined,
     rateLimitRemovedAt: metadata.rateLimitRemovedAt
       ? { ...metadata.rateLimitRemovedAt }
@@ -964,6 +986,7 @@ export function applyRateLimitReadingUpdate(
     ...(state.rateLimitWindow
       ? { rateLimitWindow: state.rateLimitWindow }
       : {}),
+    ...(state.rateLimitCause ? { rateLimitCause: state.rateLimitCause } : {}),
     ...(state.rateLimitRemovedAt
       ? { rateLimitRemovedAt: state.rateLimitRemovedAt }
       : {}),
@@ -2679,6 +2702,8 @@ class StoreAccountRepository implements AccountRepository {
         m,
         resets,
         Object.fromEntries(Object.keys(resets).map((key) => [key, this.now()])),
+        undefined,
+        Object.fromEntries(Object.keys(resets).map((key) => [key, 'rate'])),
       ),
     )
   }

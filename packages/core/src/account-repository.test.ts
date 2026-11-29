@@ -512,6 +512,35 @@ describe('observations', () => {
     })
   })
 
+  it('takes the cause from the same observation as the later reset', () => {
+    const quota = applyRateLimitObservation(
+      accountMetadata,
+      { claude: 10_000 },
+      { claude: 100 },
+      { claude: 'weekly' },
+      { claude: 'quota' },
+    )
+    const shorterRate = applyRateLimitObservation(
+      quota,
+      { claude: 9_500 },
+      { claude: 200 },
+      undefined,
+      { claude: 'rate' },
+    )
+    expect(shorterRate).toEqual(quota)
+    const longerRate = applyRateLimitObservation(
+      quota,
+      { claude: 12_000 },
+      { claude: 99 },
+      undefined,
+      { claude: 'rate' },
+    )
+    expect(longerRate.rateLimitResetTimes?.claude).toBe(12_000)
+    expect(longerRate.rateLimitWrittenAt?.claude).toBe(99)
+    expect(longerRate.rateLimitWindow?.claude).toBeUndefined()
+    expect(longerRate.rateLimitCause?.claude).toBe('rate')
+  })
+
   it('counts usage on the UTC day of the clock and restarts on a new day', () => {
     const noon = Date.UTC(2026, 9, 7, 12)
     const same = applyUsage(
@@ -3808,13 +3837,24 @@ describe('issue69 legacy local upgrade', () => {
           try {
             await manager.flushSaveToDisk()
             metadataWrites = 0
-            if (pendingMark)
-              manager.markRateLimited(
-                manager.getAccounts()[0]!,
-                99_000_000,
+            if (pendingMark) {
+              const row = manager.getAccounts()[0]!
+              row.cachedQuota = {
+                gemini: {
+                  modelCount: 1,
+                  remainingFraction: 0,
+                  resetTime: new Date(now + 99_000_000).toISOString(),
+                },
+              }
+              row.cachedQuotaUpdatedAt = now
+              manager.markRateLimitedWithReason(
+                row,
                 'gemini',
                 'gemini-3.8-flash',
+                'QUOTA_EXHAUSTED',
+                99_000_000,
               )
+            }
             now++
             manager.updateQuotaCache(0, {
               gemini: {

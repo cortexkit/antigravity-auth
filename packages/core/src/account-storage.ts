@@ -377,6 +377,10 @@ export function mergeAccountStorage(
         existingAcc.rateLimitWindow || acc.rateLimitWindow
           ? { ...existingAcc.rateLimitWindow }
           : undefined
+      const causes =
+        existingAcc.rateLimitCause || acc.rateLimitCause
+          ? { ...existingAcc.rateLimitCause }
+          : undefined
       for (const [key, reset] of Object.entries(
         acc.rateLimitResetTimes ?? {},
       )) {
@@ -394,6 +398,11 @@ export function mergeAccountStorage(
           if (window === undefined) delete windows[key]
           else windows[key] = window
         }
+        if (causes) {
+          const cause = acc.rateLimitCause?.[key]
+          if (cause === undefined) delete causes[key]
+          else causes[key] = cause
+        }
       }
       const merged: AccountMetadataV3 = {
         ...existingAcc,
@@ -403,6 +412,7 @@ export function mergeAccountStorage(
         rateLimitResetTimes: rates,
         rateLimitWrittenAt: written,
         rateLimitWindow: windows,
+        rateLimitCause: causes,
         lastUsed: Math.max(existingAcc.lastUsed || 0, acc.lastUsed || 0),
         accountIneligible: eligibilitySource.accountIneligible,
         accountIneligibleAt: eligibilitySource.accountIneligibleAt,

@@ -7,6 +7,9 @@
 - If OpenCode cannot confirm that it saved a vault rate limit, it logs the failure and retries the next time it saves account state (issue #116, thanks @iceteaSA).
 - On shutdown, OpenCode retries local-store writes blocked by a lock and reports any it cannot save, including pending rate-limit resets (issue #117, thanks @iceteaSA).
 - `store relocate` now moves the account store only in the requested direction. If it is already in the destination folder, the command leaves it and any pre-move backup untouched (issue #115, thanks @iceteaSA).
+- When OpenCode checks quota using the model list, the reset time now comes from the model with the least quota left; if models tie, it uses the later reset (issue #114, thanks @iceteaSA).
+- After a quota window resets, OpenCode no longer keeps the account out of rotation based on that window’s old reading (issue #113, thanks @iceteaSA).
+- A quota check no longer cuts short a request-rate wait just because there is quota left (issue #108, thanks @iceteaSA).
 
 ## [3.2.4] - 2026-11-28
 

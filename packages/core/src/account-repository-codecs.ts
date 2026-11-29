@@ -493,6 +493,7 @@ const metadataShape = {
   rateLimitResetTimes: optional(nullable(mapOf(nullable(finiteNumber)))),
   rateLimitWrittenAt: optional(nullable(mapOf(nullable(finiteNumber)))),
   rateLimitWindow: optional(mapOf(enumOf(['weekly', '5h'] as const))),
+  rateLimitCause: optional(nullable(mapOf(enumOf(['quota', 'rate'] as const)))),
   rateLimitRemovedAt: optional(mapOf(finiteNumber)),
   rateLimitClearedAt: optional(nullable(finiteNumber)),
   coolingDownUntil: optional(nullable(finiteNumber)),

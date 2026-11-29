@@ -204,8 +204,19 @@ describe('issue69 dated quota evidence', () => {
 
   for (const legacy of [false, true]) {
     it(`issue69 a newer positive reading clears ${legacy ? 'a legacy' : 'a current'} mark immediately`, () => {
-      const { pool, row, advance } = manager(undefined, true, legacy)
-      if (!legacy) pool.markRateLimited(row, long, 'gemini', model)
+      const { pool, row, advance } = manager(
+        legacy ? undefined : 0,
+        true,
+        legacy,
+      )
+      if (!legacy)
+        pool.markRateLimitedWithReason(
+          row,
+          'gemini',
+          model,
+          'QUOTA_EXHAUSTED',
+          long,
+        )
       expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
       advance(1)
       pool.updateQuotaCache(0, {
@@ -225,8 +236,14 @@ describe('issue69 dated quota evidence', () => {
     'missing',
     'disabled',
   ] as const)('weekly mark stays when the weekly bucket is %s, then clears when enabled with quota', (weekly) => {
-    const { pool, row, advance } = manager()
-    pool.markRateLimited(row, long, 'gemini', model)
+    const { pool, row, advance } = manager(0)
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      long,
+    )
     advance(1)
     const partial =
       weekly === 'disabled'
@@ -268,9 +285,15 @@ describe('issue69 dated quota evidence', () => {
   })
 
   it('keeps the later five-hour mark when only weekly quota returns', () => {
-    const { pool, row, advance } = manager()
+    const { pool, row, advance } = manager(0)
     const reset = start + 4 * hour
-    pool.markRateLimited(row, 60_000, 'gemini', model)
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      60_000,
+    )
     advance(1)
     pool.updateQuotaCache(
       0,
@@ -352,14 +375,26 @@ describe('issue69 dated quota evidence', () => {
         },
       ),
     )
-    pool.markRateLimited(row, retry, 'gemini', model)
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      retry,
+    )
     expect(row.rateLimitResetTimes[key]).toBe(start + retry)
     expect(row.rateLimitWindow?.[key]).toBe(window)
   })
 
   it('keeps a Gemini mark extended to a weekly reset when five-hour quota returns near the reset', () => {
-    const { pool, row, advance } = manager()
-    pool.markRateLimited(row, 60_000, 'gemini', model)
+    const { pool, row, advance } = manager(0)
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      60_000,
+    )
     advance(1)
     pool.updateQuotaCache(
       0,
@@ -466,7 +501,16 @@ describe('issue69 dated quota evidence', () => {
   it('needs both third-party windows to clear an untagged Claude mark', () => {
     const { pool, row, advance } = manager()
     const claude = 'claude-sonnet-5-5-low'
-    pool.markRateLimited(row, hour, 'claude', claude)
+    pool.updateQuotaCache(0, {
+      'non-gemini': { modelCount: 1, remainingFraction: 0 },
+    })
+    pool.markRateLimitedWithReason(
+      row,
+      'claude',
+      claude,
+      'QUOTA_EXHAUSTED',
+      hour,
+    )
     advance(1)
     pool.updateQuotaCache(0, {
       'non-gemini': {
@@ -491,7 +535,16 @@ describe('issue69 dated quota evidence', () => {
     const { pool, row, advance } = manager()
     const argon = 'gemini-4-argon-medium'
     const argonKey = `gemini:${argon}`
-    pool.markRateLimited(row, hour, 'gemini', argon)
+    pool.updateQuotaCache(0, {
+      'gemini-argon': { modelCount: 1, remainingFraction: 0 },
+    })
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      argon,
+      'QUOTA_EXHAUSTED',
+      hour,
+    )
     advance(1)
     pool.updateQuotaCache(0, {
       'gemini-argon': { remainingFraction: 1, modelCount: 1 },
@@ -511,7 +564,16 @@ describe('issue69 dated quota evidence', () => {
 
   it('issue69 a later dated empty reading walls through its own reset', () => {
     const { pool, advance, row } = manager(1)
-    pool.markRateLimited(row, 60_000, 'gemini', model)
+    pool.updateQuotaCache(0, {
+      gemini: { modelCount: 1, remainingFraction: 0 },
+    })
+    pool.markRateLimitedWithReason(
+      row,
+      'gemini',
+      model,
+      'QUOTA_EXHAUSTED',
+      60_000,
+    )
     advance(1)
     pool.updateQuotaCache(0, {
       gemini: {
@@ -546,7 +608,8 @@ describe('issue69 dated quota evidence', () => {
       ),
     ).toBe(long)
     pool.markRateLimited(row, long, 'claude', 'claude-sonnet-5-5-low')
-    pool.markRateLimited(row, long, 'gemini', model)
+    row.rateLimitResetTimes[key] = start + long
+    row.rateLimitWrittenAt = { ...row.rateLimitWrittenAt, [key]: start }
     advance(1)
     pool.updateQuotaCache(0, {
       gemini: {
@@ -2866,7 +2929,7 @@ describe('AccountSelector soft-quota scoping and selectable wait tests', () => {
       ),
     ).toBeNull()
 
-    // 5. stale: multi-account pool over soft quota with resetTime in the past
+    // 5. stale: resetTime in the past means the old quota reading no longer blocks
     selector.resetAccounts([
       {
         index: 0,
@@ -2906,7 +2969,7 @@ describe('AccountSelector soft-quota scoping and selectable wait tests', () => {
         TTL,
         'gemini-3-flash',
       ),
-    ).toBeNull()
+    ).toBe(0)
   })
 
   it('strictly excludes accountIneligible and verificationRequired accounts across sticky / roundrobin / hybrid / pinned / proactive selection', () => {

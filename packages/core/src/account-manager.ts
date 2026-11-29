@@ -43,6 +43,7 @@ import type {
   AccountStorageV4,
   CooldownReason,
   AccountModelFamily as ModelFamily,
+  RateLimitCause,
   RateLimitStateV3,
 } from './account-types.ts'
 import { formatRefreshParts, parseRefreshParts } from './auth.ts'
@@ -225,6 +226,7 @@ interface PendingRowWrite {
   rateLimits: Map<string, number | 'clear'>
   rateLimitWrittenAt?: Record<string, number>
   rateLimitWindow?: ProviderMetadata['rateLimitWindow']
+  rateLimitCause?: ProviderMetadata['rateLimitCause']
   readingUpdate?: RateLimitReadingUpdate
   cooldown?: { value: CooldownObservation }
   switchReason?: LastSwitchReason
@@ -251,6 +253,7 @@ function applyPendingRowWrite(
       resets,
       pending.rateLimitWrittenAt,
       pending.rateLimitWindow,
+      pending.rateLimitCause,
     )
   }
   if (cleared.length > 0 && next.rateLimitResetTimes != null) {
@@ -260,11 +263,14 @@ function applyPendingRowWrite(
     for (const key of cleared) delete written[key]
     const windows = next.rateLimitWindow && { ...next.rateLimitWindow }
     if (windows) for (const key of cleared) delete windows[key]
+    const causes = next.rateLimitCause && { ...next.rateLimitCause }
+    if (causes) for (const key of cleared) delete causes[key]
     next = {
       ...next,
       rateLimitResetTimes: rates,
       rateLimitWrittenAt: written,
       ...(windows ? { rateLimitWindow: windows } : {}),
+      ...(causes ? { rateLimitCause: causes } : {}),
     }
   }
   // A pending mark can arrive after the quota write. Do not reconcile it
@@ -563,6 +569,7 @@ export class AccountManager {
             rateLimitResetTimes: { ...acc.rateLimitResetTimes },
             rateLimitWrittenAt: { ...acc.rateLimitWrittenAt },
             rateLimitWindow: acc.rateLimitWindow && { ...acc.rateLimitWindow },
+            rateLimitCause: acc.rateLimitCause && { ...acc.rateLimitCause },
             rateLimitRemovedAt: acc.rateLimitRemovedAt && {
               ...acc.rateLimitRemovedAt,
             },
@@ -705,6 +712,11 @@ export class AccountManager {
             pending.rateLimitWindow[key] = window
           } else if (pending.rateLimitWindow)
             delete pending.rateLimitWindow[key]
+          const cause = account.rateLimitCause?.[key]
+          if (cause !== undefined) {
+            pending.rateLimitCause ??= {}
+            pending.rateLimitCause[key] = cause
+          } else if (pending.rateLimitCause) delete pending.rateLimitCause[key]
         }),
       readingUpdate: (account, reading) =>
         this.queueRowWrite(account, (pending) => {
@@ -826,6 +838,9 @@ export class AccountManager {
         ),
       ),
       rateLimitWindow: meta?.rateLimitWindow && { ...meta.rateLimitWindow },
+      rateLimitCause: meta?.rateLimitCause
+        ? { ...meta.rateLimitCause }
+        : undefined,
       rateLimitRemovedAt: meta?.rateLimitRemovedAt && {
         ...meta.rateLimitRemovedAt,
       },
@@ -1063,6 +1078,7 @@ export class AccountManager {
         delete prior.rateLimitResetTimes[key]
         if (prior.rateLimitWrittenAt) delete prior.rateLimitWrittenAt[key]
         if (prior.rateLimitWindow) delete prior.rateLimitWindow[key]
+        if (prior.rateLimitCause) delete prior.rateLimitCause[key]
       }
     }
     if (pending?.cooldown === undefined) {
@@ -1206,6 +1222,11 @@ export class AccountManager {
           if (window !== undefined) {
             newer.rateLimitWindow ??= {}
             newer.rateLimitWindow[rateKey] = window
+          }
+          const cause = failed.rateLimitCause?.[rateKey]
+          if (cause !== undefined) {
+            newer.rateLimitCause ??= {}
+            newer.rateLimitCause[rateKey] = cause
           }
         }
       }
@@ -1471,6 +1492,7 @@ export class AccountManager {
       rateLimitResetTimes: { ...a.rateLimitResetTimes },
       rateLimitWrittenAt: { ...a.rateLimitWrittenAt },
       rateLimitWindow: a.rateLimitWindow && { ...a.rateLimitWindow },
+      rateLimitCause: a.rateLimitCause && { ...a.rateLimitCause },
       rateLimitRemovedAt: a.rateLimitRemovedAt && { ...a.rateLimitRemovedAt },
     }))
   }
@@ -1598,8 +1620,9 @@ export class AccountManager {
     retryAfterMs: number,
     family: ModelFamily,
     model?: string | null,
+    cause?: RateLimitCause,
   ): void {
-    this.selection.markRateLimited(account, retryAfterMs, family, model)
+    this.selection.markRateLimited(account, retryAfterMs, family, model, cause)
   }
 
   /**
@@ -1910,6 +1933,7 @@ export class AccountManager {
         cachedQuotaUpdatedAt: a.cachedQuotaUpdatedAt,
         rateLimitWrittenAt: a.rateLimitWrittenAt && { ...a.rateLimitWrittenAt },
         rateLimitWindow: a.rateLimitWindow && { ...a.rateLimitWindow },
+        rateLimitCause: a.rateLimitCause && { ...a.rateLimitCause },
         rateLimitRemovedAt: a.rateLimitRemovedAt && { ...a.rateLimitRemovedAt },
         rateLimitClearedAt: a.rateLimitClearedAt,
         capturedTierId: a.capturedTierId,

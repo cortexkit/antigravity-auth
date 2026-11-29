@@ -23,6 +23,8 @@ export interface RateLimitStateV3 {
   [key: string]: number | undefined
 }
 
+export type RateLimitCause = 'quota' | 'rate'
+
 export type AccountSelectionStrategy = 'sticky' | 'round-robin' | 'hybrid'
 
 export type CooldownReason =
@@ -43,6 +45,7 @@ export interface AccountMetadataV3 {
   rateLimitResetTimes?: RateLimitStateV3
   rateLimitWrittenAt?: RateLimitStateV3
   rateLimitWindow?: Record<string, '5h' | 'weekly'>
+  rateLimitCause?: Record<string, RateLimitCause>
   rateLimitRemovedAt?: Record<string, number>
   rateLimitClearedAt?: number
   coolingDownUntil?: number

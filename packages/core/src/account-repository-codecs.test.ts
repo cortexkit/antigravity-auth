@@ -80,6 +80,10 @@ function fullMetadataWire(): JsonObject {
       'gemini-cli': 1_700_000_200_000,
       'gemini-antigravity:gemini-3-pro': 1_700_000_300_000,
     },
+    rateLimitCause: {
+      claude: 'rate',
+      'gemini-antigravity:gemini-3-pro': 'quota',
+    },
     coolingDownUntil: 1_700_000_400_000,
     cooldownReason: 'project-error',
     label: 'work laptop',
