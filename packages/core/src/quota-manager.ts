@@ -564,25 +564,21 @@ export function aggregateQuota(
 
     const existing = groups[group]
     const nextCount = (existing?.modelCount ?? 0) + 1
-    const nextRemaining =
-      remainingFraction === undefined
-        ? existing?.remainingFraction
-        : existing?.remainingFraction === undefined
-          ? remainingFraction
-          : Math.min(existing.remainingFraction, remainingFraction)
-
+    let nextRemaining = existing?.remainingFraction
     let nextResetTime = existing?.resetTime
-    if (resetTimestamp !== null) {
-      if (!existing?.resetTime) {
+    // The reset belongs to the model with the lowest remaining quota.
+    if (remainingFraction !== undefined) {
+      if (nextRemaining === undefined || remainingFraction < nextRemaining) {
+        nextRemaining = remainingFraction
+        nextResetTime = resetTimestamp === null ? undefined : resetTime
+      } else if (
+        remainingFraction === nextRemaining &&
+        resetTimestamp !== null &&
+        resetTimestamp > (parseResetTime(nextResetTime) ?? -Infinity)
+      ) {
         nextResetTime = resetTime
-      } else {
-        const existingTimestamp = parseResetTime(existing.resetTime)
-        if (existingTimestamp === null || resetTimestamp < existingTimestamp) {
-          nextResetTime = resetTime
-        }
       }
     }
-
     groups[group] = {
       remainingFraction: nextRemaining,
       resetTime: nextResetTime,
