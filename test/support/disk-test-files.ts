@@ -93,6 +93,8 @@ export const DISK_TEST_FILES: Readonly<Record<string, string>> = {
     'Unreadable (chmod 000) records, atomic heartbeat publication, and utimes-controlled pre-boot record checks.',
   'packages/opencode/src/store-relocation.test.ts':
     'Account-store relocation: real fenced leases and locks, durable private store files (0600/0700), atomic pointer publication, and child processes that must keep their roots on disk.',
+  'packages/opencode/src/store-relocation-back-flag.test.ts':
+    'Account-store relocation direction: real store moves and byte comparisons of the forwarding pointer and pre-move backup.',
   'packages/opencode/src/runtime-layout.test.ts':
     'Vault-folder move: real fenced leases, durable private copies (0600/0700), hard links, and SIGKILL crash points.',
   'packages/opencode/src/runtime-layout-malformed-marker.test.ts':

@@ -728,14 +728,14 @@ describe('the default account-store operations', () => {
     const operations = createDefaultAccountStoreOperations()
     const id = await publishStore(configAnchor())
     expect(id).toBeString()
-    const forward = await operations.relocate?.()
+    const forward = await operations.relocate?.(false)
     expect(forward).toEqual({ status: 'completed', id: expect.any(String) })
     expect(readForwardedAccountStore(configAnchor())?.legacyPath).toBeDefined()
     // The store now binds at the state-home anchor, and the config anchor
     // forwards to it.
     await expect(publishedId(stateAnchor())).resolves.toBeString()
 
-    const back = await operations.relocate?.()
+    const back = await operations.relocate?.(true)
     expect(back).toEqual({ status: 'completed', id: expect.any(String) })
     // Going back makes the config anchor publish a store of its own again.
     // What the state-home anchor keeps then is the reverse move's own
