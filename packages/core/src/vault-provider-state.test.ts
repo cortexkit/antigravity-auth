@@ -13,6 +13,7 @@ import {
   type AntigravityVaultStateFs,
   type AntigravityVaultStateUpdate,
   type CommitVaultProviderStateInput,
+  type CommitVaultProviderStatesInput,
   commitVaultProviderState,
   commitVaultProviderStates,
   readVaultProviderState,
@@ -362,6 +363,72 @@ describe('vault provider-state identity binding', () => {
     expect((await readVaultProviderState(statePath)).accounts).toEqual({
       'account-b': before!,
     })
+  })
+})
+
+describe('vault provider-state batch bindings', () => {
+  const relabelled = { ...A, routeId: 'vault:b' }
+  const update = () => ({ metadata: { addedAt: 1, lastUsed: 2 } })
+
+  function commitBatch(
+    unlockedRoster: VaultRoster,
+    entries: CommitVaultProviderStatesInput['entries'],
+  ) {
+    return commitVaultProviderStates({
+      claustrum: { ...guard, readVaultRoster: async () => unlockedRoster },
+      fs,
+      rosterPath: join(dir, 'roster.json'),
+      statePath,
+      entries,
+      verify: async () => {
+        events.push('verify')
+      },
+    })
+  }
+
+  it('writes a relabelled route even if the unlocked roster is stale', async () => {
+    currentRoster = roster([row(relabelled)])
+    const results = await commitBatch(roster([row()]), [
+      { attribution: relabelled, update },
+    ])
+
+    expect(results[0]?.status).toBe('written')
+    expect((await readVaultProviderState(statePath)).accounts).toMatchObject({
+      [A.accountIdentity]: { observed: { routeId: relabelled.routeId } },
+    })
+  })
+
+  it('refuses an entry unbound in the locked roster', async () => {
+    const results = await commitBatch(roster([row(relabelled)]), [
+      { attribution: relabelled, update },
+    ])
+
+    expect(results).toMatchObject([
+      { status: 'refused', error: { kind: 'binding-stale' } },
+    ])
+    expect(events).toEqual(['roster-lock', 'roster-unlock'])
+    expect(await stored()).toBeUndefined()
+  })
+
+  it('refuses only the unbound entry in a mixed batch', async () => {
+    const unbound = {
+      ...A,
+      routeId: 'vault:b',
+      credentialId: 'cred-b',
+      accountIdentity: 'account-b',
+    }
+    const results = await commitBatch(roster([row(), row(unbound)]), [
+      { attribution: unbound, update },
+      { attribution: A, update },
+    ])
+
+    expect(results).toMatchObject([
+      { status: 'refused', error: { kind: 'binding-stale' } },
+      { status: 'written' },
+    ])
+    expect(
+      Object.keys((await readVaultProviderState(statePath)).accounts),
+    ).toEqual([A.accountIdentity])
   })
 })
 

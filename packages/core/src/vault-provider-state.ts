@@ -72,9 +72,9 @@ export type AntigravityVaultStateFs = Pick<
 >
 
 /**
- * The `./claustrum` functions `commitVaultProviderStates` uses: an unlocked
- * roster read that skips the locks when no reading is still routed, the
- * roster write lock as an ownership guard, and the decline check.
+ * The `./claustrum` functions accepted by `commitVaultProviderStates`.
+ * The roster reader remains part of the input type, but the batch checks
+ * bindings only under the roster write lock.
  */
 export type VaultRosterBatchGuardModule = Pick<
   VaultClaustrumPort,
@@ -767,11 +767,10 @@ interface PendingBatchEntry {
 /**
  * Commits several accounts' state in one write, under the same guards as
  * `commitVaultProviderState` taken once for the whole batch: the roster write
- * lock as an ownership guard (the roster is not rewritten), then this file's
- * lock; under both, each entry's roster binding is checked and the vault is
- * asked for a fresh receipt for its record version; then one atomic rename,
- * just before which both locks are re-asserted. A roster writer therefore
- * cannot change the roster between these checks and the rename.
+ * lock as an ownership guard for checking bindings (the roster is not
+ * rewritten), then this file's lock for proving record versions and writing
+ * state. Both locks are re-asserted just before the atomic rename, so a
+ * roster writer cannot change the roster between the checks and the rename.
  *
  * Each entry keeps the attribution rules of `commitVaultProviderState` on its
  * own: one whose attribution is malformed, whose route the roster no longer
@@ -781,11 +780,9 @@ interface PendingBatchEntry {
  * is). If the single write fails, every entry staged in it is reported
  * `uncertain`, as a failed single write is.
  *
- * The roster is first read without a lock, so a batch in which no entry is
- * still routed takes no lock at all; the binding is then checked again under
- * the lock. An entry refused only by its vault proof is found out under the
- * locks, so a batch whose every proof fails takes both locks once and writes
- * nothing. The proofs run in parallel.
+ * A batch with no valid attributions takes no lock. A batch with no bound
+ * entries takes only the roster lock. Vault proofs run in parallel under
+ * both locks; if they all fail, no state is written.
  *
  * Throws, writing nothing, when the signal aborts before the write is staged,
  * the roster or state file cannot be read, or a lock cannot be taken.
@@ -801,7 +798,7 @@ export async function commitVaultProviderStates(
   const refuse = (index: number, error: unknown) => {
     results[index] = { status: 'refused', error }
   }
-  let pending: PendingBatchEntry[] = []
+  const pending: PendingBatchEntry[] = []
   for (const [index, entry] of input.entries.entries()) {
     try {
       pending.push({
@@ -828,11 +825,6 @@ export async function commitVaultProviderStates(
       }
     })
 
-  if (pending.length > 0)
-    pending = keepBound(
-      await claustrum.readVaultRoster(input.rosterPath),
-      pending,
-    )
   input.signal?.throwIfAborted()
   if (pending.length === 0) return results
 
