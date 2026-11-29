@@ -566,6 +566,27 @@ function preferArgonAccounts<A extends SelectableAccount>(
   return reporting.length > 0 ? reporting : accounts
 }
 
+export function currentSoftQuotaReading(
+  group: QuotaGroupSummary | undefined,
+  now: number,
+): Pick<QuotaGroupSummary, 'remainingFraction' | 'resetTime'> | undefined {
+  if (!group) return undefined
+  // After a window resets, its previous remaining fraction is unknown.
+  const hasReset = (resetTime?: string) =>
+    resetTime !== undefined && Date.parse(resetTime) <= now
+  if (!group.windows?.length)
+    return hasReset(group.resetTime) ? undefined : group
+
+  let limiting: (typeof group.windows)[number] | undefined
+  for (const window of group.windows) {
+    if (hasReset(window.resetTime)) continue
+    if (!limiting || window.remainingFraction < limiting.remainingFraction) {
+      limiting = window
+    }
+  }
+  return limiting
+}
+
 function isOverSoftQuotaThreshold(
   account: SelectableAccount,
   family: ModelFamily,
@@ -578,12 +599,16 @@ function isOverSoftQuotaThreshold(
   if (!account.cachedQuota) return false
 
   if (account.cachedQuotaUpdatedAt == null) return false
-  const age = now() - account.cachedQuotaUpdatedAt
+  const checkedAt = now()
+  const age = checkedAt - account.cachedQuotaUpdatedAt
   if (age > cacheTtlMs) return false
 
   const quotaGroup = resolveQuotaGroup(family, model, account.cachedQuota)
 
-  const groupData = account.cachedQuota[quotaGroup]
+  const groupData = currentSoftQuotaReading(
+    account.cachedQuota[quotaGroup],
+    checkedAt,
+  )
   if (groupData?.remainingFraction == null) return false
 
   const remainingFraction = Math.max(
@@ -2511,7 +2536,10 @@ export class AccountSelector<A extends SelectableAccount> {
           continue
         }
         const quotaGroup = resolveQuotaGroup(family, model, acc.cachedQuota)
-        const groupData = acc.cachedQuota?.[quotaGroup]
+        const groupData = currentSoftQuotaReading(
+          acc.cachedQuota?.[quotaGroup],
+          now,
+        )
         if (!groupData?.resetTime) {
           continue
         }
@@ -2626,18 +2654,18 @@ export class AccountSelector<A extends SelectableAccount> {
       // an Argon request waits on Argon resets where reported, Gemini
       // resets elsewhere.
       const quotaGroup = resolveQuotaGroup(family, model, acc.cachedQuota)
-      const groupData = acc.cachedQuota?.[quotaGroup]
+      const groupData = currentSoftQuotaReading(
+        acc.cachedQuota?.[quotaGroup],
+        now,
+      )
       if (groupData?.resetTime) {
         const resetTimestamp = Date.parse(groupData.resetTime)
-        if (Number.isFinite(resetTimestamp)) {
-          waitTimes.push(Math.max(0, resetTimestamp - now))
+        if (Number.isFinite(resetTimestamp) && resetTimestamp > now) {
+          waitTimes.push(resetTimestamp - now)
         }
       }
     }
 
-    if (waitTimes.length === 0) return null
-    const minWait = Math.min(...waitTimes)
-    // Treat 0 as stale cache (resetTime in the past) → fail-open to avoid spin loop
-    return minWait === 0 ? null : minWait
+    return waitTimes.length > 0 ? Math.min(...waitTimes) : null
   }
 }

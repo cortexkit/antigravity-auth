@@ -2866,7 +2866,7 @@ describe('AccountSelector soft-quota scoping and selectable wait tests', () => {
       ),
     ).toBeNull()
 
-    // 5. stale: multi-account pool over soft quota with resetTime in the past
+    // 5. stale: resetTime in the past means the old quota reading no longer blocks
     selector.resetAccounts([
       {
         index: 0,
@@ -2906,7 +2906,7 @@ describe('AccountSelector soft-quota scoping and selectable wait tests', () => {
         TTL,
         'gemini-3-flash',
       ),
-    ).toBeNull()
+    ).toBe(0)
   })
 
   it('strictly excludes accountIneligible and verificationRequired accounts across sticky / roundrobin / hybrid / pinned / proactive selection', () => {

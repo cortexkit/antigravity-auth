@@ -4,6 +4,7 @@
 
 - When all routing slots are busy and the next check gives no answer, OpenCode keeps waiting instead of refusing immediately. It still never sends without routing approval.
 - When OpenCode checks quota using the model list, the reset time now comes from the model with the least quota left; if models tie, it uses the later reset (issue #114, thanks @iceteaSA).
+- After a quota window resets, OpenCode no longer keeps the account out of rotation based on that window’s old reading (issue #113, thanks @iceteaSA).
 
 ## [3.2.4] - 2026-11-28
 

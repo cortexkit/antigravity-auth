@@ -15,6 +15,7 @@ import {
   type AccountManager as CoreAccountManager,
   calculateBackoffMs,
   computeSoftQuotaCacheTtlMs,
+  currentSoftQuotaReading,
   type Fingerprint,
   getPublicModelDefinitions,
   getQuotaKey,
@@ -2241,7 +2242,10 @@ export function createRequestExecutor<A extends RequestAccountRow>(
             }
             if (!model && family !== 'claude') return true
             const quotaGroup = resolveQuotaGroup(family, model, acc.cachedQuota)
-            const groupData = acc.cachedQuota?.[quotaGroup]
+            const groupData = currentSoftQuotaReading(
+              acc.cachedQuota?.[quotaGroup],
+              Date.now(),
+            )
             if (!groupData?.resetTime) return true
             const ts = Date.parse(groupData.resetTime)
             return !Number.isFinite(ts) || ts <= Date.now()
