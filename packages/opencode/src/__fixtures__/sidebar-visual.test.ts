@@ -16,9 +16,9 @@ export function sidebarVisual(setup: Awaited<ReturnType<typeof testRender>>) {
   }
 }
 
-/** Frozen collapsed rows include the complete quota or none, with the indicator last. */
+/** Frozen collapsed rows include the complete quota text or none, with the indicator last. */
 export const COLLAPSED_ROWS: Record<
-  'fresh' | 'stale' | 'empty',
+  'fresh' | 'reset' | 'stale' | 'empty',
   Record<number, string>
 > = {
   fresh: {
@@ -35,6 +35,21 @@ export const COLLAPSED_ROWS: Record<
     38: 'Account 1 Ge 7d 62% · Ot 7d 48% left ●',
     42: 'Account 1     Ge 7d 62% · Ot 7d 48% left ●',
     48: 'Account 1           Ge 7d 62% · Ot 7d 48% left ●',
+  },
+  reset: {
+    20: 'Account 1          ●',
+    26: '… reset since last check ●',
+    27: 'A… reset since last check ●',
+    28: 'Ac… reset since last check ●',
+    29: 'Acc… reset since last check ●',
+    30: 'Acco… reset since last check ●',
+    31: 'Accou… reset since last check ●',
+    32: 'Accoun… reset since last check ●',
+    36: 'Account 1   reset since last check ●',
+    37: 'Account 1    reset since last check ●',
+    38: 'Account 1     reset since last check ●',
+    42: 'Account 1         reset since last check ●',
+    48: 'Account 1               reset since last check ●',
   },
   stale: {
     20: 'Account 1          ●',

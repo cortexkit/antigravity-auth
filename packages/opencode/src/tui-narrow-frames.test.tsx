@@ -169,10 +169,9 @@ function freshAccount(): SidebarAccountState {
   }
 }
 
-// The reported state: read 41 hours ago; the Gemini 5h, Other 5h and Other
-// 7d resets have all passed since, only the Gemini 7d reset is still ahead.
-function staleAccount(): SidebarAccountState {
-  const checkedAt = NOW - 41 * HOUR
+// By default this was read 41 hours ago, and only the Gemini 7d reset is
+// still ahead. A two-hour-old reading is stale but all resets are still ahead.
+function staleAccount(checkedAt = NOW - 41 * HOUR): SidebarAccountState {
   return {
     id: 'acct-0',
     label: 'Account 1',
@@ -843,7 +842,7 @@ describe('OpenCode 1 collapsed sidebar row in a narrow sidebar', () => {
   const freshText = 'Ge 7d 62% · Ot 7d 48% left'
   const secondText = 'Ge 7d 71% · Ot 7d 40% left'
   const staleText = 'Ge 7d 9% · Ot 7d 0% left'
-  const emptyText = 'no quota reading yet'
+  const resetText = 'reset since last check'
   const statusDot = ' ●'
 
   it('combines different limiting windows for both groups in one collapsed row', async () => {
@@ -879,6 +878,7 @@ describe('OpenCode 1 collapsed sidebar row in a narrow sidebar', () => {
     const rows = contentLines(frame).filter(
       (line) =>
         /Account \d+|Ge 7d|no quota reading yet|left [●⊘]|— [●⊘]/.test(line) ||
+        line.includes(resetText) ||
         line.startsWith('… '),
     )
     expect(rows).toHaveLength(accounts.length)
@@ -889,40 +889,54 @@ describe('OpenCode 1 collapsed sidebar row in a narrow sidebar', () => {
   function expectSharedRow(
     row: string,
     label: string,
-    text: string,
+    kind: keyof typeof COLLAPSED_ROWS,
     width: number,
+    freshQuota = freshText,
   ): void {
-    const kind =
-      text === staleText ? 'stale' : text === emptyText ? 'empty' : 'fresh'
     const expected = COLLAPSED_ROWS[kind]
       [width]!.replace('Account 1', label)
-      .replace(freshText, text)
+      .replace(freshText, freshQuota)
     expect(row).toBe(expected)
   }
 
   for (const width of COLLAPSED_WIDTHS) {
     it(`uses the exact shared narrow form or the label fallback at ${width} columns`, async () => {
       const rows = await collapsedRows([freshAccount()], width, 'fresh')
-      expectSharedRow(rows[0] ?? '', 'Account 1', freshText, width)
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'fresh', width)
     })
 
-    it(`keeps the shared figure when a reset passed at ${width} columns`, async () => {
+    // A reset makes the percentage belong to the previous window, even if
+    // the reading is recent. Prefer the reset message to an old percentage.
+    it(`shows the reset message when a recent reading predates a reset at ${width} columns`, async () => {
       const rows = await collapsedRows(
         [passedResetAccount()],
         width,
         'passed reset',
       )
-      expectSharedRow(rows[0] ?? '', 'Account 1', freshText, width)
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'reset', width)
     })
 
-    it(`uses the shared stale reading at ${width} columns`, async () => {
-      const rows = await collapsedRows([staleAccount()], width, 'stale')
-      expectSharedRow(rows[0] ?? '', 'Account 1', staleText, width)
+    it(`shows the reset message when a stale reading predates a reset at ${width} columns`, async () => {
+      const rows = await collapsedRows(
+        [staleAccount()],
+        width,
+        'stale after reset',
+      )
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'reset', width)
+    })
+
+    it(`keeps the stale percentages before any reset at ${width} columns`, async () => {
+      const rows = await collapsedRows(
+        [staleAccount(NOW - 2 * HOUR)],
+        width,
+        'stale before reset',
+      )
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'stale', width)
     })
 
     it(`uses the shared empty-quota text at ${width} columns`, async () => {
       const rows = await collapsedRows([emptyAccount()], width, 'empty')
-      expectSharedRow(rows[0] ?? '', 'Account 1', emptyText, width)
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'empty', width)
     })
 
     it(`renders one shared row per account at ${width} columns`, async () => {
@@ -931,8 +945,8 @@ describe('OpenCode 1 collapsed sidebar row in a narrow sidebar', () => {
         width,
         'several accounts',
       )
-      expectSharedRow(rows[0] ?? '', 'Account 1', freshText, width)
-      expectSharedRow(rows[1] ?? '', 'Account 2', secondText, width)
+      expectSharedRow(rows[0] ?? '', 'Account 1', 'fresh', width)
+      expectSharedRow(rows[1] ?? '', 'Account 2', 'fresh', width, secondText)
     })
   }
 
@@ -968,29 +982,34 @@ describe('OpenCode 1 collapsed sidebar row in a narrow sidebar', () => {
     expect(longerLabel[0]).toBe(`Ac… ${freshText}${statusDot}`)
   })
 
-  it('dims the entire shared line when the shared stale helper marks it old', async () => {
-    const fresh = await captureWithSpans(
-      fixture,
-      state({ accounts: [freshAccount()] }),
-      32,
-      collapsedPrefs,
-    )
-    const stale = await captureWithSpans(
-      fixture,
-      state({ accounts: [staleAccount()] }),
-      32,
-      collapsedPrefs,
-    )
-    show('fresh color reference', 32, fresh.frame)
-    show('stale reading is dimmed', 32, stale.frame)
-    const foreground = (spans: SpanFrame, text: string) =>
-      spans.lines
-        .flatMap((line) => line.spans)
-        .find((span) => span.text.includes(text))?.fg
-    const freshColor = foreground(fresh.spans, freshText)
-    const staleColor = foreground(stale.spans, staleText)
-    expect(freshColor).toBeDefined()
-    expect(staleColor).toBeDefined()
-    expect(staleColor).not.toEqual(freshColor)
-  })
+  for (const [label, account, text] of [
+    ['stale percentages', () => staleAccount(NOW - 2 * HOUR), staleText],
+    ['stale reset message', () => staleAccount(), resetText],
+  ] as const) {
+    it(`dims the ${label} on the shared line`, async () => {
+      const fresh = await captureWithSpans(
+        fixture,
+        state({ accounts: [freshAccount()] }),
+        32,
+        collapsedPrefs,
+      )
+      const stale = await captureWithSpans(
+        fixture,
+        state({ accounts: [account()] }),
+        32,
+        collapsedPrefs,
+      )
+      show('fresh color reference', 32, fresh.frame)
+      show(`dimmed ${label}`, 32, stale.frame)
+      const foreground = (spans: SpanFrame, text: string) =>
+        spans.lines
+          .flatMap((line) => line.spans)
+          .find((span) => span.text.includes(text))?.fg
+      const freshColor = foreground(fresh.spans, freshText)
+      const staleColor = foreground(stale.spans, text)
+      expect(freshColor).toBeDefined()
+      expect(staleColor).toBeDefined()
+      expect(staleColor).not.toEqual(freshColor)
+    })
+  }
 })

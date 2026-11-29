@@ -471,15 +471,15 @@ test('graph.canonical_file_path_library_only', async () => {
   const graph = await auditGraph(helper, { tui: false })
   expect(graph.files).toEqual([helper])
   expect(graph.externals).toEqual(['node:path'])
-  for (const entry of [
-    'fs/index.js',
-    'settings/index.js',
-    'tui-prefs/watcher.js',
-  ]) {
+  for (const entry of ['fs/index.js', 'settings/index.js']) {
     expect(
       (await auditGraph(join(embedded, entry), { tui: false })).files,
     ).toContain(helper)
   }
+  expect(
+    (await auditGraph(join(embedded, 'tui-prefs/watcher.js'), { tui: false }))
+      .files,
+  ).not.toContain(helper)
   await expect(auditGraph(helper)).rejects.toThrow('forbidden TUI source')
   for (const profile of TUI_ROOTS) {
     const entry = join(root, profile.entry)
