@@ -16,11 +16,16 @@ import { join } from 'node:path'
 import {
   type AccountRepository,
   AccountRepositoryError,
+  type AntigravityVaultStateUpdate,
   createAccountRepositoryFactory,
   initializeFreshAccountStore,
   loadCommonAuthStoreModules,
   QUOTA_MANAGER_DEFAULT_TIMEOUT_MS,
   readAccountStoreAdmission,
+  type VaultAccountState,
+  type VaultProviderStateCommitResult,
+  type VaultProviderStateFile,
+  type VaultStateAttribution,
 } from '@cortexkit/antigravity-auth-core'
 import { createRequestCancellation } from '@cortexkit/antigravity-auth-core/engine'
 import { placeholderSecret } from '../../common-auth-embedded/opencode2/index.js'
@@ -46,6 +51,53 @@ import {
   rewriteGaHttpRequest,
   startGaLoopbackBridge,
 } from './index.ts'
+
+function createMemoryVaultState() {
+  const accounts = new Map<string, VaultAccountState>()
+  return {
+    async readState(): Promise<VaultProviderStateFile> {
+      return { schemaVersion: 1, accounts: Object.fromEntries(accounts) }
+    },
+    async commitState(
+      {
+        accountIdentity,
+        routeId,
+        credentialId,
+        recordVersion,
+      }: VaultStateAttribution,
+      update: AntigravityVaultStateUpdate,
+      signal?: AbortSignal,
+    ): Promise<VaultProviderStateCommitResult> {
+      signal?.throwIfAborted()
+      const current = accounts.get(accountIdentity)
+      const next = update(current)
+      if (next === undefined)
+        return current
+          ? { status: 'unchanged', state: current }
+          : { status: 'unchanged' }
+      if (next === null)
+        return accounts.delete(accountIdentity)
+          ? { status: 'cleared' }
+          : { status: 'unchanged' }
+      const state = {
+        ...next,
+        observed: { routeId, credentialId, recordVersion },
+      }
+      accounts.set(accountIdentity, state)
+      return { status: 'written', state }
+    },
+    expectSelectionSaved({
+      accountIdentity,
+      routeId,
+      credentialId,
+      recordVersion,
+    }: VaultStateAttribution) {
+      const saved = accounts.get(accountIdentity)
+      expect(saved?.observed).toEqual({ routeId, credentialId, recordVersion })
+      expect(saved?.metadata?.lastUsed).toBeGreaterThan(0)
+    },
+  }
+}
 
 function successfulQuotaSummary(): Response {
   return Response.json({
@@ -352,6 +404,7 @@ it(
       accountIdentity: 'vault-identity',
       label: 'Vault account',
     }
+    const vaultState = createMemoryVaultState()
     const factory = createGaLocationServicesFactory({
       loadStoreModules: () => {
         storeLoads++
@@ -412,12 +465,12 @@ it(
           },
           reportServedStatus: async () => false,
           attribution: () => ({ ...route, recordVersion: 1 }),
-          commitState: async () => ({ status: 'unchanged' as const }),
+          commitState: vaultState.commitState,
           send: async () => {
             throw new Error('composed sender required')
           },
         }),
-        readState: async () => ({ schemaVersion: 1, accounts: {} }),
+        readState: vaultState.readState,
         menuSection: () => ({
           id: 'vault',
           title: 'Vault',
@@ -678,6 +731,7 @@ it(
         ['services.dispose', async () => services?.dispose()],
       ])
     }
+    vaultState.expectSelectionSaved({ ...route, recordVersion: 1 })
   }),
 )
 
@@ -795,6 +849,7 @@ for (const scenario of [
         accountIdentity: 'vault-identity',
         label: 'Vault account',
       }
+      const vaultState = createMemoryVaultState()
       const factory = createGaLocationServicesFactory({
         loadStoreModules: async () => {
           const modules = await fixture.step(
@@ -912,12 +967,12 @@ for (const scenario of [
             },
             reportServedStatus: async () => false,
             attribution: () => ({ ...route, recordVersion: 1 }),
-            commitState: async () => ({ status: 'unchanged' as const }),
+            commitState: vaultState.commitState,
             send: async () => {
               throw new Error('composed sender required')
             },
           }),
-          readState: async () => ({ schemaVersion: 1, accounts: {} }),
+          readState: vaultState.readState,
           menuSection: () => ({
             id: 'vault',
             title: 'Vault',
@@ -1260,6 +1315,7 @@ for (const scenario of [
       expect(metadataAttemptsAfterSwitch).toBe(0)
       expect(refusals).toEqual([])
       expect(unhandled).toEqual([])
+      vaultState.expectSelectionSaved({ ...route, recordVersion: 1 })
       if (requiredFailure) {
         expect(phases.map(({ operation }) => operation)).toEqual([
           'required.refresh',
