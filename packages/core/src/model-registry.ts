@@ -349,7 +349,11 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
   'antigravity-gemini-4-neon': defineModel('antigravity-gemini-4-neon', {
     name: 'Gemini 4 Neon (Antigravity)',
     reasoning: true,
-    limit: { context: 1048576, output: 262144 },
+    // Google's Antigravity model page gives Neon "up to 512K tokens", and the
+    // Antigravity app compacts Neon chats at 512,000 tokens, although the
+    // server model list reports 1,048,576. Hosts compact on this number, so
+    // it follows the documented window (issue #123).
+    limit: { context: 524288, output: 262144 },
     modalities: DEFAULT_MODALITIES,
     variants: {
       low: { thinkingLevel: 'low' },

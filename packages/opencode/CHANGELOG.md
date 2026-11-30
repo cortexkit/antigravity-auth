@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gemini 4 Neon now has a 512K context window, as on Google's model page, so long Neon chats compact before they pass it. Its default thinking level stays High, as in the Antigravity app, and the docs now say so (issue #123, thanks @iceteaSA).
 - Refreshing settings now re-reads project settings files too, so an edit made by another process applies at once.
 - In vault mode, a quota check no longer refuses an account whose route another process changed moments before.
 - In vault mode, Check quota now gives up after 30 seconds if saving the result stalls, instead of waiting indefinitely (issue #120, thanks @iceteaSA).

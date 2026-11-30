@@ -55,8 +55,11 @@ examples do not define a supported Claude 5.5 effort.
 
 Gemini 4 Neon offers low, medium, high (default) and xhigh on OpenCode 2 and Pi.
 OpenCode 1 omits xhigh for the same Google library limitation as Hydrogen.
-Neon uses the ordinary Gemini quota pool and advertises 1,048,576 context tokens
-and 262,144 output tokens. The [CLI 1.5.9 capture projection](../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json)
+Neon uses the ordinary Gemini quota pool. The plugin gives it 524,288 context
+tokens, the 512K window on Google's Antigravity model page (the server model
+list reports 1,048,576, but the Antigravity app compacts Neon chats at 512,000),
+and 262,144 output tokens. Its default level is High, as in Antigravity's model
+list and the Antigravity app; Google's model page marks Medium as the default. The [CLI 1.5.9 capture projection](../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json)
 records all four accepted levels: `"LOW"`, `"MEDIUM"`, `"HIGH"` and the JSON
 number `100` for XHigh.
 

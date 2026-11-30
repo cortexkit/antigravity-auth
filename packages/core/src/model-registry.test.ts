@@ -292,7 +292,10 @@ describe('model registry', () => {
           throw new Error(`Missing captured limits for ${family}-${effort}`)
         }
         expect(definition.limit).toEqual({
-          context: metadata.maxTokens,
+          // Neon is the one documented exception: the server list says
+          // 1,048,576, but Google's model page and the Antigravity app use a
+          // 512K window, which hosts must compact against (issue #123).
+          context: family === 'gemini-4-neon' ? 524288 : metadata.maxTokens,
           output: metadata.maxOutputTokens,
         })
         expect(

@@ -107,8 +107,9 @@ name the level it served, so thinking depth is the evidence. Hydrogen uses the
 ordinary Gemini quota pool; no Hydrogen-specific allowance has been observed.
 
 Gemini 4 Neon supports low, medium, high (default) and xhigh effort, with
-1,048,576 context and 262,144 output tokens. Pi preserves XHigh for Neon just
-as it does for Hydrogen. Neon uses the ordinary Gemini quota pool.
+524,288 context and 262,144 output tokens. Pi preserves XHigh for Neon just
+as it does for Hydrogen. Neon uses the ordinary Gemini quota pool. High is the
+default, as in the Antigravity app; Google's model page lists Medium instead.
 
 GPT-OSS has a fixed Medium tier and does not offer adjustable thinking levels.
 Pi accepts image inputs for supporting models, but the Antigravity catalog does

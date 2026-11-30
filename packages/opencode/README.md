@@ -20,7 +20,9 @@ been observed.
 
 Gemini 4 Neon (`google/antigravity-gemini-4-neon`) also offers Low, Medium and
 High (default), plus XHigh on OpenCode 2. OpenCode 1 omits XHigh for the same
-Google library limitation as Hydrogen. Neon uses the ordinary Gemini quota pool.
+Google library limitation as Hydrogen. Neon uses the ordinary Gemini quota pool
+and a 512K context window. High is the default, as in the Antigravity app;
+Google's model page lists Medium as the default instead.
 
 ## Host requirements and entries
 

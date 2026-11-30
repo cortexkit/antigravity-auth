@@ -2298,14 +2298,15 @@ describe('setup against a host context', () => {
 describe('model registration', () => {
   const catalog = server.gaCatalogModels()
 
+  // Neon's context follows Google's documented 512K window (issue #123).
   it.each([
-    'Hydrogen',
-    'Neon',
-  ])('registers %s on OpenCode 2 with all four effort variants and its output limit', (family) => {
+    ['Hydrogen', 1048576],
+    ['Neon', 524288],
+  ] as const)('registers %s on OpenCode 2 with all four effort variants and its output limit', (family, context) => {
     const id = `antigravity-gemini-4-${family.toLowerCase()}`
     expect(catalog.get(id)).toMatchObject({
       name: `Gemini 4 ${family} (Antigravity)`,
-      limit: { context: 1048576, output: 262144 },
+      limit: { context, output: 262144 },
     })
     expect(
       catalog.get(id)?.variants.map((variant) => String(variant.id)),

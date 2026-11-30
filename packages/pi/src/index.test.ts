@@ -294,10 +294,11 @@ describe('Pi vault session shutdown', () => {
 })
 
 describe('Pi Antigravity model catalog', () => {
+  // Neon's context follows Google's documented 512K window (issue #123).
   it.each([
-    'Hydrogen',
-    'Neon',
-  ])('publishes %s with reasoning and the native output limit', async (family) => {
+    ['Hydrogen', 1048576],
+    ['Neon', 524288],
+  ] as const)('publishes %s with reasoning and the native output limit', async (family, contextWindow) => {
     const registerProvider = mock()
     await cortexKitPiAntigravityAuth({
       registerProvider,
@@ -313,7 +314,7 @@ describe('Pi Antigravity model catalog', () => {
     ).toMatchObject({
       name: `Gemini 4 ${family} (Antigravity)`,
       reasoning: true,
-      contextWindow: 1048576,
+      contextWindow,
       maxTokens: 262144,
     })
   })
