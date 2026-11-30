@@ -68,5 +68,6 @@ export interface ApplyOutcome {
     code?: string;
     needsConfirmation?: boolean;
 }
+export declare const ACTION_CHANGED: ApplyOutcome;
 /** An apply's result: the message and the refreshed menu. */
 export declare function applyResult(command: string, title: string, sections: readonly ResolvedSection[], outcome: ApplyOutcome, seam: SeamContext): CommandApplyResult;

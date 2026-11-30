@@ -1,7 +1,8 @@
 import { channel } from 'node:diagnostics_channel';
 import { ClaustrumCredentialError, } from '@cortexkit/claustrum-client';
 import { createLogger } from '../logger/index.js';
-import { ClaustrumUnreachableError, classifyVaultFailure, } from './availability.js';
+import { combineAbortSignals } from '../util/any-signal.js';
+import { ClaustrumUnreachableError, classifyVaultFailure, notifyVaultTransport, } from './availability.js';
 import { readClaustrumEnrollmentToken } from './enrollment.js';
 import { ClaustrumConsumerError } from './errors.js';
 import { connectVaultHost, hasVaultHost, isVaultHostClient } from './host.js';
@@ -9,6 +10,8 @@ import { CUSTODY_PLACEHOLDER_PREFIX } from './host-slot.js';
 import { drainShutdown, shutdownWarning } from './shutdown.js';
 import { ScopedUsageReporter, } from './usage.js';
 import { ScopedRosterWatch, } from './watch.js';
+class VaultReceiptDeadlineError extends ClaustrumUnreachableError {
+}
 /** Only a new version of the same account may replace an in-flight 401. */
 export function isScopedCredentialRotation(served, current) {
     return (current !== undefined &&
@@ -69,6 +72,11 @@ export const KEPT_RECEIPT_MARGIN_MS = 60_000;
 export const VAULT_RECEIPT_WAIT_MS = 10_000;
 /** Only the first minute of each observed outage earns a request-path wait. */
 export const VAULT_YOUNG_OUTAGE_MS = 60_000;
+/**
+ * After a failed outage attempt, cold reads fail at once for this long, so a
+ * vault that stays down costs turns no wait. Any vault answer ends it early.
+ */
+const VAULT_OUTAGE_REST_MS = 30_000;
 function invalidMaterial() {
     return new ClaustrumConsumerError('invalid-material', 'Claustrum returned invalid credential material');
 }
@@ -237,6 +245,7 @@ export class ClaustrumScopedCustody {
     #parseIdentity;
     #requireAssertion;
     #logger;
+    #transportCallbacks;
     #provenance = new WeakMap();
     #reports = new WeakMap();
     #conditionReports = new Map();
@@ -249,11 +258,10 @@ export class ClaustrumScopedCustody {
     #usageServed = new Map();
     #setTimeout;
     #clearTimeout;
-    #outage = false;
-    #outageSince = 0;
-    #outageWaitSpent = false;
-    #outageError = new ClaustrumUnreachableError();
-    #receiptWaits = new Map();
+    #reachabilityGeneration = 0;
+    #outage;
+    #outageAttempt = false;
+    #authorizing = new Set();
     #probeTimer;
     #probing = false;
     #lastProbeAt = -Infinity;
@@ -291,6 +299,10 @@ export class ClaustrumScopedCustody {
         this.#requireAssertion = options.requireAssertion ?? false;
         this.#now = options.now ?? Date.now;
         this.#logger = options.logger ?? defaultLogger;
+        this.#transportCallbacks = {
+            onTransportLost: options.onTransportLost,
+            onReachable: options.onReachable,
+        };
         this.#warnShutdown = shutdownWarning(this.#logger);
         this.#setTimeout = options.setTimeoutImpl ?? setTimeout;
         this.#clearTimeout = options.clearTimeoutImpl ?? clearTimeout;
@@ -333,23 +345,24 @@ export class ClaustrumScopedCustody {
     transportLost(error) {
         if (this.#closed || this.#outage)
             return;
-        this.#outage = true;
-        this.#outageSince = this.#now();
-        this.#outageWaitSpent = false;
-        this.#outageError =
-            error instanceof ClaustrumCredentialError
-                ? error
-                : new ClaustrumUnreachableError(error instanceof ClaustrumUnreachableError
-                    ? error.reason
-                    : undefined);
+        const unreachable = new ClaustrumUnreachableError(error instanceof ClaustrumUnreachableError ? error.reason : undefined);
+        this.#outage = {
+            since: this.#now(),
+            error: unreachable,
+            restUntil: -Infinity,
+        };
         this.#logger.warn('serving kept vault receipt', { reason: 'unreachable' });
         this.#scheduleProbe();
+        notifyVaultTransport(this.#logger, 'onTransportLost', this.#transportCallbacks.onTransportLost, Object.freeze(unreachable.reason === undefined ? {} : { reason: unreachable.reason }));
     }
     /** Any vault answer ends transport fallback, even when it refuses access. */
     reachable() {
-        if (this.#closed || !this.#outage)
+        if (this.#closed)
             return;
-        this.#outage = false;
+        this.#reachabilityGeneration++;
+        if (!this.#outage)
+            return;
+        this.#outage = undefined;
         if (this.#probeTimer)
             this.#clearTimeout(this.#probeTimer);
         this.#probeTimer = undefined;
@@ -357,6 +370,12 @@ export class ClaustrumScopedCustody {
         for (const kept of this.#kept.values())
             kept.since = null;
         (this.#logger.info ?? defaultLogger.info)('vault receipt serving resumed', { reason: 'reachable' });
+        notifyVaultTransport(this.#logger, 'onReachable', this.#transportCallbacks.onReachable);
+    }
+    #transportLostIfCurrent(generation, error) {
+        // A vault answer after the call started is newer evidence of reachability.
+        if (generation === this.#reachabilityGeneration)
+            this.transportLost(error);
     }
     #scheduleProbe() {
         if (this.#closed || !this.#outage || this.#probeTimer || this.#probing)
@@ -422,41 +441,73 @@ export class ClaustrumScopedCustody {
         this.#check(signal);
         return checkedEnrollmentToken(value);
     }
-    async #call(operation, signal) {
+    async #call(operation, signal, receiptWait) {
         this.#check(signal);
+        const generation = this.#reachabilityGeneration;
+        const deadline = receiptWait?.deadline;
         let result;
         let removeAbortListener;
+        let timer;
+        let timedOut;
         try {
             const pending = operation();
-            result = signal
-                ? await Promise.race([
-                    pending,
-                    new Promise((_resolve, reject) => {
-                        const abort = () => reject(signal.reason);
-                        signal.addEventListener('abort', abort, { once: true });
-                        removeAbortListener = () => signal.removeEventListener('abort', abort);
-                        if (signal.aborted)
-                            abort();
-                    }),
-                ])
-                : await pending;
+            if (receiptWait) {
+                // getScoped cannot be cancelled. Observe a late answer for reachability
+                // only; the caller's race can no longer deliver its receipt.
+                const lateAnswer = () => {
+                    if (timedOut || signal?.aborted)
+                        this.reachable();
+                };
+                void pending.then(lateAnswer, (error) => {
+                    if (classifyVaultFailure(error) === 'answered')
+                        lateAnswer();
+                });
+            }
+            result =
+                signal || deadline !== undefined
+                    ? await Promise.race([
+                        pending,
+                        new Promise((_resolve, reject) => {
+                            if (deadline !== undefined) {
+                                timer = this.#setTimeout(() => {
+                                    if (signal?.aborted)
+                                        return;
+                                    timedOut = new VaultReceiptDeadlineError();
+                                    this.#transportLostIfCurrent(generation, timedOut);
+                                    reject(timedOut);
+                                }, Math.max(0, deadline - this.#now()));
+                                timer.unref?.();
+                            }
+                            if (signal) {
+                                const abort = () => reject(signal.reason);
+                                signal.addEventListener('abort', abort, { once: true });
+                                removeAbortListener = () => signal.removeEventListener('abort', abort);
+                                if (signal.aborted)
+                                    abort();
+                            }
+                        }),
+                    ])
+                    : await pending;
         }
         catch (error) {
             this.#check(signal);
-            if (classifyVaultFailure(error) === 'unreachable')
-                this.transportLost(error);
-            else
-                this.reachable();
-            // Keep the vault's own refusals (ClaustrumCredentialError, carrying
-            // code, class and action); replace any other error, whose text may echo
-            // request params that include the enrollment token.
+            // The timer already considered whether to record a transport loss.
+            if (timedOut)
+                throw timedOut;
+            if (classifyVaultFailure(error) === 'unreachable') {
+                this.#transportLostIfCurrent(generation, error);
+                throw new ClaustrumUnreachableError(error instanceof ClaustrumUnreachableError ? error.reason : undefined);
+            }
+            this.reachable();
+            // Keep answered refusals (code, class and action), not raw errors whose
+            // text may echo request parameters that include the enrollment token.
             if (error instanceof ClaustrumCredentialError)
                 throw error;
-            if (classifyVaultFailure(error) === 'unreachable')
-                throw new ClaustrumUnreachableError(error instanceof ClaustrumUnreachableError ? error.reason : undefined);
             throw new ClaustrumConsumerError('unavailable', 'Claustrum scoped operation failed');
         }
         finally {
+            if (timer !== undefined)
+                this.#clearTimeout(timer);
             removeAbortListener?.();
         }
         this.#check(signal);
@@ -499,7 +550,11 @@ export class ClaustrumScopedCustody {
             inventory = await this.#call(() => this.#client.listScoped(token), signal);
         }
         catch (error) {
-            this.listFailed(error);
+            // The call already handled reachability; only apply the receipt drop here.
+            if (classifyVaultFailure(error) !== 'unreachable') {
+                this.#kept.clear();
+                this.#clearUsageOwnership();
+            }
             throw error;
         }
         finally {
@@ -649,7 +704,18 @@ export class ClaustrumScopedCustody {
     /** Ask the vault while reachable; retain one validated receipt in memory only. */
     async authorize(identity, signal, routeId = 'vault') {
         this.#check(signal);
-        const startedAt = this.#now();
+        const controller = new AbortController();
+        const combined = signal && combineAbortSignals([signal, controller.signal]);
+        this.#authorizing.add(controller);
+        try {
+            return await this.#authorize(identity, combined?.signal ?? controller.signal, routeId);
+        }
+        finally {
+            this.#authorizing.delete(controller);
+            combined?.dispose();
+        }
+    }
+    async #authorize(identity, signal, routeId) {
         const { credentialId, credentialType, accountIdentity } = identity;
         let kept = this.#kept.get(credentialId);
         if (kept &&
@@ -671,25 +737,11 @@ export class ClaustrumScopedCustody {
         }
         if (this.#outage && kept) {
             this.#probe();
-            return this.#serveKept(credentialId, kept, token, routeId);
+            return this.#serveKept(credentialId, kept, token, routeId, this.#outage.error);
         }
         try {
-            let attempt;
-            try {
-                // Once recovery is in flight, later arrivals join it rather than
-                // issuing another immediate read into the same known outage.
-                const recovering = this.#outage &&
-                    this.#receiptWaits.has(this.#receiptWaitKey({ credentialId, credentialType, accountIdentity }, token));
-                if (recovering)
-                    throw this.#outageError;
-                attempt = await this.#authorizeFresh({ credentialId, credentialType, accountIdentity }, token, signal);
-            }
-            catch (error) {
-                this.#check(signal);
-                if (classifyVaultFailure(error) !== 'unreachable' || kept)
-                    throw error;
-                attempt = await this.#waitForReceipt({ credentialId, credentialType, accountIdentity }, token, startedAt, error, signal);
-            }
+            const attempt = await this.#authorizeFromVault({ credentialId, credentialType, accountIdentity }, token, kept !== undefined, signal);
+            this.#check(signal);
             this.#kept.set(credentialId, { attempt, routeId, since: null });
             // Preserve queued usage across repeated sends for the same binding, but
             // discard it if a new authorization serves a different account, even
@@ -713,105 +765,91 @@ export class ClaustrumScopedCustody {
                 this.forget(credentialId);
                 throw error;
             }
-            return this.#serveKept(credentialId, kept, token, routeId, error);
+            return this.#serveKept(credentialId, kept, token, routeId, error instanceof ClaustrumUnreachableError
+                ? error
+                : new ClaustrumUnreachableError());
         }
     }
-    #receiptWaitKey(identity, token) {
-        // Never share authorization across a changed enrollment or account binding.
-        return JSON.stringify([
-            identity.credentialId,
-            identity.credentialType,
-            identity.accountIdentity,
-            token,
-        ]);
-    }
-    async #waitForReceipt(identity, token, startedAt, error, signal) {
-        // Measure from the first unreachable observation, even at cold start.
-        // Otherwise a process that never connected would charge every request 10 s
-        // for an arbitrarily long outage. Any vault answer starts a new window.
-        // Once one wait has run out in this outage, the outage has outlasted the
-        // bound: later cold reads fail at once. Without that, a host that tries its
-        // accounts in turn would pay the full wait once per account.
-        const remaining = VAULT_RECEIPT_WAIT_MS - (this.#now() - startedAt);
-        if (remaining <= 0 ||
-            this.#outageWaitSpent ||
-            this.#now() - this.#outageSince >= VAULT_YOUNG_OUTAGE_MS)
-            throw error;
-        const key = this.#receiptWaitKey(identity, token);
-        let wait = this.#receiptWaits.get(key);
-        if (!wait) {
-            const controller = new AbortController();
-            const created = {
-                controller,
-                users: 0,
-                error,
-                pending: Promise.resolve().then(async () => {
-                    let delay = 250;
-                    for (;;) {
-                        await this.#receiptBackoff(delay, controller.signal);
-                        try {
-                            return await this.#authorizeFresh(identity, token, controller.signal);
-                        }
-                        catch (failure) {
-                            this.#check(controller.signal);
-                            if (classifyVaultFailure(failure) !== 'unreachable')
-                                throw failure;
-                            created.error = failure;
-                            delay = Math.min(delay * 2, 1_000);
-                        }
-                    }
-                }),
-            };
-            wait = created;
-            this.#receiptWaits.set(key, wait);
-            const remove = () => {
-                if (this.#receiptWaits.get(key) === created)
-                    this.#receiptWaits.delete(key);
-            };
-            void wait.pending.then(remove, remove);
+    async #authorizeFromVault(identity, token, hasKept, signal) {
+        const deadline = this.#now() + VAULT_RECEIPT_WAIT_MS;
+        if (this.#outage) {
+            return this.#authorizeDuringOutage(this.#outage, identity, token, deadline, signal);
         }
-        const shared = wait;
-        shared.users++;
-        let timer;
-        let abort;
         try {
-            const attempt = await Promise.race([
-                shared.pending,
-                new Promise((_resolve, reject) => {
-                    timer = this.#setTimeout(() => {
-                        if (this.#outage)
-                            this.#outageWaitSpent = true;
-                        reject(shared.error);
-                    }, remaining);
-                    timer.unref?.();
-                    if (signal) {
-                        abort = () => reject(signal.reason);
-                        signal.addEventListener('abort', abort, { once: true });
-                        if (signal.aborted)
-                            abort();
-                    }
-                }),
-            ]);
+            return await this.#authorizeFresh(identity, token, signal, deadline);
+        }
+        catch (error) {
             this.#check(signal);
-            // Each physical send owns its receipt and later failure report, even
-            // when several requests shared the same recovery read.
-            const receipt = Object.freeze(Object.defineProperty({ ...attempt }, 'accessToken', {
-                value: attempt.accessToken,
-                enumerable: false,
-            }));
-            this.#provenance.set(receipt, { token });
-            return receipt;
+            const outage = this.#outage;
+            if (!outage ||
+                hasKept ||
+                error instanceof VaultReceiptDeadlineError ||
+                this.#now() >= deadline ||
+                classifyVaultFailure(error) !== 'unreachable')
+                throw error;
+            // An early failure can spend the rest of this request's wait on recovery.
+            return this.#authorizeDuringOutage(outage, identity, token, deadline, signal);
+        }
+    }
+    async #authorizeDuringOutage(outage, identity, token, deadline, signal) {
+        const now = this.#now();
+        if (this.#outageAttempt || now < outage.restUntil)
+            throw outage.error;
+        this.#outageAttempt = true;
+        try {
+            const youngUntil = outage.since + VAULT_YOUNG_OUTAGE_MS;
+            return now < youngUntil
+                ? await this.#waitForReceipt(identity, token, Math.min(deadline, youngUntil), outage.error, signal)
+                : await this.#authorizeFresh(identity, token, signal, deadline);
+        }
+        catch (error) {
+            this.#check(signal);
+            if (this.#outage === outage &&
+                classifyVaultFailure(error) === 'unreachable')
+                outage.restUntil = this.#now() + VAULT_OUTAGE_REST_MS;
+            throw error;
         }
         finally {
-            if (timer)
-                this.#clearTimeout(timer);
-            if (abort)
-                signal?.removeEventListener('abort', abort);
-            if (--shared.users === 0) {
-                shared.controller.abort();
-                if (this.#receiptWaits.get(key) === shared)
-                    this.#receiptWaits.delete(key);
+            this.#outageAttempt = false;
+        }
+    }
+    async #waitForReceipt(identity, token, deadline, error, signal) {
+        const remaining = deadline - this.#now();
+        if (remaining <= 0)
+            throw error;
+        const budget = new AbortController();
+        const wait = combineAbortSignals([signal, budget.signal]);
+        let readingGeneration;
+        // One deadline covers both the backoffs and the reads they start.
+        const timer = this.#setTimeout(() => {
+            if (readingGeneration !== undefined && !signal.aborted)
+                this.#transportLostIfCurrent(readingGeneration, error);
+            budget.abort(error);
+        }, remaining);
+        timer.unref?.();
+        try {
+            let delay = 250;
+            for (;;) {
+                await this.#receiptBackoff(delay, wait.signal);
+                readingGeneration = this.#reachabilityGeneration;
+                try {
+                    return await this.#authorizeFresh(identity, token, wait.signal);
+                }
+                catch (failure) {
+                    this.#check(wait.signal);
+                    if (!(failure instanceof ClaustrumUnreachableError))
+                        throw failure;
+                    error = failure;
+                    delay = Math.min(delay * 2, 1_000);
+                }
+                finally {
+                    readingGeneration = undefined;
+                }
             }
+        }
+        finally {
+            this.#clearTimeout(timer);
+            wait.dispose();
         }
     }
     #receiptBackoff(delay, signal) {
@@ -832,7 +870,7 @@ export class ClaustrumScopedCustody {
                 abort();
         });
     }
-    #serveKept(credentialId, kept, token, routeId, error = this.#outageError) {
+    #serveKept(credentialId, kept, token, routeId, error) {
         // A concurrent refusal or 401 may already have discarded this entry.
         if (!kept ||
             this.#kept.get(credentialId) !== kept ||
@@ -853,7 +891,7 @@ export class ClaustrumScopedCustody {
      * With requireAssertion, an absent assertion also refuses rather than
      * treating the roster's expectation as proof of the served account.
      */
-    async #authorizeFresh(identity, token, signal) {
+    async #authorizeFresh(identity, token, signal, deadline) {
         if (!identity.credentialId)
             throw new ClaustrumConsumerError('route-unavailable', 'Claustrum dispatch requires a credential id');
         // Capture the caller's fields before yielding so a later mutation cannot move the fence.
@@ -864,7 +902,7 @@ export class ClaustrumScopedCustody {
             credentialId,
             enrollmentToken: token,
             ...(credentialType === 'oauth' && { minTtlMs: SERVING_MARGIN_MS }),
-        }), signal);
+        }), signal, { deadline });
         if (served.credentialId !== undefined &&
             served.credentialId !== credentialId) {
             throw new ClaustrumConsumerError('identity-changed', 'Claustrum served credential identity changed');
@@ -1100,8 +1138,20 @@ export class ClaustrumScopedCustody {
         let discovering;
         let watch;
         const create = (resubscribed = false) => {
+            const client = this.#client;
+            const watchScoped = client.watchScoped;
+            let watchGeneration;
             const opened = new ScopedRosterWatch({
-                client: this.#client,
+                client: {
+                    ...(typeof watchScoped === 'function' && {
+                        watchScoped: (...args) => {
+                            // The watch doesn't expose when its confirming read starts, so
+                            // use the earlier generation from when the watch opens.
+                            watchGeneration = this.#reachabilityGeneration;
+                            return watchScoped.apply(client, args);
+                        },
+                    }),
+                },
                 enrollmentToken: () => this.#token(),
                 // Nothing observed the gap between clients, even if the view is unchanged.
                 view: () => (resubscribed ? undefined : currentView()),
@@ -1121,9 +1171,10 @@ export class ClaustrumScopedCustody {
                     }
                 },
                 onRefused: (error) => {
-                    // Apply a refused watch as discover() applies a refused account
-                    // listing: every kept receipt is dropped.
-                    this.listFailed(error);
+                    if (classifyVaultFailure(error) === 'unreachable')
+                        this.#transportLostIfCurrent(watchGeneration, error);
+                    else
+                        this.listFailed(error);
                     options.onRefused?.(error);
                 },
                 onTransportLost: () => this.transportLost(),
@@ -1184,9 +1235,9 @@ export class ClaustrumScopedCustody {
         if (this.#closed)
             return;
         this.#closed = true;
-        for (const wait of this.#receiptWaits.values())
-            wait.controller.abort();
-        this.#receiptWaits.clear();
+        for (const controller of this.#authorizing)
+            controller.abort();
+        this.#authorizing.clear();
         if (this.#probeTimer)
             this.#clearTimeout(this.#probeTimer);
         this.#probeTimer = undefined;

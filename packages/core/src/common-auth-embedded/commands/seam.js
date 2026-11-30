@@ -302,6 +302,11 @@ function projectMenu(command, title, sections) {
 export function dialogPayload(command, title, sections, seam) {
     return sealed({ command, menu: projectMenu(command, title, sections) }, command, seam);
 }
+export const ACTION_CHANGED = {
+    ok: false,
+    code: 'changed',
+    text: 'That selection changed. Choose again from the refreshed menu.',
+};
 /** An apply's result: the message and the refreshed menu. */
 export function applyResult(command, title, sections, outcome, seam) {
     return sealed({

@@ -1,14 +1,15 @@
 import type { ClaustrumReporterSource } from '@cortexkit/claustrum-client';
 import type { QuotaObservation } from '../quota/index.js';
 import type { RoutingRow } from '../routing/index.js';
+import { type ClaustrumTransportCallbacks } from './availability.js';
 import { type ClaustrumFamily, type ClaustrumScopedAttempt, type ClaustrumScopedClient, type IdentityParser, type KeptReceiptState, type VaultConditionOutcome, type VaultConditionReason, type VaultGrantReach } from './custody.js';
 import { type ClaustrumLogger } from './errors.js';
 import type { CustodyLease } from './hub.js';
 import { type InsulaQuotaOptions, type InsulaQuotaResult } from './insula.js';
-import { type AccountMapper, type ProjectionOptions, type QuotaReceipt, type ReorderVaultRosterResult, type VaultRosterFile } from './roster.js';
+import { type AccountMapper, type ProjectionOptions, type QuotaReceipt, type ReorderVaultRosterOptions, type ReorderVaultRosterResult, type VaultRosterFile } from './roster.js';
 import type { ClaustrumUsageReading, ClaustrumUsageReportState } from './usage.js';
 import { type WatchMode } from './watch.js';
-export interface ClaustrumConsumerOptions<Q = QuotaObservation> {
+export interface ClaustrumConsumerOptions<Q = QuotaObservation> extends ClaustrumTransportCallbacks {
     /**
      * The roster file: one row per vault account (route id, credential id,
      * account identity, state, quota), plus the accounts the user declined. It
@@ -125,7 +126,7 @@ export interface HubRefreshOutcome {
     readonly errors: ReadonlyMap<string, unknown>;
 }
 /** What the hub may do to one member's memory. Package-internal. */
-export interface HubMemberHooks {
+export interface HubMemberHooks extends ClaustrumTransportCallbacks {
     /** Observe a hub discovery without relying on member refresh overrides. */
     discovery(promise: Promise<HubRefreshOutcome | undefined>): void;
     /**
@@ -282,7 +283,7 @@ export declare class ClaustrumConsumer<Q = QuotaObservation> {
      * re-read the roster, so the next routing decision in this process uses
      * the new order without waiting for a discovery. Never contacts the vault.
      */
-    reorder(routeIds: readonly string[]): Promise<ReorderVaultRosterResult>;
+    reorder(routeIds: readonly string[], options?: ReorderVaultRosterOptions): Promise<ReorderVaultRosterResult>;
     /**
      * Store a quota or profile observation for a vault route. The receipt the
      * reading was taken with is required: the observation lands only while the

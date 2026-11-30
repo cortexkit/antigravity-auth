@@ -6,6 +6,7 @@
 - OpenCode no longer switches accounts early based on a quota reading from a window that has already reset (issue #124, thanks @iceteaSA).
 - When an OpenCode project closes, pending vault saves share a two-second deadline, and OpenCode reports any saves it could not confirm (issue #124, thanks @iceteaSA).
 - When the vault can't be reached or hasn't granted an account, Antigravity Auth now refuses at once and no longer marks your Google accounts as failing.
+- Updated the shared library to common-auth 0.61.0. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.
 
 ## [3.2.6] - 2026-11-30
 

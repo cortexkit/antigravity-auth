@@ -163,12 +163,14 @@ export declare function acceptVaultRoute(path: string, routeId: string): Promise
 export interface ReorderVaultRosterOptions {
     /** Aborts the wait for the roster's write lock. */
     signal?: AbortSignal;
+    /** The route ids in the order shown to the caller, including inactive rows. */
+    expectedOrder?: readonly string[];
 }
 export interface ReorderVaultRosterResult {
     /** The route id order now on disk. */
     ids: string[];
-    /** `unchanged` when the roster was already in this order; nothing was written. */
-    outcome: 'reordered' | 'unchanged';
+    /** `unchanged` if already in order, `conflict` if the expected order no longer matches; neither writes. */
+    outcome: 'reordered' | 'unchanged' | 'conflict';
 }
 /**
  * Set the order vault accounts are tried in. Routing reads that order from
@@ -181,6 +183,8 @@ export interface ReorderVaultRosterResult {
  * (an unknown, missing or repeated id) refuses with `invalid-order` and
  * writes nothing. It runs under the roster's write lock, like every other
  * roster write, so a quota reading or decline committed meanwhile is kept.
+ * If `expectedOrder` is given, a different order read under that lock
+ * returns `conflict` without writing.
  * Each row is kept as the same object, so only the positions change: every
  * row's fields and the rest of the file stay as they were. An order equal to
  * the current one writes nothing. A host with no roster file yet has no

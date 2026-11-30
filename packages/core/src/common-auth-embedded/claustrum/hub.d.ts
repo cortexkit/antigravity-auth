@@ -1,4 +1,5 @@
 import type { QuotaObservation } from '../quota/index.js';
+import { type ClaustrumTransportCallbacks } from './availability.js';
 import { type ClaustrumConsumer, type ClaustrumConsumerOptions } from './consumer.js';
 import { type ClassifyingClaustrumFamily, type ClaustrumScopedClient, ClaustrumScopedCustody, type IdentityParser, type KeptReceiptState, type VaultGrantReach } from './custody.js';
 import { type ClaustrumLogger } from './errors.js';
@@ -96,7 +97,7 @@ export interface ClaustrumDiscoveryHubOptions {
  * here. The type parameter matches the consumer `member` returns; members
  * have no insula source.
  */
-export interface ClaustrumHubMemberOptions<_Q = QuotaObservation> {
+export interface ClaustrumHubMemberOptions<_Q = QuotaObservation> extends ClaustrumTransportCallbacks {
     /**
      * Ids of the plugin's local pool rows; no vault route id may equal one.
      * Read on every projection and install, so it may change at any time.

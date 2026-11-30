@@ -82,13 +82,15 @@ export interface VaultRoutingOrder {
         label: string;
     }[];
     /**
-     * Sets the order. `ids` are route ids, every one exactly once. Wire it to
-     * `ClaustrumConsumer.reorder` or `reorderVaultRoster`, which refuse any
-     * other list without writing.
+     * Sets the order. `ids` are route ids, every one exactly once. Forward the
+     * shown `expectedOrder` to `ClaustrumConsumer.reorder` or `reorderVaultRoster`
+     * so they can refuse a concurrent change without writing.
      */
-    reorder(ids: readonly string[]): Promise<{
+    reorder(ids: readonly string[], options?: {
+        expectedOrder?: readonly string[];
+    }): Promise<{
         ids: readonly string[];
-        outcome: 'reordered' | 'unchanged';
+        outcome: 'reordered' | 'unchanged' | 'conflict';
     }>;
 }
 export interface LimitsSectionOptions {

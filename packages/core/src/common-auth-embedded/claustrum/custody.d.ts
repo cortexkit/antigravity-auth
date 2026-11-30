@@ -1,4 +1,5 @@
 import { type ClaustrumClient, type ClaustrumReporterSource, type EnrollmentTokenFile, type ScopedInventoryRow } from '@cortexkit/claustrum-client';
+import { type ClaustrumTransportCallbacks } from './availability.js';
 import { type ClaustrumLogger } from './errors.js';
 import type { InsulaUsageTransport } from './insula.js';
 import { type ClaustrumUsageReading, type ClaustrumUsageReportState, type ScopedUsageSource } from './usage.js';
@@ -295,7 +296,7 @@ export declare const VAULT_YOUNG_OUTAGE_MS = 60000;
  */
 export declare class ClaustrumScopedCustody {
     #private;
-    constructor(options: {
+    constructor(options: ClaustrumTransportCallbacks & {
         /** While hosted, only a client returned by connectVaultHost is accepted. */
         client?: ClaustrumScopedClient;
         /** Enrollment-name prefix, required when using the default host client. */

@@ -527,6 +527,8 @@ function vaultOrderProblem(rows, routeIds) {
  * (an unknown, missing or repeated id) refuses with `invalid-order` and
  * writes nothing. It runs under the roster's write lock, like every other
  * roster write, so a quota reading or decline committed meanwhile is kept.
+ * If `expectedOrder` is given, a different order read under that lock
+ * returns `conflict` without writing.
  * Each row is kept as the same object, so only the positions change: every
  * row's fields and the rest of the file stay as they were. An order equal to
  * the current one writes nothing. A host with no roster file yet has no
@@ -538,6 +540,13 @@ function vaultOrderProblem(rows, routeIds) {
 export function reorderVaultRoster(path, routeIds, options = {}) {
     return mutateVaultRoster(path, (current) => {
         const rows = current?.rows ?? [];
+        const expected = options.expectedOrder;
+        if (expected &&
+            (rows.length !== expected.length ||
+                rows.some((row, index) => row.routeId !== expected[index])))
+            return {
+                result: { ids: rows.map((row) => row.routeId), outcome: 'conflict' },
+            };
         const problem = vaultOrderProblem(rows, routeIds);
         if (problem)
             throw invalidOrder(problem);

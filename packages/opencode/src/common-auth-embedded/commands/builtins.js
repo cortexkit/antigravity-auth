@@ -5,7 +5,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { formatQuota, isQuotaMap, projectQuota, quotaWindowName, } from '../quota/index.js';
 import { DEFAULT_FORMER_MAIN_ID, orderForPlacement, resolveRoutingMode, } from '../routing/index.js';
-import { CommandError, projectFailure, } from './seam.js';
+import { ACTION_CHANGED, CommandError, projectFailure, } from './seam.js';
 /** `disabledReason` recorded when the user disables an account from the menu. */
 export const MENU_DISABLED_REASON = 'disabled from the command menu';
 function isRecord(value) {
@@ -388,9 +388,9 @@ function quotaSection(options, snap) {
  * message; any other failure is projected as usual. The kind is read from
  * the error object so the menu does not import the vault client.
  */
-async function reorderVault(vault, order) {
+async function reorderVault(vault, order, expectedOrder) {
     try {
-        return await vault.reorder(order);
+        return await vault.reorder(order, { expectedOrder });
     }
     catch (error) {
         if (error instanceof Error &&
@@ -529,11 +529,13 @@ function routingSection(options, snap) {
                 // This action id already proved the shown label mapping is unchanged.
                 // Convert typed labels once; the writer only ever receives route ids.
                 const result = snap.vault && vault
-                    ? await reorderVault(snap.vault, vault.resolve(entries))
+                    ? await reorderVault(snap.vault, vault.resolve(entries), ids)
                     : await store.reorder(entries, {
                         ...locks,
                         expectedRows: poolRoster,
                     });
+                if (result.outcome === 'conflict')
+                    return ACTION_CHANGED;
                 return result.outcome === 'unchanged'
                     ? 'The order is unchanged.'
                     : `Order set to ${result.ids.map(nameOf).join(', ')}.`;

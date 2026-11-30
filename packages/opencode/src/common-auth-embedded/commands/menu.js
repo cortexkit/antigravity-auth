@@ -5,7 +5,7 @@
 import { createLogger } from '../logger/index.js';
 import { PoolOperationError, } from '../store/index.js';
 import { builtinSections, } from './builtins.js';
-import { applyResult, confirmationOf, createTextRedactor, dialogPayload, projectFailure, } from './seam.js';
+import { ACTION_CHANGED, applyResult, confirmationOf, createTextRedactor, dialogPayload, projectFailure, } from './seam.js';
 const BUILTIN_IDS = new Set([
     'accounts',
     'quota',
@@ -103,11 +103,6 @@ function findAction(sections, request) {
             ?.actions;
     return actions?.find((action) => action.id === request.actionId);
 }
-const ACTION_CHANGED = {
-    ok: false,
-    code: 'changed',
-    text: 'That selection changed. Choose again from the refreshed menu.',
-};
 export function createCommandMenu(options) {
     const logger = options.logger ?? createLogger('commands');
     const redact = createTextRedactor(options.redaction);

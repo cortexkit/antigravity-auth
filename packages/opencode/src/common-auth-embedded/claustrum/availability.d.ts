@@ -1,4 +1,4 @@
-import { ClaustrumConsumerError } from './errors.js';
+import { ClaustrumConsumerError, type ClaustrumLogger } from './errors.js';
 export type VaultFailureClass = 'unreachable' | 'answered';
 /**
  * Codes from claustrum-client's decoder and its subc transport. A retry action
@@ -93,4 +93,14 @@ export declare class ClaustrumUnreachableError extends ClaustrumConsumerError {
     readonly reason?: 'host-accessor-missing' | 'host-accessor-failed';
     constructor(reason?: ClaustrumUnreachableError['reason']);
 }
+export interface ClaustrumTransportCallbacks {
+    /** Once per recorded outage, whether or not there are any kept receipts. */
+    onTransportLost?: (info: {
+        reason?: ClaustrumUnreachableError['reason'];
+    }) => unknown;
+    /** Once when a vault answer clears a recorded outage. */
+    onReachable?: () => unknown;
+}
+/** Warn on callback failure without awaiting plugin work. */
+export declare function notifyVaultTransport<Args extends unknown[]>(logger: ClaustrumLogger, name: keyof ClaustrumTransportCallbacks, callback: ((...args: Args) => unknown) | undefined, ...args: Args): void;
 export declare function classifyVaultFailure(error: unknown): VaultFailureClass;

@@ -1,6 +1,6 @@
 import { createLogger } from '../logger/index.js';
 import { combineAbortSignals } from '../util/any-signal.js';
-import { ClaustrumUnreachableError } from './availability.js';
+import { ClaustrumUnreachableError, notifyVaultTransport, } from './availability.js';
 import { ClaustrumScopedCustody, decideScopedRetryAfter401, } from './custody.js';
 import { readClaustrumEnrollmentToken } from './enrollment.js';
 import { ClaustrumConsumerError } from './errors.js';
@@ -172,6 +172,8 @@ export class ClaustrumConsumer {
                 tokenPath: this.#options.tokenPath,
                 parseIdentity: this.#options.parseIdentity,
                 requireAssertion: this.#options.requireAssertion,
+                onTransportLost: this.#options.onTransportLost,
+                onReachable: this.#options.onReachable,
                 now: this.#options.now,
                 logger: this.#logger,
                 setTimeoutImpl: this.#options.setTimeoutImpl,
@@ -669,6 +671,16 @@ export class ClaustrumConsumer {
                 if (!this.#shutdown.signal.aborted)
                     this.#options.onError?.(error);
             },
+            onTransportLost: (info) => {
+                if (this.#shutdown.signal.aborted)
+                    return;
+                notifyVaultTransport(this.#logger, 'onTransportLost', this.#options.onTransportLost, info);
+            },
+            onReachable: () => {
+                if (this.#shutdown.signal.aborted)
+                    return;
+                notifyVaultTransport(this.#logger, 'onReachable', this.#options.onReachable);
+            },
         };
     }
     /**
@@ -950,9 +962,9 @@ export class ClaustrumConsumer {
      * re-read the roster, so the next routing decision in this process uses
      * the new order without waiting for a discovery. Never contacts the vault.
      */
-    async reorder(routeIds) {
+    async reorder(routeIds, options) {
         this.#assertOpen();
-        const result = await reorderVaultRoster(this.#options.rosterPath, routeIds);
+        const result = await reorderVaultRoster(this.#options.rosterPath, routeIds, options);
         this.#roster = pendingVaultQuota(this.#options.rosterPath, await readVaultRoster(this.#options.rosterPath));
         if (this.#roster)
             this.#hub?.publishRoster(this.#roster);

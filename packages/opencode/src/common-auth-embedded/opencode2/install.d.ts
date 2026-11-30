@@ -24,8 +24,8 @@ export declare function applyHeaderEdits(target: Record<string, string>, edits: 
  * - `http.request` and `experimental.ws.handshake` find the attempt by that
  *   mark, remove it and set the account headers again, because the host
  *   applies its own credential after `model.request`;
- * - `experimental.ws.send` (only when the adapter rewrites frames) rewrites
- *   each outgoing frame;
+ * - `experimental.ws.send` rewrites each outgoing frame if the adapter
+ *   provides a rewrite, and refuses owned sends during disposal;
  * - `http.response` and `experimental.ws.receive` read quota, refusals,
  *   whether output has started and when the response ended, attributed to
  *   an attempt by the rules below;

@@ -100,6 +100,25 @@ export class ClaustrumUnreachableError extends ClaustrumConsumerError {
             this.reason = reason;
     }
 }
+/** Warn on callback failure without awaiting plugin work. */
+export function notifyVaultTransport(logger, name, callback, ...args) {
+    if (!callback)
+        return;
+    const warn = () => {
+        try {
+            logger.warn('vault transport callback failed', { callback: name });
+        }
+        catch {
+            // Neither a plugin callback nor its logger may replace the vault outcome.
+        }
+    };
+    try {
+        void Promise.resolve(callback(...args)).catch(warn);
+    }
+    catch {
+        warn();
+    }
+}
 export function classifyVaultFailure(error) {
     if (error instanceof ClaustrumUnreachableError ||
         error instanceof SocketClosedError ||

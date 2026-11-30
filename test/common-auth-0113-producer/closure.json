@@ -94,6 +94,7 @@
     "claustrum/consumer.d.ts": [
       "../quota/index.js",
       "../routing/index.js",
+      "./availability.js",
       "./custody.js",
       "./errors.js",
       "./hub.js",
@@ -118,6 +119,7 @@
       "./watch.js"
     ],
     "claustrum/custody.d.ts": [
+      "./availability.js",
       "./errors.js",
       "./insula.js",
       "./usage.js",
@@ -126,6 +128,7 @@
     ],
     "claustrum/custody.js": [
       "../logger/index.js",
+      "../util/any-signal.js",
       "./availability.js",
       "./enrollment.js",
       "./errors.js",
@@ -159,6 +162,7 @@
     "claustrum/host.js": ["./availability.js", "@cortexkit/claustrum-client"],
     "claustrum/hub.d.ts": [
       "../quota/index.js",
+      "./availability.js",
       "./consumer.js",
       "./custody.js",
       "./errors.js",

@@ -16,7 +16,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createLogger } from '../logger/index.js';
 import { combineAbortSignals } from '../util/any-signal.js';
-import { ClaustrumUnreachableError } from './availability.js';
+import { ClaustrumUnreachableError, } from './availability.js';
 import { createHubMember, DEFAULT_CONNECT_TIMEOUT_MS, } from './consumer.js';
 import { ClaustrumScopedCustody, } from './custody.js';
 import { ensureClaustrumPrivateDirectory } from './enrollment.js';
@@ -280,6 +280,10 @@ export class ClaustrumDiscoveryHub {
             ...(options.onRoster && { onRoster: options.onRoster }),
             ...(options.onDiscovery && { onDiscovery: options.onDiscovery }),
             ...(options.onError && { onError: options.onError }),
+            ...(options.onTransportLost && {
+                onTransportLost: options.onTransportLost,
+            }),
+            ...(options.onReachable && { onReachable: options.onReachable }),
             logger: options.logger ?? this.#logger,
             ...(this.#options.now && { now: this.#options.now }),
         };
@@ -410,6 +414,14 @@ export class ClaustrumDiscoveryHub {
                 tokenPath: this.#options.tokenPath,
                 parseIdentity: this.#options.parseIdentity,
                 requireAssertion: this.#options.requireAssertion,
+                onTransportLost: (info) => {
+                    for (const entry of this.#open())
+                        entry.hooks?.onTransportLost?.(info);
+                },
+                onReachable: () => {
+                    for (const entry of this.#open())
+                        entry.hooks?.onReachable?.();
+                },
                 now: this.#options.now,
                 logger: this.#logger,
                 setTimeoutImpl: this.#options.setTimeoutImpl,

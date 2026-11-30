@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the shared library to common-auth 0.61.0. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.
+
 ## [3.2.6] - 2026-11-30
 
 - Gemini 4 Neon now has a 512K context window, as on Google's model page. Its default thinking level stays High, as in the Antigravity app (issue #123, thanks @iceteaSA).
