@@ -5,6 +5,7 @@ import {
   lstat,
   mkdir,
   open,
+  readdir,
   realpath,
   rename,
   unlink,
@@ -3445,6 +3446,8 @@ export interface AccountRelocationOptions extends AccountMigrationOptions {
   back?: boolean
   /** Only an unforwarded capture can be cancelled. */
   cancel?: boolean
+  /** Only finish activation of an already-published forward. */
+  resumePublishedForward?: boolean
 }
 export type AccountRelocationOutcome =
   | AccountMigrationOutcome
@@ -3546,6 +3549,91 @@ function sourceTombstone(journal: AccountMigrationJournal) {
     kind: 'migration',
     targets: relocationOf(journal).rows,
     progress: { step: 'activate', completedTargets: [] },
+  }
+}
+
+class PublishedForwardRefusal extends Error {}
+
+function refusePublishedForward(state: string): never {
+  throw new PublishedForwardRefusal(
+    `${state} Leave both stores untouched and contact support before retrying.`,
+  )
+}
+
+/** Check a visible forward before prompting; relocation checks again under its locks. */
+export async function assertPublishedForwardResumable(
+  modules: AccountStoreAdmissionModules,
+  options: Pick<AccountRelocationOptions, 'legacyPath' | 'targetPath' | 'now'>,
+): Promise<void> {
+  const { legacyPath, targetPath, now } = options
+  try {
+    const forward = await readPointerRecord(legacyPath)
+    if (forward?.schemaVersion !== 2)
+      refusePublishedForward('No published forwarding pointer was found.')
+    if (forward.relocatedTo.legacyPath !== targetPath)
+      refusePublishedForward(
+        'The forwarding pointer names an unexpected destination.',
+      )
+    const target = await readPointerRecord(targetPath)
+    if (!target)
+      refusePublishedForward('The state-folder generation pointer is missing.')
+    if (target.schemaVersion !== 1 || target.id !== forward.relocatedTo.id)
+      refusePublishedForward(
+        'The forwarding pointer names an unexpected generation.',
+      )
+    const destination = generationPaths(targetPath, target.id)
+    const journal = await readJournal(destination)
+    if (journal?.status === 'active' && !journal.relocation?.reversed)
+      throw new PublishedForwardRefusal(
+        'The account store is already in the state folder. Nothing was moved. Run `antigravity-auth store relocate --back --offline` only if you want to return it to the config folder.',
+      )
+    const relocation = journal?.relocation
+    if (
+      journal?.status !== 'pending' ||
+      !relocation ||
+      journal.cancelled ||
+      relocation.reversed ||
+      relocation.source.legacyPath !== legacyPath ||
+      relocation.source.journalId !== forward.id ||
+      !relocation.sourceTombstoned ||
+      !(
+        (journal.phase === 'retire' && !relocation.sourceForwarded) ||
+        (journal.phase === 'activate' && relocation.sourceForwarded)
+      ) ||
+      (await exists(legacyPath)) ||
+      (await exists(targetPath))
+    )
+      refusePublishedForward(
+        'The published forward does not have matching activation evidence.',
+      )
+    const pointerName = basename(accountStorePointerPath(legacyPath))
+    if (
+      (await readdir(dirname(legacyPath))).some(
+        (name) => name.startsWith(`${pointerName}.`) && name.endsWith('.tmp'),
+      )
+    )
+      refusePublishedForward(
+        'An unfinished forwarding pointer stage remains in the config folder.',
+      )
+    const source = generationPaths(legacyPath, forward.id)
+    const sourceJournal = await readJournal(source)
+    if (
+      !sourceJournal ||
+      !isDeepStrictEqual(
+        (await settingsOf(openAdmissionStore(modules, source, now)))[
+          MANAGEMENT_SETTINGS_KEY
+        ],
+        sourceTombstone(journal),
+      )
+    )
+      refusePublishedForward(
+        'The published forward is missing its source retirement evidence.',
+      )
+  } catch (error) {
+    if (error instanceof PublishedForwardRefusal) throw error
+    refusePublishedForward(
+      'The published forward has unreadable or ambiguous relocation evidence.',
+    )
   }
 }
 
@@ -3753,6 +3841,7 @@ async function replaceRelocationPointer(
   leases: MigrationLease[],
   boundary?: AccountMigrationOptions['onBoundary'],
   prefix = 'relocate:forward',
+  refuseStage = false,
 ): Promise<void> {
   const path = accountStorePointerPath(anchor)
   const stage = `${path}.${id}.tmp`
@@ -3760,6 +3849,10 @@ async function replaceRelocationPointer(
     for (const lease of leases) await lease.assertOwned()
   }
   if (await exists(stage)) {
+    if (refuseStage)
+      refusePublishedForward(
+        'An unfinished forwarding pointer stage remains in the config folder.',
+      )
     if (!isDeepStrictEqual(jsonBytes(await secureRead(stage)), next))
       throw new AccountMigrationError('foreign relocation pointer stage')
     await assertOwned()
@@ -3808,6 +3901,10 @@ export function createAccountRelocationFactory(
     resolveAccountStorePaths(options.targetPath)
     if (sameFilesystemPath(options.legacyPath, options.targetPath))
       throw new AccountMigrationError('relocation requires distinct anchors')
+    if (options.resumePublishedForward && (options.back || options.cancel))
+      throw new AccountMigrationError(
+        'forward activation cannot reverse or cancel a move',
+      )
     try {
       return await withParentTopology(
         modules,
@@ -3824,18 +3921,25 @@ export function createAccountRelocationFactory(
                   sourceParent,
                   targetParent,
                 )
+              if (options.resumePublishedForward)
+                await assertPublishedForwardResumable(modules, options)
               const sourceRecord = await readPointerRecord(options.legacyPath)
               if (!sourceRecord)
                 throw new AccountMigrationError(
                   'relocation source pointer missing',
                 )
-              if (sourceRecord.schemaVersion === 1)
+              if (sourceRecord.schemaVersion === 1) {
+                if (options.resumePublishedForward)
+                  refusePublishedForward(
+                    'The forwarding pointer changed before activation.',
+                  )
                 await finishPointerPublication(
                   options.legacyPath,
                   sourceRecord,
                   sourceParent,
                   options.onBoundary,
                 )
+              }
               const source = generationPaths(
                 options.legacyPath,
                 sourceRecord.id,
@@ -4029,12 +4133,20 @@ export function createAccountRelocationFactory(
                               journal.id,
                               [sourceParent, sourceLease, topologyLease],
                               options.onBoundary,
+                              undefined,
+                              options.resumePublishedForward,
                             )
-                            relocation.sourceForwarded = true
-                            relocation.sourceTombstoned = true
-                            journal.phase = 'activate'
-                            await save()
+                            if (
+                              !options.resumePublishedForward ||
+                              journal.phase !== 'activate'
+                            ) {
+                              relocation.sourceForwarded = true
+                              relocation.sourceTombstoned = true
+                              journal.phase = 'activate'
+                              await save()
+                            }
                           } else if (
+                            options.resumePublishedForward ||
                             current?.schemaVersion !== 1 ||
                             current.id !== sourceJournal.id ||
                             relocation.sourceForwarded
@@ -4330,6 +4442,13 @@ export function createAccountRelocationFactory(
     } catch (error) {
       const pending = pendingLockFailure(modules, error)
       if (pending) return pending
+      if (
+        options.resumePublishedForward &&
+        !(error instanceof PublishedForwardRefusal)
+      )
+        refusePublishedForward(
+          'The published forward could not be verified or activated.',
+        )
       throw error
     }
   }

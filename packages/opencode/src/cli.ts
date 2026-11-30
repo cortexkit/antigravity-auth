@@ -12,6 +12,7 @@ import {
   type AccountRepository,
   type AccountRow,
   type AccountStorageV4,
+  assertPublishedForwardResumable,
   createAccountMigrationFactory,
   createAccountRepositoryFactory,
   createAccountRollbackFactory,
@@ -130,7 +131,7 @@ export interface AccountStoreOperations {
   /** Reads the accounts list and quota show, without writing. */
   read(legacyPath: string): Promise<CliAccountsRead>
   /** Refuses a move before the CLI writes a heartbeat or asks for confirmation. */
-  checkRelocation?(back: boolean): void
+  checkRelocation?(back: boolean): void | Promise<void>
   /**
    * Moves the account store between OpenCode's config folder and the
    * state-home folder, or back for a downgrade. Requires `--offline`, like
@@ -348,12 +349,19 @@ function storeMoveInput(back: boolean): StoreMoveInput {
   const inState = samePath(source, stateAnchor)
   if (!inConfig && !inState)
     throw new Error(
-      "The account store's location doesn't match this setup. Nothing was moved.",
+      'The forwarding pointer names a different state folder. Restore the state-folder setting used for the move before retrying.',
     )
-  if (back ? inConfig : inState)
+  if (back && inConfig)
     throw new Error(
-      `The account store is already in the ${back ? 'config' : 'state'} folder. Nothing was moved.`,
+      'The account store is already in the config folder. Nothing was moved.',
     )
+  if (!back && inState)
+    return {
+      source: configAnchor,
+      target: stateAnchor,
+      back: false,
+      resumePublishedForward: true,
+    }
   return { source, target: back ? configAnchor : stateAnchor, back }
 }
 
@@ -530,7 +538,7 @@ export async function runCli(
       await assertLocalAccounts()
 
     if (parsed.value.command === 'store-relocate')
-      deps.accountStore.checkRelocation?.(parsed.value.back)
+      await deps.accountStore.checkRelocation?.(parsed.value.back)
 
     // Setup itself moves the vault folder to its current location and writes
     // this process's running-version record, and only on a real run that
@@ -1021,8 +1029,17 @@ export function createDefaultAccountStoreOperations(): AccountStoreOperations {
         now: Date.now,
       }),
     read: readAccountStore,
-    checkRelocation: (back) => {
-      storeMoveInput(back)
+    checkRelocation: async (back) => {
+      const move = storeMoveInput(back)
+      if (move.resumePublishedForward)
+        await assertPublishedForwardResumable(
+          await loadCommonAuthStoreModules(),
+          {
+            legacyPath: move.source,
+            targetPath: move.target,
+            now: Date.now,
+          },
+        )
     },
     // The pointer may have changed while the operator was confirming the move.
     relocate: async (back) => runStoreMove(storeMoveInput(back)),

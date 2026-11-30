@@ -51,6 +51,7 @@ import {
 } from './runtime-layout'
 import {
   __resetRuntimeLayoutsForTest,
+  accountStorePointerPath,
   decidedAccountStoreAnchor,
   legacyVaultDir,
   readForwardedAccountStore,
@@ -721,6 +722,102 @@ describe('the CLI', () => {
     ).toBe(1)
     expect(output()).toContain('lock-contention')
   })
+
+  async function interruptForward(boundary: string) {
+    await publishStore(configAnchor())
+    const interrupted = new Error('interrupted forward')
+    const move = createAccountRelocationFactory(
+      await loadCommonAuthStoreModules(),
+    )
+    await expect(
+      move({
+        legacyPath: configAnchor(),
+        targetPath: stateAnchor(),
+        offline: { processesStopped: true },
+        now: Date.now,
+        onBoundary(point) {
+          if (point === boundary) throw interrupted
+        },
+      }),
+    ).rejects.toBe(interrupted)
+    const forward = readForwardedAccountStore(configAnchor())
+    expect(forward?.legacyPath).toBe(stateAnchor())
+    await expect(publishedId(stateAnchor())).resolves.toBeUndefined()
+    if (!forward) throw new Error('missing forward')
+    return forward
+  }
+
+  function offlineForward() {
+    const { deps, output } = harness({
+      deps: { accountStore: createDefaultAccountStoreOperations() },
+    })
+    return {
+      run: () => runCli(['store', 'relocate', '--offline', '--yes'], deps),
+      output,
+    }
+  }
+
+  for (const [name, boundary] of [
+    [
+      'store relocate resumes a published forward before activation',
+      'relocate:before-activate',
+    ],
+    [
+      'store relocate resumes a forward before publication was acknowledged',
+      'relocate:forward:after-rename-before-sync',
+    ],
+  ] as const) {
+    it(name, async () => {
+      const forward = await interruptForward(boundary)
+      const sourceBefore = snapshotOf(configDir())
+      const { run, output } = offlineForward()
+      expect({ code: await run(), text: output() }).toEqual({
+        code: 0,
+        text: expect.stringContaining(`generation ${forward.id} is active`),
+      })
+      await expect(publishedId(configAnchor())).resolves.toBe(forward.id)
+      expect(snapshotOf(configDir())).toEqual(sourceBefore)
+
+      const beforeRepeat = snapshotOf(root)
+      const repeat = offlineForward()
+      expect(await repeat.run()).toBe(1)
+      expect(repeat.output()).toContain('already in the state folder')
+      expect(snapshotOf(root)).toEqual(beforeRepeat)
+    })
+  }
+
+  it('refuses to resume when a source pointer stage is left behind', async () => {
+    const forward = await interruptForward('relocate:before-activate')
+    const pointer = accountStorePointerPath(configAnchor())
+    writeFileSync(`${pointer}.${forward.id}.tmp`, readFileSync(pointer), {
+      mode: 0o600,
+    })
+    const before = snapshotOf(root)
+
+    const { run, output } = offlineForward()
+    expect(await run()).toBe(1)
+    expect(output()).toContain('unfinished forwarding pointer stage')
+    expect(output()).not.toContain(root)
+    expect(snapshotOf(root)).toEqual(before)
+  })
+
+  it('refuses a forward that names an unexpected destination generation', async () => {
+    await interruptForward('relocate:before-activate')
+    const pointer = accountStorePointerPath(configAnchor())
+    const record = JSON.parse(readFileSync(pointer, 'utf8')) as {
+      id: string
+      relocatedTo: { id: string }
+    }
+    record.relocatedTo.id = record.id
+    writeFileSync(pointer, JSON.stringify(record))
+    const before = snapshotOf(root)
+
+    const { run, output } = offlineForward()
+    expect(await run()).toBe(1)
+    expect(output()).toContain('unexpected generation')
+    expect(output()).not.toContain(root)
+    expect(snapshotOf(root)).toEqual(before)
+  })
 })
 
 describe('the default account-store operations', () => {
@@ -807,20 +904,20 @@ describe('setup', () => {
       resetProcess()
     }
   })
-
-  /** Every file under `dir` with its bytes, to compare before and after. */
-  function snapshotOf(dir: string, prefix = ''): [string, string][] {
-    return readdirSync(join(dir, prefix))
-      .sort()
-      .flatMap((name): [string, string][] => {
-        const path = join(prefix, name)
-        const info = statSync(join(dir, path))
-        return info.isDirectory()
-          ? snapshotOf(dir, path)
-          : [[path, readFileSync(join(dir, path)).toString('base64')]]
-      })
-  }
 })
+
+/** Every file under `dir` with its bytes, to compare before and after. */
+function snapshotOf(dir: string, prefix = ''): [string, string][] {
+  return readdirSync(join(dir, prefix))
+    .sort()
+    .flatMap((name): [string, string][] => {
+      const path = join(prefix, name)
+      const info = statSync(join(dir, path))
+      return info.isDirectory()
+        ? snapshotOf(dir, path)
+        : [[path, readFileSync(join(dir, path)).toString('base64')]]
+    })
+}
 
 /**
  * A terminal that only prints: no key input, so setup takes its non-interactive

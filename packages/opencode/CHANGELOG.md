@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `store relocate --offline --yes` now finishes an interrupted move after the old store starts pointing to the state folder, without changing the old store (issue #124, thanks @iceteaSA).
+
 ## [3.2.6] - 2026-11-30
 
 - Gemini 4 Neon now has a 512K context window, as on Google's model page, so long Neon chats compact before they pass it. Its default thinking level stays High, as in the Antigravity app, and the docs now say so (issue #123, thanks @iceteaSA).

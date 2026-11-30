@@ -1079,6 +1079,7 @@ export interface StoreMoveInput {
   target: string
   /** Restore the store at the config anchor, for a downgrade. */
   back: boolean
+  resumePublishedForward?: boolean
 }
 
 export type StoreMoveResult =
@@ -1101,6 +1102,7 @@ export async function runStoreMove(
     legacyPath: input.source,
     targetPath: input.target,
     ...(input.back ? { back: true } : {}),
+    ...(input.resumePublishedForward ? { resumePublishedForward: true } : {}),
     offline: { processesStopped: true },
     now: Date.now,
   })

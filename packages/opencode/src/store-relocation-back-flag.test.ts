@@ -189,7 +189,7 @@ it('does not reverse a completed move when relocate is repeated without --back',
   expect(second.heartbeats()).toBe(0)
   expect(second.stdout).toEqual([])
   expect(second.stderr.join('')).toBe(
-    'The account store is already in the state folder. Nothing was moved.\n',
+    'The account store is already in the state folder. Nothing was moved. Run `antigravity-auth store relocate --back --offline` only if you want to return it to the config folder.\n',
   )
 }, 120_000)
 
@@ -212,7 +212,7 @@ it('refuses a store forwarded outside the current state folder in either directi
     expect(cli.heartbeats()).toBe(0)
     expect(cli.stdout).toEqual([])
     expect(cli.stderr.join('')).toBe(
-      "The account store's location doesn't match this setup. Nothing was moved.\n",
+      'The forwarding pointer names a different state folder. Restore the state-folder setting used for the move before retrying.\n',
     )
     expect(snapshot(root)).toEqual(before)
   }
