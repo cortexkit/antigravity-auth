@@ -54,7 +54,7 @@ test('producer.native_windows_archive_pin', async () => {
 
 async function archive() {
   const bytes = await readFile(join(root, inputPath))
-  expect(bytes.length).toBe(529674)
+  expect(bytes.length).toBe(533723)
   expect(digest(bytes)).toBe(publication.sha256)
   expect(createHash('sha1').update(bytes).digest('hex')).toBe(
     publication.shasum,
@@ -192,13 +192,13 @@ test('producer.public_roots_and_exact_closure', async () => {
   const graph = reach(entries, starts)
   expect(graph.files).toEqual(selected)
   expect(graph.externals).toEqual(closure.nonlocalImports)
-  expect(graph.files.length).toBe(255)
+  expect(graph.files.length).toBe(256)
   expect(
     graph.files.reduce(
       (sum, file) => sum + entries.get(`package/dist/${file}`)!.length,
       0,
     ),
-  ).toBe(1544842)
+  ).toBe(1556585)
   expect(graph.files.filter((file) => file.startsWith('routing/'))).toEqual(
     closure.routingFiles,
   )
@@ -280,6 +280,8 @@ test('producer.legacy_bytes_and_stop_order', async () => {
     'rpc/rpc-client.d.ts',
     'rpc/rpc-client.js',
     'rpc/rpc-server.js',
+    'rpc/server-registry.d.ts',
+    'rpc/server-registry.js',
   ])
   const server = entries.get('package/dist/rpc/rpc-server.js')!.toString()
   const stop = server.slice(server.indexOf('async stop()'))
@@ -298,15 +300,15 @@ test('producer.verbatim_map', async () => {
   const map = JSON.parse(
     await readFile(join(target, outputPath, 'source-output.json'), 'utf8'),
   )
-  expect(map.version).toBe('0.60.4')
+  expect(map.version).toBe('0.60.5')
   expect(map.artifactStatus).toBe('published')
   expect(map.publicRoots).toEqual({
     ...publication.publicRoots,
     './quota-sidebar': publication.sidebarRoot,
     './routing-accessor': publication.routingAccessorRoot,
   })
-  expect(map.canonicalFiles).toBe(262)
-  expect(map.canonicalBytes).toBe(1602725)
+  expect(map.canonicalFiles).toBe(263)
+  expect(map.canonicalBytes).toBe(1614468)
   expect(map.tarballSha256).toBe(publication.sha256)
   expect(map.sri).toBe(publication.sri)
   expect(map.transforms).toEqual([])
@@ -428,9 +430,9 @@ test('producer.shared_core_profile_exact_closure', async () => {
       'utf8',
     ),
   )
-  expect(required.length).toBe(188)
-  expect(map.canonicalFiles).toBe(188)
-  expect(map.canonicalBytes).toBe(1217099)
+  expect(required.length).toBe(189)
+  expect(map.canonicalFiles).toBe(189)
+  expect(map.canonicalBytes).toBe(1225472)
   expect(map.publicRoots).toEqual(profile.publicRoots)
   expect(map.tarballSha256).toBe(publication.sha256)
   expect(map.files.map((file: { output: string }) => file.output)).toEqual(

@@ -61,7 +61,7 @@ export interface OpenPoolStoreOptions {
     requireCredentialStamps?: boolean;
     /** Require an exact secret fingerprint for every roster-publication removal. */
     requireRemovedFingerprint?: boolean;
-    /** Logical clock for refresh stamps and `addedAt`; filesystem leases always use wall time. */
+    /** Logical clock for refresh stamps, `addedAt` and quota skew; filesystem leases use wall time. */
     now?: () => number;
     /**
      * Ordered store-lock list held across every read-modify-write. Defaults to

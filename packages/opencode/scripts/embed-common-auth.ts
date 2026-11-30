@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.60.4.tgz'
-export const producerVersion = '0.60.4'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.60.5.tgz'
+export const producerVersion = '0.60.5'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 529674,
-  shasum: '312bd27f4149d8837361e23d3539bf9b60aaa4a5',
-  sha256: '23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce',
-  sri: 'sha512-m2+7Bq0f26hvM8P4gLy/+rWTmV/qS4Yk3Yh4Jn7+lWxo89vwwAlB0dbNHDuO3Pzcx3TSX0rkoZVBYyTZq/TkyQ==',
+  archiveBytes: 533723,
+  shasum: 'b7972885a93acbeb2972c168863560af20fbfe91',
+  sha256: '4cc83dbf01339765c0474a5861a971d9eaf0d891333396696b84e343d7db9ccf',
+  sri: 'sha512-f7tZ8a9L+ypGspsBrT+adJatQBt9MgV53VoUoHQmcYYxtLLiUR3QWljDZJHSCY3JYXB9al3EVUY/PDEbOMNnmg==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -233,13 +233,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/consumer.d.ts',
-    15798,
-    '64eed7847d42cb445255bf00f6bad2e73244d3c36ba03ebbfc1b1068a19f93ba',
+    15795,
+    '77305a6294abd8f705911f85410e94b0578ad1413c9bfa994598c3101fda3f54',
   ],
   [
     'claustrum/consumer.js',
-    44732,
-    '2d5f24c3c71a70245a40cd00be391834dba5fdb9147abf0272ebda5b060e31b4',
+    44789,
+    '03b4ef9fa4c47342afee3d7ad8b42dc6a6d07df586bec586ab062ab3b890c410',
   ],
   [
     'claustrum/custody.d.ts',
@@ -298,8 +298,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/hub.js',
-    48839,
-    '31af42582b6e9694ce334403bc3105fce8864c12d69146f4938a7300a1f718ce',
+    48859,
+    'e58b2e6259e183b3fa952961a99d33da7c4158a19edc84d60a77064fafab011f',
   ],
   [
     'claustrum/index.d.ts',
@@ -333,8 +333,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/quota-writer.d.ts',
-    1851,
-    'b00dcd8d09f65e8faf3ef7ee9883bd16b5487699bc4ba9e6a3e41dd859a2edc7',
+    1874,
+    '63191f154cbe405df8a69ab31248fd0ac4ee9e91639a8d43c5441513b6e7a2c4',
   ],
   [
     'claustrum/quota-writer.js',
@@ -343,13 +343,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/roster.d.ts',
-    15984,
-    '622cde0fa000008eb862e565b8050ed22f0daaf5c9bd81773cd4cc3ecc89e136',
+    16435,
+    'dd10f74fd42e55c36128a366b7207c25e7c260c6cc0fbb84460ca7fdcec82011',
   ],
   [
     'claustrum/roster.js',
-    42488,
-    '194c174d60e0871d8b17bfa24fc68e3e75f7961d5e4023085050b7fe55755eb1',
+    43569,
+    'ed99c8ccfbb26a1525b22844aaa517e506561a008cdb59b32922facd225e5aaf',
   ],
   [
     'claustrum/shutdown.js',
@@ -458,8 +458,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'fs/file-read-cache.js',
-    2717,
-    'f0429504134879313f08f7a12c9b18a2854a73bd10344d19601ba74de69783b5',
+    5495,
+    '6951b55036f40a724b09acd968d41a9bf06252e3b39e145a654d72cc2fa88539',
   ],
   [
     'fs/index.d.ts',
@@ -505,6 +505,11 @@ const canonical: readonly (readonly [string, number, string])[] = [
     'fs/refresh-file-lock.js',
     53833,
     'd0fdfeea75010557b855fd4ef09e411fdd70677d21e75fdde67ef1d68b080804',
+  ],
+  [
+    'fs/settings-read-cache.js',
+    878,
+    '469749dfcf8309005b28ab3266eb1017b17cf75710b81006c2b6ac1d156979c7',
   ],
   [
     'fs/with-lock.d.ts',
@@ -708,8 +713,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'quota/codec.d.ts',
-    585,
-    '8289f7c656a2eedd444cddb83c412dd24bf726421e7706bf19df93b55877db06',
+    680,
+    '90df78d95659c8c08160bbb69a67c3e4b1ba24dc7300f1919625798eed01bb7f',
   ],
   [
     'quota/codec.js',
@@ -758,13 +763,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'quota/merge.d.ts',
-    2123,
-    '2ab105e943ccc23940115e9ea631fbd860549badc98c91820a6f39816eedd285',
+    2289,
+    'd19d160aa54c8817b83a18d1a82c0f5b9ccb0e7f6f501cd2a3f119f11140fdfb',
   ],
   [
     'quota/merge.js',
-    8754,
-    'e4b242ce1aef09d0256a14626e27320ce21adfb4d7c0c4d72ca71ea21774a4ef',
+    8812,
+    '56f1b84bdad19324e2b7096c88b31694df310f4ef678647fbcb8b853c524d391',
   ],
   [
     'quota/pending.js',
@@ -893,13 +898,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'rpc/server-registry.d.ts',
-    507,
-    '94289df522440d9f92b7de74185090e8072a18f1b1ad7832584f2b1a0285b691',
+    1417,
+    'f3f17f8b4bf1ed662df2139f59d6a8d2cdd738f51fcf4c13e9634abbc749a9db',
   ],
   [
     'rpc/server-registry.js',
-    1537,
-    '7a7bb67f11f072e2fd655694445458295c5461579bc4e73b11559c9d18d3c93d',
+    1617,
+    '273f1818a1b8cea0353a1334ead1aaff84e67825f9df9e25b0206bb27fb9e51d',
   ],
   [
     'rpc/startup-sweep.js',
@@ -943,13 +948,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'settings/handle.d.ts',
-    1652,
-    'f6e23fd2f13b2f3d1942dee6db4f4e802d2763e3d4b4eb18ed6cca88974762ff',
+    2348,
+    'c78dd1ac693175f3ab975a0b04243166b3cd592b55fb74befce9843124de2f30',
   ],
   [
     'settings/handle.js',
-    9654,
-    '2a735ee76024e0efe28b91fdc9492ffc1c4d192d5b9f796e8e353bd21de64268',
+    10314,
+    '5c0f43f48dec650d63ab2691295b69451e13b52fdeed7d69eebf4044e82a5d06',
   ],
   [
     'settings/index.d.ts',
@@ -973,8 +978,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'settings/move.js',
-    14384,
-    'eacf776c1e7b8405ccd53fbbd08c9f7d507733de3ddcc49fd2b6360721d0443a',
+    14491,
+    'f49af6197ee044cddd51ce9269ca465a2c72cd3da683a597fa235f1356718998',
   ],
   [
     'settings/parse.d.ts',
@@ -1008,13 +1013,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'settings/resolve.d.ts',
-    829,
-    '8ef2eff4b7cba78e92e5ef805d5a204be6b38b6986e78939f741e444ac449d2d',
+    1162,
+    '949051418fc22101a2a155439c9c40adc844d87e26456a964b00a33065c3691b',
   ],
   [
     'settings/resolve.js',
-    2346,
-    '79426a5f19eee5a1ccba957eeae3aa96ac146c81e0314cb4b510720e48b7c4d4',
+    2444,
+    '422d3e03638d1bf0253508b774267593c7457737cc3b36a8b9b5a02d273f55d1',
   ],
   [
     'settings/schema.d.ts',
@@ -1048,8 +1053,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'settings/write.js',
-    3585,
-    'd7e49898ec3d55109123d5be171d4b8de31c15134a49e79ecefd3a911486cffd',
+    3735,
+    'b19dfba5216a186f6b57197861336643e9b621a0ceeb53aa16b685b39c5ff51a',
   ],
   [
     'setup/command-error.d.ts',
@@ -1078,8 +1083,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'setup/config-write.js',
-    2823,
-    'ebbd43b51a7437e4729d15c857c2bb959993014bfb7b26173d7e61f5f8b99c90',
+    3684,
+    'd717d223522e708217888fc0e5e75fb50cab398dbe249754ecfc276519d58536',
   ],
   [
     'setup/detect.d.ts',
@@ -1158,18 +1163,18 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'setup/register.d.ts',
-    1150,
-    '86e15095d26fc3f1e96e368f2895684c4b74834656974e7befa829ac76a74590',
+    1273,
+    'da5b9233e8740cfd748979a7446d35af8ced13c3413ca4c8ebd81d262405faa0',
   ],
   [
     'setup/register.js',
-    13851,
-    '2f1d26aa985891eebf12e0dda5613449248ed1b68cec6af74372d2032c8a08ce',
+    14764,
+    'a009ac96b272eefa634b5fe06fcd84b4cb111b9ea5a88f00309e379f41dfe603',
   ],
   [
     'setup/setup-lock.js',
-    2533,
-    'c25401e9a90d2c223ad8f16f348da0896d30a6e2ad9d6c8ce96154cb385fde86',
+    3016,
+    'f696d4bc38e3fa1d9e0c18afc93ad10bc1bb33d9b579849e86cadb71f69bb153',
   ],
   [
     'setup/types.d.ts',
@@ -1183,8 +1188,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/attribution.js',
-    3369,
-    'ff0dde02e4b14ae66ee7cea0919f271e0e407cb44508961fb64c3288f347db32',
+    3401,
+    'a60eef9dcefac54ee76eb94225803a10a469d55198005d38294eb585b4dc1b87',
   ],
   [
     'store/errors.d.ts',
@@ -1233,8 +1238,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/limits-namespace.js',
-    1959,
-    '76954a1ae06337cf8e9a79d9d5c189339b8e7f679e3c41395e72af46056b4bac',
+    2070,
+    '0e2ebe543040aafe38ec06227e4b7db562805810fe7c6bc0b0e59efd4ecf4e28',
   ],
   [
     'store/mutate.d.ts',
@@ -1243,13 +1248,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/mutate.js',
-    21280,
-    '66ec44e7113995af8efcf0c5318d505cc138b70008483ea827394c70b2e4e310',
+    21445,
+    '39ea4dbaffae9dae39103d12eba9b9234b319e646f1a4eaf93ad05bcbcd80a1b',
   ],
   [
     'store/pool.d.ts',
-    12766,
-    '2fc3e6771c84158a366e789b20dc1b954406d714facb7e19e71d6674e16f4d2f',
+    12771,
+    '2b9d22fe71246fe46439cfd4e365feafdbd94717c58285b61441799cc43c9eb0',
   ],
   [
     'store/pool.js',
@@ -1338,8 +1343,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/schema.d.ts',
-    22290,
-    '51a47144ee965680e517e8ec91210742908336f6b781f8be2026124d6d0a6bbf',
+    22398,
+    'af44410b50e3bfc728eb9334345ac5e1ee0f9598e96bd19a56c1dfb1657fc74f',
   ],
   [
     'store/schema.js',
@@ -1348,13 +1353,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/settings.d.ts',
-    3778,
-    'b4b4034aef00fb55f39833a28ee27c93448f9a08c18be1f0c075e40c761c75c8',
+    3858,
+    '77f0a409d8f385d4e3d1707c808fee1a8f419ca6330c3fdfb747cf31fb396dbf',
   ],
   [
     'store/settings.js',
-    7145,
-    'cc52c5c0696b70a3bd28c3b845824b8da8124df074bdf4258973a217f102e33e',
+    7369,
+    '8792a9ae72c8386ac94750a3284fad3db02160ce39dae312ef7a5a020f22aa6d',
   ],
   [
     'store/torn.d.ts',
@@ -1577,9 +1582,9 @@ export function validatePublication(
   )
     throw new Error('publication: license')
   if (
-    entries.size !== 379 ||
+    entries.size !== 381 ||
     sha256(`${[...entries.keys()].sort().join('\n')}\n`) !==
-      '468c9e631142fc3d65060cde35c017542438c107a7ff28f1e651f138dbb1b276'
+      'fa2f1e938c073169887e1b8d647fc4db66e01be951ffbf31cd57cb943190d20b'
   )
     throw new Error('publication: inventory')
   for (const { source, output, bytes, hash } of canonicalEntries('opencode')) {
@@ -1589,7 +1594,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    'c9a21da70099aecb8f169ebc4daa400ac249cf17ee6f5cb9f04a9626277dc884'
+    '3ea001f6a4b66d38b04609c284e9d3f4f04d08cb0418e62e701aa08974758435'
   )
     throw new Error('publication: manifest bytes')
 }

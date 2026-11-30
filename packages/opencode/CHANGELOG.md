@@ -9,7 +9,7 @@
 - When quota and request-rate waits overlap, OpenCode honors the later retry time even if a quota check shows room (issue #122, thanks @iceteaSA).
 - On shutdown, OpenCode retries account selections the local store was temporarily unable to save and reports if they remain unsaved (issue #122, thanks @iceteaSA).
 - Re-adding the same account no longer restores an older verification or eligibility status (issue #122, thanks @iceteaSA).
-- Updated the shared library to common-auth 0.60.4. Quota reset times without a timezone are now shown as UTC.
+- Updated the shared library to common-auth 0.60.5. Quota reset times without a timezone are now shown as UTC.
 - In a narrow sidebar, an account whose quota window reset since the last check now says "reset since last check" instead of showing the old percentages.
 
 ## [3.2.5] - 2026-11-29

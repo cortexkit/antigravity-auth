@@ -50,8 +50,10 @@ export declare class QuotaCodecError extends TypeError {
 export declare function isQuotaObservation(value: unknown): value is QuotaObservation;
 /**
  * Applies `observation` to `stored` (undefined for a row with no map yet) and
- * returns the new map. Pure: neither argument is modified. Throws
+ * returns the new map without modifying either argument. Pass the writer's
+ * current time in milliseconds as `now` to recover from future-dated readings.
+ * With no `now`, only the newer-or-equal rule applies. Throws
  * `QuotaCodecError` when either argument is malformed, so a store refuses the
  * write rather than persisting a map it could not read back.
  */
-export declare function mergeQuotaObservation(stored: unknown, observation: unknown): QuotaMap;
+export declare function mergeQuotaObservation(stored: unknown, observation: unknown, now?: number): QuotaMap;

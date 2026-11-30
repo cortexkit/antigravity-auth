@@ -178,6 +178,7 @@ async function inspectDestination(packageRoot, path, kind) {
           '@cortexkit/common-auth/tui-build@0.57.0',
           '@cortexkit/common-auth/tui-build@0.59.0',
           '@cortexkit/common-auth/tui-build@0.60.3',
+          '@cortexkit/common-auth/tui-build@0.60.4',
           `@cortexkit/common-auth/tui-build@${producerVersion}`,
         ].includes(map.compiler)
       )

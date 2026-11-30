@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { ensurePrivateDirectory, PrivateFileError, } from '../fs/private-files.js';
+import { invalidateSettingsReads } from '../fs/settings-read-cache.js';
 import { LockContentionError, LockOwnershipError, lockPathFor, withLock, } from '../fs/with-lock.js';
 import { LockStack, POOL_LOCK_DEFAULTS, } from '../store/refresh-lock.js';
 import { validateValue } from './descriptors.js';
@@ -220,6 +221,7 @@ async function publish(options, legacy, document, moveLock, stack, skipped, resu
             result.outcome = 'aborted-target-appeared';
             return result;
         }
+        invalidateSettingsReads();
         result.outcome = 'moved';
         try {
             await SettingsFs.unlink(temp);

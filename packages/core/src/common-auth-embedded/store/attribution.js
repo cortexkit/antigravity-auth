@@ -32,7 +32,8 @@ export function assertQuotaRow(id, attribution, row) {
         });
 }
 export function mergedQuota(ctx, id, stored, observation) {
-    const merged = runInsideCodec(() => ctx.codec.merge(stored, observation));
+    const now = ctx.now();
+    const merged = runInsideCodec(() => ctx.codec.merge(stored, observation, now));
     if (!runInsideCodec(() => ctx.codec.validate(merged)))
         throw refusal('pull', id, 'invalid-quota', 'the quota codec rejected the merged map');
     return merged;

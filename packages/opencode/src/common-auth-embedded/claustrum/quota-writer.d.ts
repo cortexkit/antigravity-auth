@@ -6,6 +6,7 @@ export type VaultQuotaPublication = {
     accountIdentity?: string;
     receipt?: QuotaReceipt;
     observation: QuotaObservation;
+    now: () => number;
 };
 type Listener = (publication: VaultQuotaPublication) => void;
 /** Retain the shared writer; the last consumer's close drains it. */

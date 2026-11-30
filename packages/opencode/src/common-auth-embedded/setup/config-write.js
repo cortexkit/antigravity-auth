@@ -3,6 +3,29 @@ import * as fs from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { canonicalFilePath } from '../fs/canonical-file-path.js';
+async function sourceStillCurrent(file, target, expected) {
+    // The editor may have redirected a symlink while the process check was running.
+    try {
+        if ((await canonicalFilePath(file, fs)) !== target)
+            return false;
+    }
+    catch (error) {
+        if (['ENOENT', 'ENOTDIR', 'ELOOP'].includes(error.code ?? ''))
+            return false;
+        throw error;
+    }
+    try {
+        if (expected !== null)
+            return (await fs.readFile(target)).equals(expected);
+        await fs.lstat(target);
+        return false;
+    }
+    catch (error) {
+        if (error.code === 'ENOENT')
+            return expected === null;
+        throw error;
+    }
+}
 /** Ordinary host config inherits Windows ACLs and preserves an existing POSIX mode. */
 export async function writeHostConfigAtomic(file, content, options = {}) {
     const windows = (options.platform ?? process.platform) === 'win32';
@@ -43,6 +66,9 @@ export async function writeHostConfigAtomic(file, content, options = {}) {
         const started = now();
         for (let attempt = 0;; attempt++) {
             await options.beforeRename?.();
+            if (options.expectedSource !== undefined &&
+                !(await sourceStillCurrent(file, target, options.expectedSource)))
+                return 'source-changed';
             try {
                 await (options.rename ?? fs.rename)(stage, target);
                 created = false;

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
-import { writeJsonAtomic } from '../fs/atomic-write.js';
-import { FileReadCache } from '../fs/file-read-cache.js';
+import { writeJsonAtomicTracked } from '../fs/atomic-write.js';
 import { windowsPrivateFiles } from '../fs/private-files.js';
+import { createSettingsReadCache, invalidateSettingsReads, } from '../fs/settings-read-cache.js';
 import { PoolOperationError } from './errors.js';
 import { assertNotInsideHook, runInsideHook } from './hooks.js';
 import { notReadyError, readPool, readPoolConfig, runOperation, } from './mutate.js';
@@ -62,7 +62,9 @@ function settingsRefusal(message) {
         message,
     });
 }
-const settingsCache = new FileReadCache();
+const settingsCache = createSettingsReadCache({
+    shouldCache: (result) => result.status !== 'error',
+});
 /** Reads only the config's settings, without taking a lock or writing anything. */
 export function readPoolSettings(rt) {
     return readPoolSettingsAt(rt.ctx.configPath);
@@ -72,7 +74,8 @@ export function readPoolSettings(rt) {
  * `readSettings()` does, without opening a store. It reads only that file: no
  * state file, lock, write or migration. A plugin that has already resolved
  * which config file to trust (for example, after a location check) reads it
- * here rather than opening a second store on it.
+ * here rather than opening a second store on it. The file's identity is
+ * checked on every call before reusing parsed settings.
  */
 export async function readPoolSettingsAt(configPath) {
     const read = async ([path = configPath,] = []) => {
@@ -135,12 +138,12 @@ export async function updatePoolSettings(rt, mutator, options = {}) {
             if (isDeepStrictEqual(settingsOf(config), current))
                 return { settings: current, outcome: 'unchanged' };
             const info = { operation: 'updateSettings', rowId: undefined };
-            await writeJsonAtomic(ctx.configPath, config, {
+            await writeJsonAtomicTracked(ctx.configPath, config, {
                 beforeRename: async () => {
                     await ctx.onStep?.('before-config-write', info);
                     await locks.assertAll();
                 },
-            });
+            }, invalidateSettingsReads);
             progress.writes++;
             await ctx.onStep?.('after-config-write', info);
             return { settings: settingsOf(config), outcome: 'updated' };

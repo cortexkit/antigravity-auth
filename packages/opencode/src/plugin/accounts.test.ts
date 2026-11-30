@@ -2823,9 +2823,10 @@ describe('loadAccountManagerFromRepository', () => {
 
 const EMBEDDED_COMMON_AUTH = {
   package: '@cortexkit/common-auth',
-  version: '0.60.4',
+  version: '0.60.5',
+  artifactStatus: 'published',
   tarballSha256:
-    '23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce',
+    '4cc83dbf01339765c0474a5861a971d9eaf0d891333396696b84e343d7db9ccf',
 } as const
 
 async function embeddedFilesBelow(
@@ -2870,12 +2871,12 @@ function genuineModules(): Promise<CommonAuthStoreModules> {
     if (
       receipt.package !== EMBEDDED_COMMON_AUTH.package ||
       receipt.version !== EMBEDDED_COMMON_AUTH.version ||
-      receipt.artifactStatus !== 'published' ||
+      receipt.artifactStatus !== EMBEDDED_COMMON_AUTH.artifactStatus ||
       receipt.tarballSha256 !== EMBEDDED_COMMON_AUTH.tarballSha256 ||
       !Array.isArray(receipt.files)
     ) {
       throw new Error(
-        `source-output.json does not record the published common-auth ${EMBEDDED_COMMON_AUTH.version} archive`,
+        `source-output.json does not record the ${EMBEDDED_COMMON_AUTH.artifactStatus} common-auth ${EMBEDDED_COMMON_AUTH.version} archive`,
       )
     }
     const recorded = receipt.files.filter((file) =>

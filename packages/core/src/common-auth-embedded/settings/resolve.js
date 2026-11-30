@@ -29,17 +29,19 @@ function valueAtLevel(declaration, name, snapshot, options) {
 }
 /** Snapshot validation has already removed unusable values and unknown fields. */
 function resolveValue(descriptor, levels) {
-    if (descriptor.kind !== 'object') {
-        return levels.find((value) => value !== undefined);
-    }
+    const first = levels.find((value) => value !== undefined);
+    if (descriptor.kind !== 'object' || first === undefined)
+        return first;
     const result = {};
     for (const [key, field] of Object.entries(descriptor.fields)) {
         const candidates = levels.map((value) => isJsonObject(value) && Object.hasOwn(value, key) ? value[key] : undefined);
-        defineSettingsKey(result, key, resolveValue(field, candidates));
+        const resolved = resolveValue(field, candidates);
+        if (resolved === undefined)
+            return undefined;
+        defineSettingsKey(result, key, resolved);
     }
     return result;
 }
-/** Resolve sanitized snapshots without reading files or adding report entries. */
 export function resolveSetting(definition, name, options, snapshots = {}) {
     if (!Object.hasOwn(definition.settings, name)) {
         throw new TypeError(`Undeclared setting: ${name}`);
@@ -50,7 +52,8 @@ export function resolveSetting(definition, name, options, snapshots = {}) {
         levels.push(valueAtLevel(declaration, name, snapshots.project, options));
     }
     levels.push(valueAtLevel(declaration, name, snapshots.user, options));
-    levels.push(declaration.default);
+    if (options.fallback !== false)
+        levels.push(declaration.default);
     // Clone even a whole-list or whole-record winner so callers cannot mutate it.
     return structuredClone(resolveValue(declaration.value, levels));
 }

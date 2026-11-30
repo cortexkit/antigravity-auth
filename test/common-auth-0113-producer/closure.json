@@ -247,6 +247,7 @@
       "./quota-writer.js"
     ],
     "claustrum/roster.js": [
+      "../fs/atomic-write.js",
       "../fs/file-read-cache.js",
       "../fs/index.js",
       "../fs/private-files.js",
@@ -342,6 +343,7 @@
       "node:fs/promises",
       "node:path"
     ],
+    "fs/settings-read-cache.js": ["./file-read-cache.js"],
     "fs/with-lock.d.ts": ["./private-files.js", "./refresh-file-lock.js"],
     "fs/with-lock.js": [
       "./lock-record.js",
@@ -546,6 +548,7 @@
     ],
     "settings/handle.js": [
       "../fs/file-read-cache.js",
+      "../fs/settings-read-cache.js",
       "../tui-prefs/watcher.js",
       "./descriptors.js",
       "./fs.js",
@@ -589,6 +592,7 @@
     ],
     "settings/move.js": [
       "../fs/private-files.js",
+      "../fs/settings-read-cache.js",
       "../fs/with-lock.js",
       "../store/refresh-lock.js",
       "./descriptors.js",
@@ -630,7 +634,12 @@
       "./write.js",
       "node:path"
     ],
-    "settings/write.js": ["./fs.js", "./refusal.js", "node:crypto"],
+    "settings/write.js": [
+      "../fs/settings-read-cache.js",
+      "./fs.js",
+      "./refusal.js",
+      "node:crypto"
+    ],
     "setup/command-error.d.ts": ["./types.js"],
     "setup/command-error.js": [
       "../logger/redact.js",
@@ -786,6 +795,7 @@
     "store/limits-namespace.d.ts": ["./runtime.js", "./schema.js"],
     "store/limits-namespace.js": [
       "../fs/atomic-write.js",
+      "../fs/settings-read-cache.js",
       "./hooks.js",
       "./mutate.js"
     ],
@@ -798,6 +808,7 @@
     "store/mutate.js": [
       "../fs/atomic-write.js",
       "../fs/private-files.js",
+      "../fs/settings-read-cache.js",
       "../fs/with-lock.js",
       "./errors.js",
       "./hooks.js",
@@ -950,8 +961,8 @@
     "store/settings.d.ts": ["./errors.js", "./refresh-lock.js", "./runtime.js"],
     "store/settings.js": [
       "../fs/atomic-write.js",
-      "../fs/file-read-cache.js",
       "../fs/private-files.js",
+      "../fs/settings-read-cache.js",
       "./errors.js",
       "./hooks.js",
       "./mutate.js",

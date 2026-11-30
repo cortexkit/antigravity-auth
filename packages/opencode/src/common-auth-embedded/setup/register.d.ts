@@ -11,6 +11,7 @@ export interface PlannedWrite {
 export declare function updatePluginConfig(text: string, key: 'plugin' | 'plugins', pkg: string, version: string): string;
 /** A plan reflects the files when read; if you do other work first, plan again just before writing. */
 export declare function planOpenCodeRegistration(plugin: SetupPlugin, generation: OpenCodeGeneration, io?: SetupIO): PlannedWrite[];
+/** Replan once if a config changes before publication. A write not produced by the planner replaces the file as given. */
 export declare function registerOpenCode(writes: readonly PlannedWrite[], beforeWrite?: (() => Promise<void>) | SetupProcessGuard): Promise<void>;
 export declare function publishOpenCodeRegistration(writes: readonly PlannedWrite[], guard?: Pick<SetupProcessGuard, 'check' | 'step'>): Promise<void>;
 export declare function registerPi(plugin: SetupPlugin, executable: string, io?: SetupIO): Promise<void>;

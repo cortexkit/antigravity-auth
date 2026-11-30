@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
-import { FileReadCache } from '../fs/file-read-cache.js';
+import { LOCAL_FILE_RECHECK_MS } from '../fs/file-read-cache.js';
+import { createSettingsReadCache, invalidateSettingsReads, } from '../fs/settings-read-cache.js';
 import { watchSettings } from '../tui-prefs/watcher.js';
 import { isJsonObject } from './descriptors.js';
 import { SettingsFs } from './fs.js';
@@ -23,8 +24,9 @@ export function resetSettingsReportedForTest() {
 export function openSettings(definition, options) {
     options = { createMissing: false, lockTimeoutMs: 2_000, ...options };
     const userPath = resolve(options.file);
-    const createCache = () => new FileReadCache({
+    const createCache = () => createSettingsReadCache({
         followSymlinks: true,
+        recheckMs: LOCAL_FILE_RECHECK_MS,
         // Read SettingsFs at call time so setSettingsFsForTest reaches open handles.
         stat: (path) => SettingsFs.stat(path),
         lstat: (path) => SettingsFs.lstat(path),
@@ -52,7 +54,7 @@ export function openSettings(definition, options) {
         missing: Symbol('missing'),
         unreadable: Symbol('unreadable'),
     };
-    async function load(file, reader) {
+    async function load(file, checkIdentity, reader) {
         const currentSequence = ++sequence;
         const cache = file.kind === 'user' ? userCache : projectCache;
         let loaded = false;
@@ -114,7 +116,9 @@ export function openSettings(definition, options) {
         // the cache compares, so read the file every time instead of using the cache.
         const outcome = process.platform === 'win32'
             ? await readFile([file.path])
-            : await cache.read([file.path], readFile);
+            : checkIdentity
+                ? await cache.readWithIdentityCheck([file.path], readFile)
+                : await cache.read([file.path], readFile);
         const key = JSON.stringify([file.kind, file.path]);
         if (currentSequence <= (committedSequences.get(key) ?? 0))
             return;
@@ -167,10 +171,10 @@ export function openSettings(definition, options) {
             options.log.warn(`Settings ${entry.reason}: ${entry.file.path} (${entry.keyPath.join('.') || '<root>'})`, structuredClone(entry));
         }
     }
-    async function readProject(project) {
+    async function readProject(project, checkIdentity) {
         const path = projectPath(project);
         const currentSequence = ++sequence;
-        await load({ kind: 'project', path });
+        await load({ kind: 'project', path }, checkIdentity);
         if (currentSequence <= (projectSequences.get(path) ?? 0))
             return;
         let selected = path;
@@ -178,7 +182,7 @@ export function openSettings(definition, options) {
             const source = options.legacyProject?.(project);
             if (source) {
                 selected = resolve(source.path);
-                await load({ kind: 'legacy-project', path: selected }, (text) => source.read(text));
+                await load({ kind: 'legacy-project', path: selected }, checkIdentity, (text) => source.read(text));
             }
         }
         // A slow legacy reader must not replace a newer read's project-file choice.
@@ -187,27 +191,31 @@ export function openSettings(definition, options) {
         projectSequences.set(path, currentSequence);
         projectLevels.set(path, selected);
     }
+    async function read(project, checkIdentity) {
+        if (options.separateInstall)
+            return;
+        await Promise.all([
+            load({ kind: 'user', path: userPath }, checkIdentity),
+            ...(project === undefined ? [] : [readProject(project, checkIdentity)]),
+        ]);
+    }
+    async function get(name, getOptions) {
+        if (!Object.hasOwn(definition.settings, name)) {
+            throw new TypeError(`Undeclared setting: ${name}`);
+        }
+        await read(getOptions.project, false);
+        return resolveSetting(definition, name, getOptions, {
+            user: user?.snapshot,
+            project: getOptions.project === undefined
+                ? undefined
+                : projects.get(projectLevels.get(projectPath(getOptions.project)) ?? '')?.snapshot,
+        });
+    }
     const handle = {
-        async read({ project } = {}) {
-            if (options.separateInstall)
-                return;
-            await Promise.all([
-                load({ kind: 'user', path: userPath }),
-                ...(project === undefined ? [] : [readProject(project)]),
-            ]);
+        read({ project } = {}) {
+            return read(project, true);
         },
-        async get(name, getOptions) {
-            if (!Object.hasOwn(definition.settings, name)) {
-                throw new TypeError(`Undeclared setting: ${name}`);
-            }
-            await handle.read({ project: getOptions.project });
-            return resolveSetting(definition, name, getOptions, {
-                user: user?.snapshot,
-                project: getOptions.project === undefined
-                    ? undefined
-                    : projects.get(projectLevels.get(projectPath(getOptions.project)) ?? '')?.snapshot,
-            });
-        },
+        get,
         report() {
             return structuredClone([
                 ...(user?.entries ?? []),
@@ -220,7 +228,13 @@ export function openSettings(definition, options) {
         watch(onChange) {
             if (options.separateInstall)
                 return () => { };
-            return watchSettings(userPath, onChange, {
+            // A watcher event is the news of another writer's edit, so the read it
+            // prompts must see the file, not the last second's cached value.
+            const changed = () => {
+                invalidateSettingsReads();
+                onChange();
+            };
+            return watchSettings(userPath, changed, {
                 fs: {
                     stat: (path) => SettingsFs.stat(path),
                     readFile: (path) => SettingsFs.readFile(path, 'utf8'),

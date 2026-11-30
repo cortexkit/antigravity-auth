@@ -1,4 +1,5 @@
-import { writeJsonAtomic } from '../fs/atomic-write.js';
+import { writeJsonAtomicTracked } from '../fs/atomic-write.js';
+import { invalidateSettingsReads } from '../fs/settings-read-cache.js';
 import { assertLimitsWriteAllowed, runInsideHook } from './hooks.js';
 import { notReadyError, readPool, runOperation } from './mutate.js';
 /** A namespace merge and its check of current row bindings share one locked config snapshot. */
@@ -23,13 +24,13 @@ export async function updatePoolLimitsNamespace(rt, mutator, options = {}) {
             rowId: undefined,
         };
         try {
-            await writeJsonAtomic(ctx.configPath, config, {
+            await writeJsonAtomicTracked(ctx.configPath, config, {
                 beforeRename: async () => {
                     await ctx.onStep?.('before-config-write', info);
                     await locks.assertAll();
                     options.beforePublish?.();
                 },
-            });
+            }, invalidateSettingsReads);
         }
         catch (error) {
             if (error &&

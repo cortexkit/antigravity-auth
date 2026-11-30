@@ -1,20 +1,22 @@
-/**
- * Serializes same-directory replacement. Release checks the adopted server
- * identity so an older holder cannot stop or remove its successor.
- * Distinct project directories remain independent.
- */
-export async function adoptRpcServer(registryKey, rpcDir, create) {
+export async function adoptRpcServer(registryKey, rpcDir, create, options) {
     const globals = globalThis;
     const key = Symbol.for(registryKey);
     const registry = globals[key] ?? { servers: new Map(), pending: new Map() };
     globals[key] = registry;
     const { servers, pending } = registry;
+    const shouldAdopt = options?.shouldAdopt;
+    const atEnqueue = servers.get(rpcDir);
     const predecessor = pending.get(rpcDir) ?? Promise.resolve();
+    let skipped = false;
     let server;
     const start = predecessor
         .catch(() => { })
         .then(async () => {
         const previous = servers.get(rpcDir);
+        if (shouldAdopt?.(atEnqueue, previous) === false) {
+            skipped = true;
+            return;
+        }
         if (previous) {
             await previous.stop();
             if (servers.get(rpcDir) === previous)
@@ -31,6 +33,8 @@ export async function adoptRpcServer(registryKey, rpcDir, create) {
         if (pending.get(rpcDir) === start)
             pending.delete(rpcDir);
     }
+    if (skipped)
+        return undefined;
     const adoptedServer = server;
     if (!adoptedServer)
         throw new Error('RPC server failed to start');

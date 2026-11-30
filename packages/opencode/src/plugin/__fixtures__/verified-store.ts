@@ -5,9 +5,10 @@ import { loadCommonAuthStoreModules } from '@cortexkit/antigravity-auth-core'
 
 const PIN = {
   package: '@cortexkit/common-auth',
-  version: '0.60.4',
+  version: '0.60.5',
+  artifactStatus: 'published',
   tarballSha256:
-    '23f01e83d557704d48a1b89634a129d4e74f8002d8ae41847046ddcefc1ad1ce',
+    '4cc83dbf01339765c0474a5861a971d9eaf0d891333396696b84e343d7db9ccf',
 } as const
 
 async function filesBelow(root: string, dir: string): Promise<string[]> {
@@ -20,7 +21,7 @@ async function filesBelow(root: string, dir: string): Promise<string[]> {
   return out
 }
 
-/** Verify the published archive identity and every store/fs member before loading executable code. */
+/** Verify the pinned archive identity and every store/fs member before loading executable code. */
 export async function loadVerifiedStoreModules() {
   const root = dirname(
     dirname(
@@ -42,12 +43,12 @@ export async function loadVerifiedStoreModules() {
   if (
     receipt.package !== PIN.package ||
     receipt.version !== PIN.version ||
-    receipt.artifactStatus !== 'published' ||
+    receipt.artifactStatus !== PIN.artifactStatus ||
     receipt.tarballSha256 !== PIN.tarballSha256 ||
     !Array.isArray(receipt.files)
   ) {
     throw new Error(
-      `the embedded common-auth receipt is not for the published archive ${PIN.version}`,
+      `the embedded common-auth receipt is not for the ${PIN.artifactStatus} archive ${PIN.version}`,
     )
   }
   const recorded = receipt.files.filter((file) =>

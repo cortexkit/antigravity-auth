@@ -62,7 +62,8 @@ export declare function readPoolSettings(rt: StoreRuntime): Promise<SettingsRead
  * `readSettings()` does, without opening a store. It reads only that file: no
  * state file, lock, write or migration. A plugin that has already resolved
  * which config file to trust (for example, after a location check) reads it
- * here rather than opening a second store on it.
+ * here rather than opening a second store on it. The file's identity is
+ * checked on every call before reusing parsed settings.
  */
 export declare function readPoolSettingsAt(configPath: string): Promise<SettingsRead>;
 /**

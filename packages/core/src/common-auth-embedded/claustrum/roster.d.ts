@@ -113,14 +113,19 @@ export declare function vaultRoutingRows(roster: VaultRosterFile | undefined): R
  * internal: not exported from `/claustrum`.
  */
 export declare function decodedVaultRoster(roster: VaultRosterFile): VaultRosterFile;
+/** Probe file identity on every call; only reuse a snapshot of the same file. */
 export declare function readVaultRoster(path: string): Promise<VaultRosterFile | undefined>;
-/** Pollers only need a full copy when the file cache returns a new snapshot. */
+/** Send authorization can reuse a roster seen within the past second. */
+export declare function readVaultRosterForRequest(path: string): Promise<VaultRosterFile | undefined>;
+/** Probe on every poll, copying the roster only if its file changed. */
 export declare function readChangedVaultRoster(path: string, previous?: symbol): Promise<{
     roster: VaultRosterFile;
     token?: symbol;
 } | undefined>;
-/** Copy only the requested row so background lookups cannot mutate the cache. */
-export declare function readVaultRosterRow(path: string, routeId: string): Promise<VaultRosterRow | undefined>;
+/** Copy only the requested row for an optional quota lookup. */
+export declare function readVaultRosterRowForRequest(path: string, routeId: string): Promise<VaultRosterRow | undefined>;
+/** Read the bytes directly when deciding whether a roster operation may proceed. */
+export declare function readFreshVaultRoster(path: string): Promise<VaultRosterFile | undefined>;
 /** The ownership assertion available to a roster mutation callback. */
 export interface VaultRosterLockContext {
     assertOwned: () => Promise<void>;
@@ -197,28 +202,28 @@ export type QuotaReceipt = Pick<ClaustrumScopedAttempt, 'credentialId' | 'accoun
  * while the row still holds that receipt's credential (as representative or
  * alias) and account, so a slow read for a replaced account can never land on
  * its successor. Resolves false when the fence refuses the reading against the
- * roster as it stands now (on disk, plus readings this process has not
- * written yet), and true once the reading is queued for the next write. The
- * write applies the fence again, so a rebind between the two still refuses.
+ * current roster file (plus its queued readings), and true once the reading
+ * is queued. The locked write applies the fence to fresh bytes again.
  */
 export declare function recordVaultQuota(path: string, input: QuotaReceipt & {
     routeId: string;
     observation: QuotaObservation;
-}): Promise<boolean>;
+}, now?: () => number): Promise<boolean>;
 /**
  * Merge a quota observation that belongs to an account rather than to a
  * served credential, such as a background reading from insula. The write
  * lands only while the row is still bound to that exact known account, so a
  * reading taken before a replacement never reaches the successor. Unlike
  * `recordVaultQuota` it never binds an account: a row without a known account
- * is refused. Resolves false when the row is not bound to that account now,
- * and true once the reading is queued, as `recordVaultQuota` does.
+ * is refused. Resolves false when the current roster does not bind the row
+ * to that account, and true once the reading is queued, as
+ * `recordVaultQuota` does. The locked write checks the binding again.
  */
 export declare function recordVaultAccountQuota(path: string, input: {
     routeId: string;
     accountIdentity: string;
     observation: QuotaObservation;
-}): Promise<boolean>;
+}, now?: () => number): Promise<boolean>;
 /** Apply the same identity fence to memory overlays and durable quota batches. */
 export declare function applyVaultQuota(current: VaultRosterFile | undefined, input: VaultQuotaPublication): {
     roster: VaultRosterFile | undefined;

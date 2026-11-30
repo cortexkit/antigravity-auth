@@ -126,11 +126,13 @@ function mergeCredits(stored, observed) {
 }
 /**
  * Applies `observation` to `stored` (undefined for a row with no map yet) and
- * returns the new map. Pure: neither argument is modified. Throws
+ * returns the new map without modifying either argument. Pass the writer's
+ * current time in milliseconds as `now` to recover from future-dated readings.
+ * With no `now`, only the newer-or-equal rule applies. Throws
  * `QuotaCodecError` when either argument is malformed, so a store refuses the
  * write rather than persisting a map it could not read back.
  */
-export function mergeQuotaObservation(stored, observation) {
+export function mergeQuotaObservation(stored, observation, now) {
     // Decode the stored map the way reads do, so a malformed counter that reads
     // already hide is dropped here too instead of refusing every later write.
     const decoded = stored === undefined ? undefined : decodeQuotaMap(stored);
@@ -151,12 +153,12 @@ export function mergeQuotaObservation(stored, observation) {
         if (existing === undefined)
             return true;
         const storedAt = entryTime(existing);
-        // The observation time is the writer's now. A stored reading further than
-        // the skew allowance ahead of it is bad clock data left by an older version
-        // or another writer, not a fresher observation; letting it win would hide
-        // every real reading until that future time. Inside the allowance, the
-        // usual newer-or-equal rule still applies.
-        return ((existing.kind === 'reading' && storedAt > at + MAX_QUOTA_FUTURE_MS) ||
+        // A stored reading beyond the allowance ahead of the writer's clock is
+        // bad clock data, not a fresher reading. The observation may itself be
+        // cached, so its timestamp is only used for the newer-or-equal rule.
+        return ((now !== undefined &&
+            existing.kind === 'reading' &&
+            storedAt > now + MAX_QUOTA_FUTURE_MS) ||
             at >= storedAt);
     };
     const carried = new Set();

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { invalidateSettingsReads } from '../fs/settings-read-cache.js';
 import { SettingsFs } from './fs.js';
 import { SettingsRefusal } from './refusal.js';
 let stepHook;
@@ -52,6 +53,7 @@ export async function writeSettings(options) {
                 throw error;
             }
             published = true;
+            invalidateSettingsReads();
         }
         else {
             try {
@@ -72,6 +74,7 @@ export async function writeSettings(options) {
                 throw error;
             }
             published = true;
+            invalidateSettingsReads();
             try {
                 await SettingsFs.unlink(temp);
             }

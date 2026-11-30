@@ -8,6 +8,7 @@ import { writeHostConfigAtomic } from './config-write.js';
 import { defaultSetupFileSystem } from './detect.js';
 import { setupPaths } from './paths.js';
 import { SetupProcessGuard } from './process-guard.js';
+const openCodePlanSources = new WeakMap();
 function specifierOf(value) {
     const entry = typeof value === 'string'
         ? value
@@ -211,61 +212,72 @@ function readConfig(fs, file, key) {
 }
 /** A plan reflects the files when read; if you do other work first, plan again just before writing. */
 export function planOpenCodeRegistration(plugin, generation, io = {}) {
-    const fs = io.fs ?? defaultSetupFileSystem;
-    const { path, opencode } = setupPaths(io);
     const key = generation === '2' ? 'plugins' : 'plugin';
     const names = generation === '2' ? ['opencode'] : ['opencode', 'tui'];
-    return names.map((name) => {
-        const jsonc = path.join(opencode, `${name}.jsonc`);
-        const json = path.join(opencode, `${name}.json`);
-        const withComments = readConfig(fs, jsonc, key);
-        let existing = withComments;
-        if (name === 'opencode' && key === 'plugin') {
-            const plain = readConfig(fs, json, key);
-            // OpenCode 1 replaces the JSON list with the JSONC list, rather than merging them.
-            if (plain?.config.value.plugin !== undefined) {
-                if (withComments?.config.value.plugin !== undefined)
-                    throw new Error(`OpenCode configs ${json} and ${jsonc} both contain a "plugin" list. Combine the entries into one file and remove the list from the other, then rerun setup.`);
-                existing = plain;
-            }
-            else
-                existing ??= plain;
+    return names.map((name) => planOpenCodeConfig(plugin, key, name, io));
+}
+function planOpenCodeConfig(plugin, key, name, io) {
+    const fs = io.fs ?? defaultSetupFileSystem;
+    const { path, opencode } = setupPaths(io);
+    const jsonc = path.join(opencode, `${name}.jsonc`);
+    const json = path.join(opencode, `${name}.json`);
+    const withComments = readConfig(fs, jsonc, key);
+    let existing = withComments;
+    if (name === 'opencode' && key === 'plugin') {
+        const plain = readConfig(fs, json, key);
+        // OpenCode 1 replaces the JSON list with the JSONC list, rather than merging them.
+        if (plain?.config.value.plugin !== undefined) {
+            if (withComments?.config.value.plugin !== undefined)
+                throw new Error(`OpenCode configs ${json} and ${jsonc} both contain a "plugin" list. Combine the entries into one file and remove the list from the other, then rerun setup.`);
+            existing = plain;
         }
         else
-            existing ??= readConfig(fs, json, key);
-        const file = existing?.file ?? jsonc;
-        const before = existing?.before ??
-            `${JSON.stringify({ $schema: `https://opencode.ai/${name === 'tui' ? 'tui' : 'config'}.json` }, null, 2)}\n`;
-        const config = existing?.config ?? pluginConfig(before, key, file);
-        const existingLocalEntries = [];
-        const existingNpmEntries = [];
-        for (const field of ['plugin', 'plugins']) {
-            const list = config.value[field];
-            if (!Array.isArray(list))
+            existing ??= plain;
+    }
+    else
+        existing ??= readConfig(fs, json, key);
+    const file = existing?.file ?? jsonc;
+    const before = existing?.before ??
+        `${JSON.stringify({ $schema: `https://opencode.ai/${name === 'tui' ? 'tui' : 'config'}.json` }, null, 2)}\n`;
+    const config = existing?.config ?? pluginConfig(before, key, file);
+    const existingLocalEntries = [];
+    const existingNpmEntries = [];
+    for (const field of ['plugin', 'plugins']) {
+        const list = config.value[field];
+        if (!Array.isArray(list))
+            continue;
+        for (const entry of list) {
+            const spec = specifierOf(entry);
+            if (spec === null)
                 continue;
-            for (const entry of list) {
-                const spec = specifierOf(entry);
-                if (spec === null)
-                    continue;
-                if (localPackageOf(spec, file, io) === plugin.packages.opencode)
-                    existingLocalEntries.push(JSON.stringify(entry));
-                else if (packageOf(entry) === plugin.packages.opencode)
-                    existingNpmEntries.push(JSON.stringify(entry));
-            }
+            if (localPackageOf(spec, file, io) === plugin.packages.opencode)
+                existingLocalEntries.push(JSON.stringify(entry));
+            else if (packageOf(entry) === plugin.packages.opencode)
+                existingNpmEntries.push(JSON.stringify(entry));
         }
-        // A local build is deliberate: do not replace it, deduplicate it or migrate its key.
-        if (existingLocalEntries.length > 0)
-            return {
-                path: file,
-                content: before,
-                changed: false,
-                existingLocalEntries,
-                existingNpmEntries,
-            };
-        const content = editPluginConfig(before, key, plugin.packages.opencode, plugin.version, config);
-        return { path: file, content, changed: !existing || content !== before };
+    }
+    // A local build is deliberate: do not replace it, deduplicate it or migrate its key.
+    if (existingLocalEntries.length > 0)
+        return {
+            path: file,
+            content: before,
+            changed: false,
+            existingLocalEntries,
+            existingNpmEntries,
+        };
+    const content = editPluginConfig(before, key, plugin.packages.opencode, plugin.version, config);
+    const write = {
+        path: file,
+        content,
+        changed: !existing || content !== before,
+    };
+    openCodePlanSources.set(write, {
+        bytes: existing ? Buffer.from(existing.before) : null,
+        replan: () => planOpenCodeConfig(plugin, key, name, io),
     });
+    return write;
 }
+/** Replan once if a config changes before publication. A write not produced by the planner replaces the file as given. */
 export async function registerOpenCode(writes, beforeWrite) {
     const guard = typeof beforeWrite === 'function'
         ? new SetupProcessGuard(beforeWrite)
@@ -273,17 +285,28 @@ export async function registerOpenCode(writes, beforeWrite) {
     await publishOpenCodeRegistration(writes, guard);
 }
 export async function publishOpenCodeRegistration(writes, guard) {
-    for (const write of writes) {
-        if (!write.changed)
-            continue;
-        await writeHostConfigAtomic(write.path, write.content, {
-            // Only the rename publishes host-readable config; recheck on every retry.
-            beforeRename: guard ? () => guard.check({ reuse: true }) : undefined,
-            rename: guard
-                ? (from, to) => guard.step(() => rename(from, to))
-                : undefined,
-            wait: guard ? (ms) => guard.step(() => delay(ms)) : undefined,
-        });
+    for (const original of writes) {
+        let write = original;
+        for (const retry of [false, true]) {
+            if (!write.changed)
+                break;
+            const source = openCodePlanSources.get(write);
+            const result = await writeHostConfigAtomic(write.path, write.content, {
+                // Only the rename publishes host-readable config; recheck on every retry.
+                beforeRename: guard ? () => guard.check({ reuse: true }) : undefined,
+                expectedSource: source?.bytes,
+                rename: guard
+                    ? (from, to) => guard.step(() => rename(from, to))
+                    : undefined,
+                wait: guard ? (ms) => guard.step(() => delay(ms)) : undefined,
+            });
+            if (result !== 'source-changed')
+                break;
+            if (!source || retry)
+                throw new Error(`OpenCode config ${write.path} changed during setup. Run setup again.`);
+            // Another process saved the config. Inspect again before publishing the redo.
+            write = guard ? await guard.step(source.replan) : source.replan();
+        }
     }
 }
 export async function registerPi(plugin, executable, io = {}) {

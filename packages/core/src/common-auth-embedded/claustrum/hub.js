@@ -22,7 +22,7 @@ import { ClaustrumScopedCustody, } from './custody.js';
 import { ensureClaustrumPrivateDirectory } from './enrollment.js';
 import { ClaustrumConsumerError } from './errors.js';
 import { connectVaultHost, hasVaultHost } from './host.js';
-import { DEFAULT_ROUTE_PREFIX, decodedVaultRoster, forgetPendingVaultDiscovery, isVaultRosterLockRefusal, readVaultRoster, refreshVaultRoster, vaultRosterSeed, } from './roster.js';
+import { DEFAULT_ROUTE_PREFIX, decodedVaultRoster, forgetPendingVaultDiscovery, isVaultRosterLockRefusal, readFreshVaultRoster, refreshVaultRoster, vaultRosterSeed, } from './roster.js';
 import { drainShutdown, shutdownWarning } from './shutdown.js';
 import { SAFETY_POLL_MS } from './watch.js';
 /** Published rosters are shared only in memory; file locks still order commits. */
@@ -697,7 +697,7 @@ export class ClaustrumDiscoveryHub {
         // read on its own, so the reads run together.
         const bases = new Map(await Promise.all([...this.#members.values()].map(async (entry) => [
             entry,
-            await readVaultRoster(entry.path).then((file) => (file ? { file } : {}), (error) => error instanceof Error ? error : new Error(String(error))),
+            await readFreshVaultRoster(entry.path).then((file) => (file ? { file } : {}), (error) => error instanceof Error ? error : new Error(String(error))),
         ])));
         if (!this.#live(generation))
             return undefined;
@@ -906,7 +906,7 @@ export class ClaustrumDiscoveryHub {
         for (const path of candidates) {
             try {
                 const modified = (await stat(path)).mtimeMs;
-                const roster = await readVaultRoster(path);
+                const roster = await readFreshVaultRoster(path);
                 if (roster && (!newest || modified > newest.modified))
                     newest = { modified, roster };
             }
@@ -963,7 +963,7 @@ export class ClaustrumDiscoveryHub {
         for (const entry of this.#open()) {
             let file;
             try {
-                file = await readVaultRoster(entry.path);
+                file = await readFreshVaultRoster(entry.path);
             }
             catch (error) {
                 entry.hooks?.onError(error);

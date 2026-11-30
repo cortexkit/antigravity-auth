@@ -219,8 +219,8 @@ export declare class ClaustrumConsumer<Q = QuotaObservation> {
      */
     cachedInsulaQuota(receipt: Pick<ClaustrumScopedAttempt, 'assertedAccountIdentity'>): Promise<Q | undefined>;
     /**
-     * Background cache lookup without fetching a credential. Re-read the roster
-     * so a peer's account replacement invalidates the old route immediately.
+     * Background cache lookup without fetching a credential. A peer's account
+     * replacement can take up to a second to appear in this lookup.
      * A route without a known provider account cannot join an insula entry.
      */
     cachedInsulaQuotaForRoute(routeId: string): Promise<Q | undefined>;
@@ -229,9 +229,9 @@ export declare class ClaustrumConsumer<Q = QuotaObservation> {
     /** Skip the fallback poll while insula is cold or its upstream fetch failed. */
     pollInsulaQuotaForRoute(routeId: string, fallback: () => Promise<Q | undefined>): Promise<Q | undefined>;
     /**
-     * Authorize one physical send on a vault route. The roster file is re-read
-     * first, so a decline committed by another process applies before the next
-     * poll, and a route whose credential or account changed is refused.
+     * Authorize one physical send on a vault route. Check the roster before
+     * dispatch, so a decline or changed binding can be seen before the next poll.
+     * A roster change from another process can take up to one second to appear.
      */
     authorize(routeId: string, signal?: AbortSignal): Promise<ClaustrumScopedAttempt>;
     /**

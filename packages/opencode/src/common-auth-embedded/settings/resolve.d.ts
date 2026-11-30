@@ -12,4 +12,9 @@ export interface ResolutionSnapshots {
     readonly project?: SettingsSnapshot;
 }
 /** Resolve sanitized snapshots without reading files or adding report entries. */
-export declare function resolveSetting<S extends Readonly<Record<string, SettingDeclaration>>, K extends keyof S & string>(definition: SettingsDefinition<S>, name: K, options: GetOptions, snapshots?: ResolutionSnapshots): ValueOf<S[K]['value']>;
+export declare function resolveSetting<S extends Readonly<Record<string, SettingDeclaration>>, K extends keyof S & string>(definition: SettingsDefinition<S>, name: K, options: GetOptions & {
+    readonly fallback?: true;
+}, snapshots?: ResolutionSnapshots): ValueOf<S[K]['value']>;
+export declare function resolveSetting<S extends Readonly<Record<string, SettingDeclaration>>, K extends keyof S & string>(definition: SettingsDefinition<S>, name: K, options: GetOptions & {
+    readonly fallback?: boolean;
+}, snapshots?: ResolutionSnapshots): ValueOf<S[K]['value']> | undefined;

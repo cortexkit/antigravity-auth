@@ -7,7 +7,7 @@ import { ClaustrumConsumerError } from './errors.js';
 import { connectVaultHost, hasVaultHost } from './host.js';
 import { acquireInsulaQuotaSource, } from './insula.js';
 import { pendingVaultQuota, pendingVaultQuotaRow, retainVaultQuotaWriter, vaultQuotaFlushRevision, } from './quota-writer.js';
-import { acceptVaultRoute, applyVaultQuota, declineVaultRoute, forgetPendingVaultDiscovery, readChangedVaultRoster, readVaultRoster, readVaultRosterRow, recordVaultAccountQuota, recordVaultQuota, refreshVaultRoster, reorderVaultRoster, vaultRoutingRows, } from './roster.js';
+import { acceptVaultRoute, applyVaultQuota, declineVaultRoute, forgetPendingVaultDiscovery, readChangedVaultRoster, readVaultRoster, readVaultRosterForRequest, readVaultRosterRowForRequest, recordVaultAccountQuota, recordVaultQuota, refreshVaultRoster, reorderVaultRoster, vaultRoutingRows, } from './roster.js';
 import { drainShutdown, shutdownWarning } from './shutdown.js';
 import { SAFETY_POLL_MS } from './watch.js';
 /**
@@ -507,8 +507,8 @@ export class ClaustrumConsumer {
         }
     }
     /**
-     * Background cache lookup without fetching a credential. Re-read the roster
-     * so a peer's account replacement invalidates the old route immediately.
+     * Background cache lookup without fetching a credential. A peer's account
+     * replacement can take up to a second to appear in this lookup.
      * A route without a known provider account cannot join an insula entry.
      */
     async cachedInsulaQuotaForRoute(routeId) {
@@ -550,7 +550,7 @@ export class ClaustrumConsumer {
     }
     async #lookupRosterAccount(routeId) {
         const path = this.#options.rosterPath;
-        const row = await readVaultRosterRow(path, routeId);
+        const row = await readVaultRosterRowForRequest(path, routeId);
         return pendingVaultQuotaRow(path, row)?.accountIdentity;
     }
     /** Skip the fallback poll while insula is cold or its upstream fetch failed. */
@@ -577,9 +577,9 @@ export class ClaustrumConsumer {
             : undefined;
     }
     /**
-     * Authorize one physical send on a vault route. The roster file is re-read
-     * first, so a decline committed by another process applies before the next
-     * poll, and a route whose credential or account changed is refused.
+     * Authorize one physical send on a vault route. Check the roster before
+     * dispatch, so a decline or changed binding can be seen before the next poll.
+     * A roster change from another process can take up to one second to appear.
      */
     async authorize(routeId, signal) {
         if (this.#hub)
@@ -594,7 +594,7 @@ export class ClaustrumConsumer {
             this.#insula = undefined;
             throw new ClaustrumConsumerError('not-active', 'Claustrum scoped custody is not active');
         }
-        const current = pendingVaultQuota(this.#options.rosterPath, await readVaultRoster(this.#options.rosterPath));
+        const current = pendingVaultQuota(this.#options.rosterPath, await readVaultRosterForRequest(this.#options.rosterPath));
         this.#assertOpen(signal);
         const observed = roster.rows.find((row) => row.routeId === routeId);
         const configured = current?.rows.find((row) => row.routeId === routeId);
@@ -734,7 +734,7 @@ export class ClaustrumConsumer {
         this.#assertOpen(signal);
         if (!roster)
             throw new ClaustrumConsumerError('route-unavailable', 'Claustrum has no roster for this provider yet');
-        const current = pendingVaultQuota(this.#options.rosterPath, await readVaultRoster(this.#options.rosterPath));
+        const current = pendingVaultQuota(this.#options.rosterPath, await readVaultRosterForRequest(this.#options.rosterPath));
         this.#assertOpen(signal);
         const observed = roster.rows.find((row) => row.routeId === routeId);
         const configured = current?.rows.find((row) => row.routeId === routeId);
@@ -977,7 +977,7 @@ export class ClaustrumConsumer {
             ...(attempt.expectedAccountIdentity !== undefined && {
                 expectedAccountIdentity: attempt.expectedAccountIdentity,
             }),
-        });
+        }, this.#options.now);
     }
     /**
      * Store a background observation that belongs to an account rather than to
@@ -988,11 +988,7 @@ export class ClaustrumConsumer {
      */
     async recordAccountQuota(routeId, accountIdentity, observation) {
         this.#assertOpen();
-        return recordVaultAccountQuota(this.#options.rosterPath, {
-            routeId,
-            accountIdentity,
-            observation,
-        });
+        return recordVaultAccountQuota(this.#options.rosterPath, { routeId, accountIdentity, observation }, this.#options.now);
     }
     close() {
         if (this.#shutdown.signal.aborted)

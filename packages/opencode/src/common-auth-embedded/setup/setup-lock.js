@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { realpath } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { lstat, realpath } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
 import { ensurePrivateDirectory } from '../fs/private-files.js';
 import { acquireRefreshFileLockAtPath, } from '../fs/refresh-file-lock.js';
 import { isChangingLockRecordAtPath } from '../fs/with-lock.js';
@@ -9,15 +9,30 @@ const SETUP_LOCK_WAIT_MS = 5_000;
 const SETUP_LOCK_LEASE_MS = 30_000;
 const SETUP_LOCK_RETRY_MS = 50;
 const SETUP_LOCK_NAME = 'setup';
+async function canonicalSetupDirectory(config) {
+    let ancestor = resolve(config);
+    const missing = [];
+    for (;;) {
+        try {
+            // A dangling link still exists. Do not treat it as a missing folder.
+            await lstat(ancestor);
+        }
+        catch (error) {
+            const parent = dirname(ancestor);
+            if (error.code !== 'ENOENT' ||
+                parent === ancestor)
+                throw error;
+            missing.unshift(basename(ancestor));
+            ancestor = parent;
+            continue;
+        }
+        return join(await realpath(ancestor), ...missing);
+    }
+}
 export async function acquireSetupLock(configDirectory, stateHome, { now = () => performance.now(), wait, }) {
-    const config = resolve(configDirectory);
-    // A directory link and its target must contend on the same lease.
-    // A new profile may not have a directory until setup writes its config.
-    const target = await realpath(config).catch((error) => {
-        if (error.code === 'ENOENT')
-            return config;
-        throw error;
-    });
+    // A directory link and its target must share a lease even before setup
+    // creates the profile directory.
+    const target = await canonicalSetupDirectory(configDirectory);
     // Store the shared profile lease in user state: the config's parent need
     // not be owned by the user or safe for private-file creation.
     const directory = join(stateHome, 'cortexkit', 'setup-locks');

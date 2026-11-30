@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { AtomicSyncError, syncJsonFile, writeJsonAtomic, writeJsonAtomicTracked, } from '../fs/atomic-write.js';
+import { AtomicSyncError, syncJsonFile, writeJsonAtomicTracked, } from '../fs/atomic-write.js';
 import { isWindowsSharingViolation, readPrivateText, windowsPrivateFiles, } from '../fs/private-files.js';
+import { invalidateSettingsReads } from '../fs/settings-read-cache.js';
 import { LockContentionError, LockOwnershipError } from '../fs/with-lock.js';
 import { PoolOperationError, } from './errors.js';
 import { callFailureHook } from './hooks.js';
@@ -345,6 +346,8 @@ export class Transaction {
                 await this.locks.assertAll();
             },
         }, () => {
+            if (file === 'config')
+                invalidateSettingsReads();
             if (counted)
                 this.progress.writes++;
             onRenamed?.();
@@ -382,12 +385,12 @@ export async function initializePool(ctx, dropKeys) {
         next.version = LEGACY_STORE_VERSION;
         next[POOL_KEY] = { schemaVersion: POOL_SCHEMA_VERSION, [POOL_ROWS_KEY]: {} };
         const info = { operation: 'initialize', rowId: undefined };
-        await writeJsonAtomic(ctx.configPath, next, {
+        await writeJsonAtomicTracked(ctx.configPath, next, {
             beforeRename: async () => {
                 await ctx.onStep?.('before-config-write', info);
                 await locks.assertAll();
             },
-        });
+        }, invalidateSettingsReads);
         progress.writes++;
         await ctx.onStep?.('after-config-write', info);
         return 'initialized';

@@ -51,7 +51,8 @@ export interface QuotaCodec {
     validate(value: unknown): boolean;
     /** Normalize persisted quota before validation, when the codec supports it. */
     decode?(value: unknown): unknown;
-    merge(stored: unknown | undefined, observation: unknown): unknown;
+    /** The store passes its current time in milliseconds separately from the observation. */
+    merge(stored: unknown | undefined, observation: unknown, now?: number): unknown;
 }
 /**
  * What `ProviderStateCodec.onReplace` is told about a replacement: the row id,

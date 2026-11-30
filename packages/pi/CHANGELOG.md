@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updated the shared library to common-auth 0.60.4. Nothing changes for Pi users.
+- Updated the shared library to common-auth 0.60.5. Nothing changes for Pi users.
 
 ## [3.2.5] - 2026-11-29
 
