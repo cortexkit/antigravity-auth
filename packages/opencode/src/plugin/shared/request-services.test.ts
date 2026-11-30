@@ -11751,11 +11751,13 @@ async function boundedVaultEngine(
     respond: async () => okJson(),
     config: { max_account_switches: 10 },
   })
+  const onRouting = mock<NonNullable<typeof h.deps.onRouting>>(() => {})
   const { executor, trackFailure } = observeAccountFailures(() =>
     createRequestExecutor({
       ...h.deps,
       accounts: pool.selector,
       credentials: pool.credentials,
+      onRouting,
       assertAdmission: async (signal) => pool.sync(signal),
       preResponseClock: {
         now: () => (clock.elapsed() * PRE_RESPONSE_DEADLINE_MS) / deadlineMs,
@@ -11778,6 +11780,7 @@ async function boundedVaultEngine(
     executor,
     selector: pool.selector,
     trackFailure,
+    onRouting,
     async dispose() {
       await executor.dispose()
       vault.dispose()
@@ -11859,6 +11862,118 @@ describe('bounded vault receipt wait through the real engine', () => {
       await expectVaultUnreachableRefusal(response)
     } finally {
       await f.dispose()
+    }
+  })
+
+  it.each([
+    'routed',
+    'unrouted',
+  ] as const)('refuses a concurrent cold turn without retrying or marking a Google account (%s)', async (mode) => {
+    const f = await boundedVaultEngine(2)
+    const hold = Promise.withResolvers<void>()
+    const routingKey = Symbol.for('cortexkit.routing')
+    const oldRouting = Object.getOwnPropertyDescriptor(globalThis, routingKey)
+    const select = mock(
+      async (question: {
+        candidates?: {
+          accounts: { account_id: string; credential_id: string }[]
+        }
+      }) => question.candidates?.accounts[0],
+    )
+    const report = mock((_input: unknown) => {})
+    if (mode === 'routed') {
+      Object.defineProperty(globalThis, routingKey, {
+        configurable: true,
+        value: () => ({ accountFor: select, report }),
+      })
+    } else Reflect.deleteProperty(globalThis, routingKey)
+    const penalties = [
+      spyOn(f.selector, 'markRateLimited'),
+      spyOn(f.selector, 'markRateLimitedWithReason'),
+      spyOn(f.selector, 'markAccountCoolingDown'),
+      spyOn(f.selector, 'markAccountIneligible'),
+      spyOn(f.selector, 'markAccountVerificationRequired'),
+      spyOn(f.selector.healthTracker, 'recordFailure'),
+      f.trackFailure,
+    ]
+    f.vault.unreachable(hold.promise)
+    try {
+      // List the vault to record the outage without warming the credential cache.
+      // Hold the first getScoped open to distinguish refusal from a second read.
+      await expect(f.vault.source.refresh()).rejects.toMatchObject({
+        name: 'ClaustrumUnreachableError',
+      })
+      const execute = (sessionId: string) =>
+        f.executor.execute(NON_STREAM_URL, CHAT_INIT(), {
+          session: { sessionId, parentSessionId: null },
+        })
+      let firstSettled = false
+      const first = execute('cold-first').finally(() => {
+        firstSettled = true
+      })
+      void first.catch(() => {})
+      await f.clock.drive(
+        (async () => {
+          while (f.vault.gets.length === 0 && !firstSettled) await Bun.sleep(1)
+        })(),
+      )
+      expect(f.vault.gets).toHaveLength(1)
+
+      let secondReply: Response | undefined
+      const second = execute('cold-second').then((reply) => {
+        secondReply = reply
+      })
+      void second.catch(() => {})
+      const elapsed = f.clock.elapsed()
+      const fastWindow = Promise.withResolvers<void>()
+      const cancelFastWindow = f.clock.schedule(fastWindow.resolve, 500)
+      try {
+        await f.clock.drive(Promise.race([second, fastWindow.promise]))
+      } finally {
+        cancelFastWindow()
+      }
+      expect({
+        secondSettled: secondReply !== undefined,
+        firstSettled,
+        reads: f.vault.gets.length,
+        admittedRoutes: f.vault.authorize.mock.calls.map(([route]) => route),
+        googleSends: f.h.calls.length,
+        vaultReports: f.vault.reports.length,
+        accountMarks: penalties.reduce(
+          (n, spy) => n + spy.mock.calls.length,
+          0,
+        ),
+        routingSelections: select.mock.calls.length,
+        routingReports:
+          report.mock.calls.length + f.onRouting.mock.calls.length,
+      }).toEqual({
+        secondSettled: true,
+        firstSettled: false,
+        reads: 1,
+        admittedRoutes:
+          mode === 'routed'
+            ? [f.vault.ref.routeId, f.vault.ref.routeId]
+            : [expect.any(String), expect.any(String)],
+        googleSends: 0,
+        vaultReports: 0,
+        accountMarks: 0,
+        routingSelections: mode === 'routed' ? 2 : 0,
+        routingReports: 0,
+      })
+      expect(f.clock.elapsed() - elapsed).toBeLessThan(500)
+      if (!secondReply)
+        throw new Error('concurrent turn did not return a refusal')
+      await expectVaultUnreachableRefusal(secondReply)
+    } finally {
+      for (const spy of penalties) spy.mockRestore()
+      try {
+        await f.dispose()
+      } finally {
+        hold.resolve()
+        if (oldRouting)
+          Object.defineProperty(globalThis, routingKey, oldRouting)
+        else Reflect.deleteProperty(globalThis, routingKey)
+      }
     }
   })
 

@@ -42,6 +42,7 @@ export async function outageVault(
       }
     : claustrum
   let failure: Error | undefined
+  let beforeUnreachableGet: Promise<void> | undefined
   const gets: Parameters<VaultScopedClient['getScoped']>[0][] = []
   const reports: Parameters<VaultScopedClient['reportAuthFailureScoped']>[0][] =
     []
@@ -91,7 +92,11 @@ export async function outageVault(
     },
     async getScoped(input) {
       gets.push(input)
-      if (failure) throw failure
+      const configuredFailure = failure
+      if (configuredFailure) {
+        if (beforeUnreachableGet) await beforeUnreachableGet
+        throw configuredFailure
+      }
       return {
         material: 'outage-bearer',
         recordVersion: 1,
@@ -128,15 +133,18 @@ export async function outageVault(
     authorize,
     lists: () => lists,
     waitForLists,
-    unreachable() {
+    unreachable(beforeGet?: Promise<void>) {
+      beforeUnreachableGet = beforeGet
       failure = Object.assign(new Error('connect ECONNREFUSED'), {
         code: 'ECONNREFUSED',
       })
     },
     reachable() {
+      beforeUnreachableGet = undefined
       failure = undefined
     },
     deny() {
+      beforeUnreachableGet = undefined
       failure = new ClaustrumCredentialError(
         'grant_denied',
         'permanent',
