@@ -21,9 +21,21 @@ export class LockOwnershipError extends Error {
         this.details = details;
     }
 }
+/**
+ * True when `error` is a Windows refusal that only means another process is
+ * creating, replacing or removing this lock's record right now: a sharing or
+ * delete-pending or access-denied error reading the record or its owner file,
+ * or an access-denied create of the record or its eviction marker. withLock retries
+ * these as contention until its deadline. Callers of acquireRefreshFileLock
+ * that retry on their own should treat them the same way, and keep throwing
+ * everything else: a parent folder another user can write, a symlink or
+ * junction in the path, or a file whose access-control list refuses us are
+ * real refusals, not contention.
+ */
 export function isChangingLockRecord(error, target, name) {
     return isChangingLockRecordAtPath(error, lockPathFor(target, name));
 }
+/** isChangingLockRecord for a lock path the caller already holds. */
 export function isChangingLockRecordAtPath(error, lockPath) {
     const path = resolve(lockPath);
     const paths = [path, join(path, 'owner.json')];

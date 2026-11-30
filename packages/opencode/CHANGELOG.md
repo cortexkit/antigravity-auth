@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the shared library to common-auth 0.61.1.
+
 ## [3.2.7] - 2026-11-30
 
 - `store relocate --offline --yes` now finishes an interrupted move after the old store starts pointing to the state folder, without changing the old store (issue #124, thanks @iceteaSA).

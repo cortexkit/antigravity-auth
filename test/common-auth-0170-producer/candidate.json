@@ -1,15 +1,15 @@
 {
-  "version": "0.61.0",
-  "artifactStatus": "published",
-  "archiveBytes": 536692,
-  "shasum": "cb6deacab4e29b7db46b807f35913ea04ff7848c",
-  "sha256": "cfe0febae4545f9eb81b77db5ae72df890e9afa80fae4cd258af86a9b8ca7aa8",
-  "sri": "sha512-b2qjtCHGTSz6QFl3fjCPVFErwrxDJSIoG5VxXIb9i+ccE2VEG+/pSZSB2ncwdrT9wiZ7Er6xnMJStYlcKwvQ7w==",
-  "manifestSha256": "3ef49ee533f785d3670b18f531852f2c38000da6ba213abf66efa753f1de6cd5",
+  "version": "0.61.1",
+  "artifactStatus": "candidate",
+  "archiveBytes": 537310,
+  "shasum": "7fd1142389163b1f2e7203cbdaab0823da3d1ae5",
+  "sha256": "ff2cf277445b6efddd81897a832b9c6cba18861818d16a6824e4b72e17a569d6",
+  "sri": "sha512-xrw2Qv28KQL3PHnvUyvR/+vs/TVOqFRRGO19oehOUX+PAR5aFwkwW4CrgpOwVZu08ZAEiswLVNqgSMzr/4mrPw==",
+  "manifestSha256": "ac5a90a09359f3baf0ff9e7d076573c891795015654314a7ccd78c054a4065b2",
   "inventorySha256": "fa2f1e938c073169887e1b8d647fc4db66e01be951ffbf31cd57cb943190d20b",
   "licenseSha256": "bf737fd6a5d9da55873eb7ea481fd9e875bcfefc13ed42766a1964c6040c5581",
   "canonicalFiles": 256,
-  "canonicalBytes": 1571055,
+  "canonicalBytes": 1572785,
   "publicRoots": {
     "./rpc": {
       "types": "./dist/rpc/index.d.ts",
@@ -479,13 +479,13 @@
     ],
     [
       "fs/index.d.ts",
-      712,
-      "3f72bbc610a4b99ba8d36546387861cb21a6b916043732edfe6472432077822a"
+      762,
+      "ac57b64aee0f4dc7fad85ed183c183dcebf94282ef02e2cbd7fd4bf33e21d2a5"
     ],
     [
       "fs/index.js",
-      739,
-      "897c37f6302a86c98099075959bf3254968571f214d2355b84aa7cfb4063a67b"
+      951,
+      "1cb7fcfaad4299c4276310b53724c87c76c636d87720041c37c6b8b56bd5695a"
     ],
     [
       "fs/lock-constants.d.ts",
@@ -529,13 +529,13 @@
     ],
     [
       "fs/with-lock.d.ts",
-      1471,
-      "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9"
+      2205,
+      "b4437e9e838b0185424ebbf61828c7a25260e978cbbe9fc4ebf497f2ccce820e"
     ],
     [
       "fs/with-lock.js",
-      3405,
-      "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f"
+      4139,
+      "a068da114b7f5e49feace8d9cb6b2b09a4ff1d4f1b9206c63436b84f4db22922"
     ],
     [
       "limits/activity.d.ts",

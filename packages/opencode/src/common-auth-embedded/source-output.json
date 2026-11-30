@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "@cortexkit/common-auth",
-  "version": "0.61.0",
-  "artifactStatus": "published",
-  "archiveBytes": 536692,
+  "version": "0.61.1",
+  "artifactStatus": "candidate",
+  "archiveBytes": 537310,
   "publicRoots": {
     "./rpc": {
       "types": "./dist/rpc/index.d.ts",
@@ -74,16 +74,16 @@
       "import": "./src/quota-sidebar/index.tsx"
     }
   },
-  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.61.0.tgz",
-  "tarballSha256": "cfe0febae4545f9eb81b77db5ae72df890e9afa80fae4cd258af86a9b8ca7aa8",
-  "sri": "sha512-b2qjtCHGTSz6QFl3fjCPVFErwrxDJSIoG5VxXIb9i+ccE2VEG+/pSZSB2ncwdrT9wiZ7Er6xnMJStYlcKwvQ7w==",
-  "shasum": "cb6deacab4e29b7db46b807f35913ea04ff7848c",
+  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.61.1.tgz",
+  "tarballSha256": "ff2cf277445b6efddd81897a832b9c6cba18861818d16a6824e4b72e17a569d6",
+  "sri": "sha512-xrw2Qv28KQL3PHnvUyvR/+vs/TVOqFRRGO19oehOUX+PAR5aFwkwW4CrgpOwVZu08ZAEiswLVNqgSMzr/4mrPw==",
+  "shasum": "7fd1142389163b1f2e7203cbdaab0823da3d1ae5",
   "canonicalFiles": 263,
-  "canonicalBytes": 1628938,
+  "canonicalBytes": 1630668,
   "generator": {
     "path": "packages/opencode/scripts/embed-common-auth.ts",
     "version": 4,
-    "sha256": "11cae4b4b2b7b54bb76231d46165183fd4a260e7932db7c2805fdd67ae1c2a62"
+    "sha256": "44932aeebc298740ffbab033eb8f899fa622d62209815058ef582048d477d7da"
   },
   "files": [
     {
@@ -649,17 +649,17 @@
     {
       "source": "package/dist/fs/index.d.ts",
       "output": "fs/index.d.ts",
-      "bytes": 712,
-      "sourceSha256": "3f72bbc610a4b99ba8d36546387861cb21a6b916043732edfe6472432077822a",
-      "outputSha256": "3f72bbc610a4b99ba8d36546387861cb21a6b916043732edfe6472432077822a",
+      "bytes": 762,
+      "sourceSha256": "ac57b64aee0f4dc7fad85ed183c183dcebf94282ef02e2cbd7fd4bf33e21d2a5",
+      "outputSha256": "ac57b64aee0f4dc7fad85ed183c183dcebf94282ef02e2cbd7fd4bf33e21d2a5",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/index.js",
       "output": "fs/index.js",
-      "bytes": 739,
-      "sourceSha256": "897c37f6302a86c98099075959bf3254968571f214d2355b84aa7cfb4063a67b",
-      "outputSha256": "897c37f6302a86c98099075959bf3254968571f214d2355b84aa7cfb4063a67b",
+      "bytes": 951,
+      "sourceSha256": "1cb7fcfaad4299c4276310b53724c87c76c636d87720041c37c6b8b56bd5695a",
+      "outputSha256": "1cb7fcfaad4299c4276310b53724c87c76c636d87720041c37c6b8b56bd5695a",
       "transform": "verbatim"
     },
     {
@@ -729,17 +729,17 @@
     {
       "source": "package/dist/fs/with-lock.d.ts",
       "output": "fs/with-lock.d.ts",
-      "bytes": 1471,
-      "sourceSha256": "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9",
-      "outputSha256": "33679c376befa456b7f21e13f1870c89a6969b5a681e80f1789b0c125a09e2f9",
+      "bytes": 2205,
+      "sourceSha256": "b4437e9e838b0185424ebbf61828c7a25260e978cbbe9fc4ebf497f2ccce820e",
+      "outputSha256": "b4437e9e838b0185424ebbf61828c7a25260e978cbbe9fc4ebf497f2ccce820e",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/fs/with-lock.js",
       "output": "fs/with-lock.js",
-      "bytes": 3405,
-      "sourceSha256": "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f",
-      "outputSha256": "754c07ba00a1c1a95af71cad8c1f61dbf118124c1466dbb93864aaeaa1f9577f",
+      "bytes": 4139,
+      "sourceSha256": "a068da114b7f5e49feace8d9cb6b2b09a4ff1d4f1b9206c63436b84f4db22922",
+      "outputSha256": "a068da114b7f5e49feace8d9cb6b2b09a4ff1d4f1b9206c63436b84f4db22922",
       "transform": "verbatim"
     },
     {
