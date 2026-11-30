@@ -81,6 +81,35 @@ describe('issue69 dated quota evidence', () => {
     }
   }
 
+  it('does not proactively rotate after the active quota window resets', async () => {
+    const { pool, advance } = manager()
+    try {
+      const quota = geminiQuota(geminiBucket('5h'), geminiBucket('weekly'))
+      const group = quota.gemini
+      if (!group?.windows?.length) throw new Error('missing quota windows')
+      pool.updateQuotaCache(0, {
+        ...quota,
+        gemini: {
+          ...group,
+          remainingFraction: 0.05,
+          windows: group.windows.map((window) =>
+            window.window === '5h'
+              ? { ...window, remainingFraction: 0.05 }
+              : window,
+          ),
+        },
+      })
+      const rotate = () =>
+        pool.shouldProactivelyRotate('gemini', model, 20, 6 * hour)
+      expect(rotate()).toBe(true)
+
+      advance(5 * hour)
+      expect(rotate()).toBe(false)
+    } finally {
+      await pool.dispose()
+    }
+  })
+
   it('a usage reading keeps an open slow-down wait', async () => {
     const { pool, row, advance } = manager()
     try {

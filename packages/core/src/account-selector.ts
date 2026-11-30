@@ -1787,11 +1787,15 @@ export class AccountSelector<A extends SelectableAccount> {
     if (!current?.cachedQuota || current.cachedQuotaUpdatedAt == null)
       return false
 
-    const age = this.now() - current.cachedQuotaUpdatedAt
+    const checkedAt = this.now()
+    const age = checkedAt - current.cachedQuotaUpdatedAt
     if (age > cacheTtlMs) return false
 
     const quotaGroup = resolveQuotaGroup(family, model, current.cachedQuota)
-    const groupData = current.cachedQuota[quotaGroup]
+    const groupData = currentSoftQuotaReading(
+      current.cachedQuota[quotaGroup],
+      checkedAt,
+    )
     if (groupData?.remainingFraction == null) return false
 
     const remainingPercent = Math.max(
