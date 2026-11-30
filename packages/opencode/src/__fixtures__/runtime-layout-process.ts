@@ -24,7 +24,7 @@ import {
   removeProcessHeartbeat,
   startRuntimeProcessHeartbeat,
 } from '../process-heartbeat'
-import { prepareRuntimeLayout } from '../runtime-layout'
+import { prepareRuntimeLayout, RuntimeLayoutRefusal } from '../runtime-layout'
 import { getVaultDir } from '../runtime-paths'
 
 const mode = process.argv[2] ?? 'once'
@@ -32,6 +32,52 @@ const killAt = process.env.RUNTIME_LAYOUT_TEST_KILL_AT
 const barrier = process.env.RUNTIME_LAYOUT_TEST_BARRIER
 const trace = process.env.RUNTIME_LAYOUT_TEST_TRACE
 const quiet = { info() {}, warn() {} }
+
+function errorLine(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { error: String(error) }
+  const refusal = error instanceof RuntimeLayoutRefusal ? error : undefined
+  // A refusal may keep only the error class; its creation site still locates the check.
+  const refusalBoundary = refusal?.stack
+    ?.split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.startsWith('at '))
+
+  const io: Record<string, unknown>[] = []
+  const seen = new Set<Error>()
+  for (
+    let cause: unknown = error;
+    cause instanceof Error && !seen.has(cause);
+    cause = cause.cause
+  ) {
+    seen.add(cause)
+    const { code, operation, syscall, path, stage, win32Code, errno } =
+      cause as Error & {
+        code?: string
+        operation?: string
+        syscall?: string
+        path?: string
+        stage?: string
+        win32Code?: number
+        errno?: number
+      }
+    const details = {
+      code,
+      operation: operation ?? syscall,
+      path,
+      stage,
+      win32Code,
+      errno,
+    }
+    if (Object.values(details).some((value) => value !== undefined))
+      io.push(details)
+  }
+  return {
+    error: error.message,
+    errorClass: refusal?.errorClass ?? error.name,
+    refusalBoundary,
+    ...(io.length > 0 ? { io } : {}),
+  }
+}
 
 // The kill is reported on stderr first because Windows has no signals: there
 // `process.kill(pid, 'SIGKILL')` terminates the process outright (no cleanup,
@@ -79,7 +125,7 @@ if (mode === 'heartbeat') {
     })
     line = { layout, pid: process.pid, vaultDir: getVaultDir() }
   } catch (error) {
-    line = { error: error instanceof Error ? error.message : String(error) }
+    line = errorLine(error)
   }
 }
 process.stdout.write(`${JSON.stringify(line)}\n`)
