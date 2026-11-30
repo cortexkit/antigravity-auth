@@ -38,14 +38,17 @@ import {
   StaleLocalGrantError,
   TITLE_FALLBACK_MODEL,
 } from '@cortexkit/antigravity-auth-core/engine'
+import { ClaustrumCredentialError } from '@cortexkit/claustrum-client'
 import { runCommandBytes } from '../../../../../test/support/run-command.ts'
 import { vaultWaitClock } from '../../../../../test/support/vault-wait-clock.test.ts'
 import identityProjection from '../../../../../test-fixtures/agy-cli-1.5.8/identity-projection.json'
 import realHarnessPrompts from '../../../../../test-fixtures/harness-identities.json'
+import * as retryState from '../../../../core/dist/engine/fetch/retry-state.js'
 import { outageVault } from '../../../../core/src/__fixtures__/vault-outage.ts'
 import { openCode1WouldRetry } from '../../../../e2e-tests/src/host-parity/engine/vendor/opencode1-retry.ts'
 import { isRetryableAssistantError as pi152WouldRetry } from '../../../../e2e-tests/src/host-parity/engine/vendor/pi-1.5.2-retry.ts'
 import { isRetryableAssistantError as pi160WouldRetry } from '../../../../e2e-tests/src/host-parity/engine/vendor/pi-1.6.0-retry.ts'
+import { ClaustrumUnreachableError } from '../../common-auth-embedded/claustrum/availability.js'
 import {
   createGaRawSender,
   GA_RAW_IDLE_TIMEOUT_MS,
@@ -71,6 +74,7 @@ import { AgySessionRegistry } from '../session-context'
 import { createSignatureStore } from '../stores/signature-store'
 import type { GetAuth } from '../types'
 import { openCodeEmptyVaultRosterRefusal } from '../vault-custody'
+import { openCodeRouting } from './engine-routing'
 import { createRequestExecutor } from './request-executor'
 import {
   CHAT_INIT,
@@ -5829,6 +5833,17 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
   })
 })
 
+function observeAccountFailures<T>(create: () => T) {
+  const state = retryState.createRetryState()
+  const trackFailure = spyOn(state, 'trackAccountFailure')
+  const factory = spyOn(retryState, 'createRetryState').mockReturnValue(state)
+  try {
+    return { executor: create(), trackFailure }
+  } finally {
+    factory.mockRestore()
+  }
+}
+
 describe('createRequestExecutor vault admissions', () => {
   it('scrubs distinct auxiliary vault bearers before cache-warmup diagnostics reach the sink', async () => {
     const mainToken = 'opaque_primary_vault_24a'
@@ -8798,6 +8813,127 @@ describe('createRequestExecutor optional vault routing', () => {
     credential_id: 'credential-0',
   }
 
+  for (const { name, accounts, error, refusal, routed } of [
+    {
+      name: 'unrouted vault is unreachable',
+      accounts: 1,
+      error: new ClaustrumUnreachableError(),
+      refusal: expectVaultUnreachableRefusal,
+    },
+    {
+      name: 'unrouted vault denies the grant',
+      accounts: 1,
+      error: new ClaustrumCredentialError('grant_denied', 'permanent', 'gone'),
+      refusal: (response: Response) =>
+        expectFixedRefusal(
+          response,
+          412,
+          'FAILED_PRECONDITION',
+          'The Claustrum vault has not granted this account to Antigravity. No request was sent.',
+        ),
+    },
+    {
+      name: 'unrouted vault is unreachable with two accounts',
+      accounts: 2,
+      error: new ClaustrumUnreachableError(),
+      refusal: expectVaultUnreachableRefusal,
+    },
+    {
+      name: 'routed vault is unreachable',
+      accounts: 2,
+      routed: true,
+      error: new ClaustrumUnreachableError(),
+      refusal: expectVaultUnreachableRefusal,
+    },
+  ]) {
+    it(`pre-send vault refusal: ${name}`, async () =>
+      routing(
+        async ({ asks }) => {
+          const h = harness({ pool: makePool(accounts) })
+          const admitted: number[] = []
+          const { executor, trackFailure } = observeAccountFailures(() =>
+            createRequestExecutor(
+              vaultDeps(h, async (account) => {
+                admitted.push(account.index)
+                throw error
+              }),
+            ),
+          )
+          const select = spyOn(h.pool, 'getCurrentOrNextForFamily')
+          const useRouted = spyOn(h.pool, 'useRoutedAccount')
+          const cooldown = spyOn(h.pool, 'markAccountCoolingDown')
+          const rateLimit = spyOn(h.pool, 'markRateLimited')
+          const report = spyOn(openCodeRouting, 'report')
+          try {
+            const response = await executor.execute(
+              NON_STREAM_URL,
+              CHAT_INIT(),
+              session('vault-admission-refusal'),
+            )
+            expect(trackFailure).not.toHaveBeenCalled()
+            expect(cooldown).not.toHaveBeenCalled()
+            expect(rateLimit).not.toHaveBeenCalled()
+            expect(select).toHaveBeenCalledTimes(1)
+            expect(useRouted).toHaveBeenCalledTimes(routed ? 1 : 0)
+            expect(asks).toHaveLength(routed ? 1 : 0)
+            expect(admitted).toEqual([routed ? 1 : 0])
+            expect(h.calls).toHaveLength(0)
+            expect(report).not.toHaveBeenCalled()
+            await refusal(response)
+          } finally {
+            report.mockRestore()
+            await executor.dispose()
+          }
+        },
+        secondAccountAnswer,
+        routed ?? false,
+      ))
+  }
+
+  it('pre-send vault refusal control: network failure before headers still retries and penalizes the account', async () =>
+    routing(
+      async () => {
+        const reset = Object.assign(new Error('read ECONNRESET'), {
+          code: 'ECONNRESET',
+        })
+        const h = harness({
+          respond: async () => {
+            throw reset
+          },
+        })
+        const { executor, trackFailure } = observeAccountFailures(() =>
+          createRequestExecutor(vaultDeps(h, async (row) => admission(row))),
+        )
+        const cooldown = spyOn(h.pool, 'markAccountCoolingDown')
+        const rateLimit = spyOn(h.pool, 'markRateLimited')
+        try {
+          for (let failure = 0; failure < 5; failure++) {
+            await expectTransportRefusal(
+              await executor.execute(NON_STREAM_URL, CHAT_INIT()),
+            )
+          }
+          expect(h.calls.map(({ url }) => new URL(url).origin)).toEqual(
+            Array.from({ length: 5 }, () =>
+              ANTIGRAVITY_ENDPOINT_FALLBACKS.map((url) => new URL(url).origin),
+            ).flat(),
+          )
+          expect(trackFailure.mock.calls).toEqual([[0], [0], [0], [0], [0]])
+          expect(cooldown).toHaveBeenCalledTimes(1)
+          expect(cooldown).toHaveBeenCalledWith(
+            h.pool.getAccounts()[0],
+            30_000,
+            'network-error',
+          )
+          expect(rateLimit).toHaveBeenCalledTimes(1)
+          expect(rateLimit.mock.calls[0]?.[0].index).toBe(0)
+        } finally {
+          await executor.dispose()
+        }
+      },
+      undefined,
+      false,
+    ))
+
   for (const mode of ['routed vault', 'unrouted vault', 'local'] as const) {
     const routed = mode === 'routed vault'
     const depsFor = (h: Harness) =>
@@ -11615,26 +11751,33 @@ async function boundedVaultEngine(
     respond: async () => okJson(),
     config: { max_account_switches: 10 },
   })
-  const executor = createRequestExecutor({
-    ...h.deps,
-    accounts: pool.selector,
-    credentials: pool.credentials,
-    assertAdmission: async (signal) => pool.sync(signal),
-    preResponseClock: {
-      now: () => (clock.elapsed() * PRE_RESPONSE_DEADLINE_MS) / deadlineMs,
-      schedule: (callback, ms) =>
-        clock.schedule(callback, (ms * deadlineMs) / PRE_RESPONSE_DEADLINE_MS),
-    },
-    trackers: {
-      health: pool.selector.healthTracker,
-      token: pool.selector.tokenTracker,
-    },
-  })
+  const { executor, trackFailure } = observeAccountFailures(() =>
+    createRequestExecutor({
+      ...h.deps,
+      accounts: pool.selector,
+      credentials: pool.credentials,
+      assertAdmission: async (signal) => pool.sync(signal),
+      preResponseClock: {
+        now: () => (clock.elapsed() * PRE_RESPONSE_DEADLINE_MS) / deadlineMs,
+        schedule: (callback, ms) =>
+          clock.schedule(
+            callback,
+            (ms * deadlineMs) / PRE_RESPONSE_DEADLINE_MS,
+          ),
+      },
+      trackers: {
+        health: pool.selector.healthTracker,
+        token: pool.selector.tokenTracker,
+      },
+    }),
+  )
   return {
     clock,
     vault,
     h,
     executor,
+    selector: pool.selector,
+    trackFailure,
     async dispose() {
       await executor.dispose()
       vault.dispose()
@@ -11791,8 +11934,10 @@ describe('bounded vault receipt wait through the real engine', () => {
     }
   })
 
-  it('three vault accounts in one young outage share one wait bound and return a fixed refusal', async () => {
+  it('an unrouted vault outage returns a fixed refusal without trying or penalizing the other two accounts', async () => {
     const f = await boundedVaultEngine(3)
+    const cooldown = spyOn(f.selector, 'markAccountCoolingDown')
+    const rateLimit = spyOn(f.selector, 'markRateLimited')
     f.vault.unreachable()
     try {
       await expectVaultUnreachableRefusal(
@@ -11800,8 +11945,12 @@ describe('bounded vault receipt wait through the real engine', () => {
       )
       expect(f.clock.elapsed()).toBeGreaterThanOrEqual(10_000)
       expect(f.clock.elapsed()).toBeLessThan(15_000)
-      expect(new Set(f.vault.gets.map((get) => get.credentialId)).size).toBe(3)
+      expect(new Set(f.vault.gets.map((get) => get.credentialId)).size).toBe(1)
       expect(f.h.calls).toHaveLength(0)
+      expect(f.vault.reports).toHaveLength(0)
+      expect(f.trackFailure).not.toHaveBeenCalled()
+      expect(cooldown).not.toHaveBeenCalled()
+      expect(rateLimit).not.toHaveBeenCalled()
     } finally {
       await f.dispose()
     }

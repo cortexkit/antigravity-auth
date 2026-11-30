@@ -2953,13 +2953,12 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                   ))
               } catch (error) {
                 checkAborted()
-                if (routedPlacement) {
-                  const refusal =
-                    physicalSendCount === 0 && vaultAdmissionRefusal(error)
-                  return refusal
-                    ? engineRefusalResponse(refusal)
-                    : failedRoutedPick()
-                }
+                // The vault refused before Google got a request, so retrying
+                // endpoints or penalizing the selected account cannot help.
+                const refusal =
+                  physicalSendCount === 0 && vaultAdmissionRefusal(error)
+                if (refusal) return engineRefusalResponse(refusal)
+                if (routedPlacement) return failedRoutedPick()
                 throw error
               }
               if (
