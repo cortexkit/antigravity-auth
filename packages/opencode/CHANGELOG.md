@@ -4,6 +4,7 @@
 
 - `store relocate --offline --yes` now finishes an interrupted move after the old store starts pointing to the state folder, without changing the old store (issue #124, thanks @iceteaSA).
 - OpenCode no longer switches accounts early based on a quota reading from a window that has already reset (issue #124, thanks @iceteaSA).
+- When an OpenCode project closes, pending vault saves share a two-second deadline, and OpenCode reports any saves it could not confirm (issue #124, thanks @iceteaSA).
 
 ## [3.2.6] - 2026-11-30
 

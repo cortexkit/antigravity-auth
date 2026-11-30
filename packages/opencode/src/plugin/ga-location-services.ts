@@ -1766,6 +1766,7 @@ export async function createGaVaultRequestPipeline(input: {
   await input.assertAdmission?.()
   await pool.syncCached()
   const shutdown = new AbortController()
+  let disposal: Promise<void> | undefined
   const logger = input.runtime.logger.createLogger('request')
   const executor = createRequestExecutor<VaultAccountRow>({
     ...gaEngineCollaborators({
@@ -1800,10 +1801,15 @@ export async function createGaVaultRequestPipeline(input: {
       await input.assertAdmission?.()
       await pool.refresh(shutdown.signal)
     },
-    async dispose() {
-      shutdown.abort(new Error('The Antigravity request executor is disposed'))
-      await executor.dispose()
-      await pool.flush()
+    dispose() {
+      disposal ??= (async () => {
+        shutdown.abort(
+          new Error('The Antigravity request executor is disposed'),
+        )
+        await executor.dispose()
+        await pool.flush(AbortSignal.timeout(2_000))
+      })()
+      return disposal
     },
   }
 }

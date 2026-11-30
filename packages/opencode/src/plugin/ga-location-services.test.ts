@@ -25,6 +25,7 @@ import {
   AccountRepositoryError,
   type AccountRepositoryRead,
   type AccountRow,
+  type AntigravityVaultStateUpdate,
   createAccountRepositoryFactory,
   createQuotaManager,
   initializeFreshAccountStore,
@@ -34,6 +35,7 @@ import {
   readAccountStoreAdmission,
   sameRowRef,
   type VaultProviderStateFile,
+  type VaultStateAttribution,
 } from '@cortexkit/antigravity-auth-core'
 import {
   ENGINE_REFUSALS,
@@ -83,6 +85,7 @@ import {
   createMemoryQuotaSnapshots,
   type LocationRuntime,
 } from './shared/runtime.ts'
+import { createVaultAccountPool } from './shared/vault-request-credentials.ts'
 import { createOpenCodeVaultCustody } from './vault-custody'
 
 // The smallest quota summary with a pool the plugin knows. A summary with no
@@ -306,6 +309,7 @@ const {
   createGaRouteBook,
   createGaRuntimeCollaborators,
   createGaSelectorRegistry,
+  createGaVaultRequestPipeline,
   GA_ACCOUNTS_FILE,
   gaSettingsOf,
 } = await import('./ga-location-services.ts')
@@ -785,6 +789,111 @@ describe('GA menu command service', () => {
 })
 
 describe('GA request pipeline pieces', () => {
+  ownedIt(
+    'shares a shorter vault drain deadline while saving pending rows on GA shutdown',
+    async (scope) => {
+      const directory = mkdtempSync(join(tmpdir(), 'ga-vault-drain-'))
+      scope.defer(async () =>
+        rmSync(directory, { recursive: true, force: true }),
+      )
+      const runtime = await createLocationRuntime({
+        directory,
+        operatorSettingsRegistry: createOperatorSettingsRegistry(),
+        quotaSnapshots: createMemoryQuotaSnapshots(),
+        fetchAccountQuota: async () => {
+          throw new Error('no quota fetch expected')
+        },
+        refreshToken: async () => undefined,
+      })
+      scope.defer(() => runtime.dispose())
+
+      const routes = ['retry', 'fresh', 'stall', 'later'].map((id) => ({
+        routeId: id,
+        credentialId: `credential-${id}`,
+        accountIdentity: `identity-${id}`,
+        label: id,
+      }))
+      const attempts: [string, AbortSignal | undefined][] = []
+      const stalled = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      const pool = createVaultAccountPool({
+        source: {
+          routes: () => routes,
+          refresh: async () => {},
+          admit: async () => {
+            throw new Error('no request expected')
+          },
+          reportServedStatus: async () => false,
+        },
+        durable: {
+          readState: async () => ({ schemaVersion: 1, accounts: {} }),
+          source: {
+            attribution: (receipt) => receipt,
+            async commitState(by, _update, signal) {
+              attempts.push([by.routeId, signal])
+              if (attempts.length === 1)
+                return {
+                  status: 'uncertain',
+                  error: new Error('not confirmed'),
+                }
+              if (by.routeId === 'stall') {
+                stalled.resolve()
+                await release.promise
+              }
+              return { status: 'cleared' }
+            },
+          },
+        },
+      })
+      const pipeline = await createGaVaultRequestPipeline({
+        pool,
+        runtime,
+        overrides: {},
+        routes: createGaRouteBook(),
+      })
+      const deadline = new AbortController()
+      const timeout = spyOn(AbortSignal, 'timeout').mockImplementation((ms) =>
+        ms === 2_000 ? deadline.signal : new AbortController().signal,
+      )
+      let disposal: Promise<void> | undefined
+      try {
+        const state = pool.state!
+        const [retry, ...fresh] = pool.selector.rows
+        if (!retry) throw new Error('missing vault rows')
+        const queue = (row: typeof retry) => {
+          state.admitted(row, { ...row.route, recordVersion: 1 })
+          state.sink.lastUsed?.(row, Date.now())
+        }
+        queue(retry)
+        await pool.flush()
+        expect(timeout).toHaveBeenCalledWith(30_000)
+        for (const row of fresh) queue(row)
+        timeout.mockClear()
+
+        disposal = pipeline.dispose()
+        await Promise.race([disposal, stalled.promise])
+        expect(timeout.mock.calls).toEqual([[2_000]])
+        expect(attempts.slice(1)).toEqual([
+          ['retry', deadline.signal],
+          ['fresh', deadline.signal],
+          ['stall', deadline.signal],
+        ])
+        deadline.abort(new Error('deadline reached'))
+        await expect(disposal).rejects.toThrow('not confirmed before shutdown')
+        expect(attempts.map(([id]) => id)).toEqual([
+          'retry',
+          'retry',
+          'fresh',
+          'stall',
+        ])
+      } finally {
+        release.resolve()
+        await Promise.allSettled([disposal ?? pipeline.dispose()])
+        timeout.mockRestore()
+      }
+    },
+  )
+
   it('keeps each session route in memory and shows it only to that session', () => {
     const routes = createGaRouteBook()
     routes.record('session-a', {
@@ -1116,7 +1225,20 @@ async function transportLocation(
       throw new Error('vault source must use the composed transport')
     },
     attribution: () => ({ ...route, recordVersion: 1 }),
-    commitState: async () => ({ status: 'unchanged' as const }),
+    commitState: async (
+      { routeId, credentialId, recordVersion }: VaultStateAttribution,
+      update: AntigravityVaultStateUpdate,
+    ) => {
+      const updated = update(undefined)
+      if (!updated) return { status: 'unchanged' as const }
+      return {
+        status: 'written' as const,
+        state: {
+          ...updated,
+          observed: { routeId, credentialId, recordVersion },
+        },
+      }
+    },
   }
   let enrolled: ReturnType<typeof createOpenCodeVaultCustody> | undefined
   if (

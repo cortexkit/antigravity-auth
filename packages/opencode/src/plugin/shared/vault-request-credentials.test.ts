@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type {
@@ -17,6 +17,7 @@ import type {
 import {
   AccountSelector,
   commitVaultProviderState,
+  loadCommonAuthClaustrum,
   loadCommonAuthFs,
   readVaultProviderState,
 } from '@cortexkit/antigravity-auth-core'
@@ -125,6 +126,114 @@ it('passes an abort signal to a pending selection state commit', async () => {
   } finally {
     reply.resolve({ status: 'unchanged' })
     await flushed
+  }
+})
+
+it('aborts an in-flight vault save and releases its locks at the shutdown deadline', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'vault-shutdown-lock-'))
+  const rosterPath = join(directory, 'roster.json')
+  const statePath = join(directory, 'provider-state.json')
+  const route = {
+    routeId: 'vault:work',
+    credentialId: 'credential-work',
+    accountIdentity: 'identity-work',
+    label: 'Work',
+  }
+  const by = {
+    routeId: route.routeId,
+    credentialId: route.credentialId,
+    accountIdentity: route.accountIdentity,
+    recordVersion: 1,
+  }
+  const entered = Promise.withResolvers<AbortSignal>()
+  const release = Promise.withResolvers<void>()
+  const errors: unknown[] = []
+  let saving: Promise<void> | undefined
+  let closing: Promise<void> | undefined
+  try {
+    await writeFile(
+      rosterPath,
+      JSON.stringify({
+        version: 1,
+        complete: true,
+        rows: [
+          {
+            ...route,
+            credentialType: 'oauth',
+            state: 'active',
+            enabled: true,
+            addedAt: 0,
+          },
+        ],
+        declined: [],
+      }),
+      { mode: 0o600 },
+    )
+    const commit = {
+      rosterPath,
+      statePath,
+      fs: await loadCommonAuthFs(),
+      claustrum: await loadCommonAuthClaustrum(),
+    }
+    const state = createVaultSelectionState({
+      readState: () => readVaultProviderState(statePath),
+      onError: (error) => errors.push(error),
+      source: {
+        commitState: (attribution, update, signal) =>
+          commitVaultProviderState({
+            ...commit,
+            attribution,
+            update,
+            ...(signal ? { signal } : {}),
+            async verify() {
+              if (!signal) throw new Error('missing save signal')
+              const stopped = Promise.withResolvers<void>()
+              const abort = () => stopped.resolve()
+              signal.addEventListener('abort', abort, { once: true })
+              entered.resolve(signal)
+              try {
+                await Promise.race([stopped.promise, release.promise])
+                signal.throwIfAborted()
+              } finally {
+                signal.removeEventListener('abort', abort)
+              }
+            },
+          }),
+      },
+    })
+    const [row] = vaultAccountRows([route])
+    if (!row) throw new Error('missing row')
+    state.admitted(row, by)
+    state.sink.lastUsed?.(row, Date.now())
+    saving = state.flush()
+    const signal = await Promise.race([
+      entered.promise,
+      saving.then(() => undefined),
+    ])
+    if (!signal)
+      throw new Error('save did not enter the locked verification', {
+        cause: errors[0],
+      })
+
+    const deadline = new AbortController()
+    closing = state.flush(deadline.signal)
+    deadline.abort(new Error('shutdown deadline reached'))
+    expect(signal.aborted).toBe(true)
+    await expect(closing).rejects.toThrow('not confirmed before shutdown')
+    await saving
+    expect(errors).toEqual([])
+    expect((await readVaultProviderState(statePath)).accounts).toEqual({})
+    const next = await commitVaultProviderState({
+      ...commit,
+      attribution: by,
+      verify: async () => {},
+      update: () => ({ metadata: { addedAt: 1, lastUsed: 2 } }),
+    })
+    expect(next.status).toBe('written')
+  } finally {
+    release.resolve()
+    await Promise.allSettled([saving, closing])
+    await rm(directory, { recursive: true, force: true })
   }
 })
 

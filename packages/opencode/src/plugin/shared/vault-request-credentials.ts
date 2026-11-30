@@ -462,10 +462,11 @@ export interface VaultSelectionState {
    * Writes each changed row's selection state, attributed to the receipt
    * that last served it. A row not yet served in this process has no
    * attribution and stays changed until it is. The source refuses a write
-   * whose credential, account or record version the vault no longer serves,
-   * and the change is dropped rather than re-attributed.
+   * whose credential, account or record version the vault no longer serves.
+   * During shutdown, every write uses the shared deadline and the flush
+   * rejects if any pending write is not confirmed.
    */
-  flush(): Promise<void>
+  flush(shutdownDeadline?: AbortSignal): Promise<void>
   /** Records a quota reading taken with the receipt `attribution` names. */
   recordQuota(
     attribution: VaultStateAttribution,
@@ -624,6 +625,8 @@ export function createVaultSelectionState(
       signal,
     )
   let writing: Promise<void> = Promise.resolve()
+  let ordinaryWrite: AbortController | undefined
+  let shutdownFlush: Promise<void> | undefined
   const mark = (row: VaultAccountRow) => {
     changed.add(row)
   }
@@ -635,7 +638,10 @@ export function createVaultSelectionState(
     }
   }
 
-  const writeRow = async (row: VaultAccountRow): Promise<void> => {
+  const writeRow = async (
+    row: VaultAccountRow,
+    deadline?: AbortSignal,
+  ): Promise<void> => {
     const attribution = attributions.get(row)
     if (attribution === undefined) return
     changed.delete(row)
@@ -645,8 +651,27 @@ export function createVaultSelectionState(
     limitClears.delete(row)
     const verdicts = accessVerdicts.get(row)
     accessVerdicts.delete(row)
+    const retain = () => {
+      // Re-read the row on retry and keep its newer marks and verdicts.
+      changed.add(row)
+      if (cleared)
+        limitClears.set(
+          row,
+          new Map([...cleared, ...(limitClears.get(row) ?? [])]),
+        )
+      if (verdicts)
+        accessVerdicts.set(row, [
+          ...verdicts,
+          ...(accessVerdicts.get(row) ?? []),
+        ])
+    }
+    const ordinary = deadline ? undefined : new AbortController()
+    if (ordinary) ordinaryWrite = ordinary
+    const expired = () => deadline?.aborted || ordinary?.signal.aborted
     try {
-      const result = await commit(attribution, (current) => {
+      const update: Parameters<VaultStateSource['commitState']>[1] = (
+        current,
+      ) => {
         let metadata = applyRateLimitObservation(
           {
             ...(current?.metadata ?? { addedAt: now() }),
@@ -735,34 +760,62 @@ export function createVaultSelectionState(
             ? { extensions: current.extensions }
             : {}),
         }
-      })
+      }
+      const result = deadline
+        ? await options.source.commitState(attribution, update, deadline)
+        : await commit(attribution, update, ordinary?.signal)
+      if (expired()) {
+        retain()
+        return
+      }
       if (result.status === 'written' || result.status === 'cleared') return
 
-      // Re-read the row on retry and keep its newer marks and verdicts.
-      changed.add(row)
-      if (cleared)
-        limitClears.set(
-          row,
-          new Map([...cleared, ...(limitClears.get(row) ?? [])]),
-        )
-      if (verdicts)
-        accessVerdicts.set(row, [
-          ...verdicts,
-          ...(accessVerdicts.get(row) ?? []),
-        ])
+      retain()
       report(
         result.status === 'uncertain'
           ? result.error
           : new Error('Vault selection state was not written.'),
       )
     } catch (error) {
-      report(error)
+      if (deadline || expired()) retain()
+      if (!expired()) report(error)
+    } finally {
+      if (ordinary) ordinaryWrite = undefined
     }
   }
 
-  const flush = (): Promise<void> => {
+  const flush = (deadline?: AbortSignal): Promise<void> => {
+    if (shutdownFlush) return deadline ? shutdownFlush : writing
+    if (deadline) {
+      const unsaved = new Error(
+        'Vault selection state was not confirmed before shutdown.',
+      )
+      const expired = Promise.withResolvers<never>()
+      const abort = () => {
+        ordinaryWrite?.abort(deadline.reason)
+        expired.reject(unsaved)
+      }
+      deadline.addEventListener('abort', abort, { once: true })
+      if (deadline.aborted) abort()
+      const drain = writing.then(async () => {
+        for (const row of [...changed]) {
+          if (deadline.aborted) return
+          await writeRow(row, deadline)
+        }
+        if (changed.size > 0) throw unsaved
+      })
+      // A commit may not observe cancellation until it reaches the next I/O
+      // boundary. Report it as unconfirmed without waiting for its result.
+      shutdownFlush = Promise.race([expired.promise, drain]).finally(() =>
+        deadline.removeEventListener('abort', abort),
+      )
+      return shutdownFlush
+    }
     writing = writing.then(async () => {
-      for (const row of [...changed]) await writeRow(row)
+      for (const row of [...changed]) {
+        if (shutdownFlush) break
+        await writeRow(row)
+      }
     })
     return writing
   }
@@ -960,7 +1013,7 @@ export interface VaultAccountPool {
   /** Re-reads the roster from the vault now, then syncs the rows. */
   refresh(signal?: AbortSignal): Promise<void>
   /** Writes pending selection state. */
-  flush(): Promise<void>
+  flush(shutdownDeadline?: AbortSignal): Promise<void>
   /** Clears only this vault account's stored marks. */
   clearLimits(row: VaultAccountRow): Promise<void>
 }
@@ -1280,8 +1333,8 @@ export function createVaultAccountPool(
       if (!discovering) await waitForRead(source.refresh(), signal)
       await replace()
     },
-    flush: async () => {
-      await state?.flush()
+    flush: async (shutdownDeadline) => {
+      await state?.flush(shutdownDeadline)
     },
   }
 }
