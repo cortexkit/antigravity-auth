@@ -2237,10 +2237,13 @@ async function takeLock(
         renew: true,
       })
     } catch (error) {
-      // On Windows a holder that releases while this attempt reads its lock
-      // file makes the attempt fail with ENOENT: the lock is free, so try
-      // again rather than fail.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      // A disappearing or changing lock record does not establish ownership.
+      // Retry the acquisition within the same wait as ordinary contention.
+      if (
+        (error as NodeJS.ErrnoException | null)?.code !== 'ENOENT' &&
+        !fs.isChangingLockRecord(error, path, name)
+      )
+        throw error
     }
     if (lock) return lock
     const waited = performance.now() - started

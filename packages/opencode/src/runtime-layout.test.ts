@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   setDefaultTimeout,
+  spyOn,
   type Test,
 } from 'bun:test'
 import { createHash } from 'node:crypto'
@@ -29,11 +30,7 @@ import {
 import { unlink } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  loadCommonAuthClaustrum,
-  loadCommonAuthFs,
-  vaultAuthority,
-} from '@cortexkit/antigravity-auth-core'
+import * as core from '@cortexkit/antigravity-auth-core'
 
 import { expectNoOpenCodeRetryHints } from './plugin/__fixtures__/opencode-retry-hints.test'
 import { RuntimeLayoutLockTrace } from './plugin/__fixtures__/runtime-layout-lock-trace.test'
@@ -60,6 +57,7 @@ import {
 import { processHeartbeatDir } from './version-fence'
 
 const VERSION = '3.0.14'
+const { loadCommonAuthClaustrum, loadCommonAuthFs, vaultAuthority } = core
 const ENV_NAMES = ['OPENCODE_CONFIG_DIR', 'XDG_STATE_HOME'] as const
 const POSIX = process.platform !== 'win32'
 const NAME = OPENCODE_VAULT_ENROLLMENT_NAME
@@ -1556,6 +1554,132 @@ describe('the layout lease before every removal', () => {
       )
     } finally {
       await held?.release()
+    }
+  })
+})
+
+describe('changing layout lease records', () => {
+  type CommonAuthFs = Awaited<ReturnType<typeof loadCommonAuthFs>>
+
+  function ownerReadError(fs: CommonAuthFs, reason = 'io-error') {
+    return new fs.PrivateFileError(
+      join(layoutLockPath(), 'owner.json'),
+      'read',
+      {
+        reason,
+        win32Code: 5,
+      },
+    )
+  }
+
+  async function interceptLayoutLeaseAttempts(
+    beforeAcquire: (attempt: number, fs: CommonAuthFs) => void | Promise<void>,
+  ) {
+    const fs = await loadCommonAuthFs()
+    let attempts = 0
+    return spyOn(core, 'loadCommonAuthFs').mockResolvedValue({
+      ...fs,
+      async acquireRefreshFileLock(options) {
+        if (
+          options.name === 'runtime-layout' &&
+          options.path === join(runtimeDir(), 'layout.json')
+        )
+          await beforeAcquire(++attempts, fs)
+        return fs.acquireRefreshFileLock(options)
+      },
+    })
+  }
+
+  it.each([
+    'state-home',
+    'legacy',
+  ] as const)('retries a changing layout lease record and registers %s', async (layout) => {
+    const files = oldLayout()
+    seed(configDir(), files)
+    if (layout === 'legacy') {
+      // An occupied destination prevents either process from moving the vault.
+      writePrivate(
+        join(newVault(), 'opencode-roster.json'),
+        '{"occupied":true}\n',
+      )
+    }
+    const vaultDir = layout === 'state-home' ? newVault() : oldVault()
+    let incumbent: LayoutLine | undefined
+    const seam = await interceptLayoutLeaseAttempts(async (attempt, fs) => {
+      if (attempt === 1) {
+        expect(marker()).toBeUndefined()
+        throw ownerReadError(fs)
+      }
+      // Publish (or fail the move) between attempts, not on a timer.
+      if (attempt === 2) incumbent = (await spawnLayoutProcess('once')).result
+    })
+    try {
+      expect(await prepare()).toBe(layout)
+      expect(incumbent).toMatchObject({ layout, vaultDir })
+      expect(getVaultDir()).toBe(vaultDir)
+      const own = JSON.parse(readFileSync(processHeartbeatPath(), 'utf8'))
+      expect(own.layouts).toEqual({ [runtimeLayoutLocation().key]: layout })
+      if (layout === 'legacy') {
+        expect(marker()).toBeUndefined()
+        expect(present(configDir(), files)).toEqual(files)
+      } else {
+        expect(marker()?.oldDir).toBe(runtimeLayoutLocation().key)
+        expect(present(runtimeDir(), files)).toEqual(files)
+      }
+    } finally {
+      seam.mockRestore()
+    }
+  })
+
+  it('refuses a record that keeps changing until the layout lease wait expires', async () => {
+    const seam = await interceptLayoutLeaseAttempts((_attempt, fs) => {
+      throw ownerReadError(fs)
+    })
+    try {
+      await expect(prepare({ layoutLockWaitMs: 100 })).rejects.toMatchObject({
+        errorClass: 'lock-timeout',
+      })
+      expect(marker()).toBeUndefined()
+      expect(existsSync(processHeartbeatPath())).toBe(false)
+    } finally {
+      seam.mockRestore()
+    }
+  })
+
+  it('refuses an unsafe lock parent without retrying', async () => {
+    let attempts = 0
+    const seam = await interceptLayoutLeaseAttempts((attempt, fs) => {
+      attempts = attempt
+      throw ownerReadError(fs, 'unsafe-parent')
+    })
+    try {
+      await expect(prepare({ layoutLockWaitMs: 100 })).rejects.toMatchObject({
+        errorClass: 'ERR_PRIVATE_FILE',
+      })
+      expect(attempts).toBe(1)
+      expect(marker()).toBeUndefined()
+      expect(existsSync(processHeartbeatPath())).toBe(false)
+    } finally {
+      seam.mockRestore()
+    }
+  })
+
+  it('refuses a foreign marker published while retrying the layout lease', async () => {
+    const files = oldLayout()
+    seed(configDir(), files)
+    const foreign = { version: 1, oldDir: join(root, 'elsewhere') }
+    const seam = await interceptLayoutLeaseAttempts((attempt, fs) => {
+      if (attempt === 1) throw ownerReadError(fs)
+      if (attempt === 2)
+        writePrivate(join(runtimeDir(), 'layout.json'), JSON.stringify(foreign))
+    })
+    try {
+      await expect(prepare()).rejects.toThrow(/belongs to another OpenCode/)
+      expect(marker()).toEqual(foreign)
+      expect(present(configDir(), files)).toEqual(files)
+      expect(existsSync(processHeartbeatPath())).toBe(false)
+    } finally {
+      seam.mockRestore()
     }
   })
 })

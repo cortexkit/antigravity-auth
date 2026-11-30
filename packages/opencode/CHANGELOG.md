@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When two OpenCode processes start at the same moment on Windows, the second no longer gives up on a brief file-lock conflict.
 - Updated the shared library to common-auth 0.61.1.
 
 ## [3.2.7] - 2026-11-30
