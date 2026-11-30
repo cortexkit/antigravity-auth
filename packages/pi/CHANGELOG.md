@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.6] - 2026-11-30
 
 - Gemini 4 Neon now has a 512K context window, as on Google's model page. Its default thinking level stays High, as in the Antigravity app (issue #123, thanks @iceteaSA).
 - Updated the shared library to common-auth 0.60.5. Nothing changes for Pi users.
