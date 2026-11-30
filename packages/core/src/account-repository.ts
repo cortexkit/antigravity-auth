@@ -592,6 +592,17 @@ export function accessEvidenceAt(
   )
 }
 
+const ACCESS_EVIDENCE_FIELDS = [
+  'verificationRequired',
+  'verificationRequiredAt',
+  'verificationRequiredReason',
+  'verificationUrl',
+  'accountIneligible',
+  'accountIneligibleAt',
+  'accountIneligibleReason',
+  'eligibilityStateUpdatedAt',
+] as const satisfies readonly (keyof ProviderMetadata)[]
+
 function mergeExtensions(
   a: JsonObject | undefined,
   b: JsonObject | undefined,
@@ -603,10 +614,11 @@ function mergeExtensions(
 /**
  * Combines stored metadata with metadata a same-credential write brings (a
  * refresh, or a login of a secret the pool already holds). Every field the
- * incoming value carries replaces the stored one, except the fields other
- * writers accumulate: the user-visible add time stays, `lastUsed` keeps the
- * later time, request counts stay (they change only by increments, so a
- * stale copy must never overwrite them), and rate limits merge key by key.
+ * incoming value carries replaces the stored one, with exceptions: the
+ * user-visible add time stays, `lastUsed` keeps the later time, request
+ * counts stay, and rate limits merge key by key. Dated access evidence
+ * supplies the status fields as a group, unless stored evidence is newer.
+ * Undated incoming fields still override the fields they supply.
  */
 function mergeSameCredential(
   stored: ProviderMetadata,
@@ -617,6 +629,14 @@ function mergeSameCredential(
     ...incoming,
     addedAt: stored.addedAt,
     lastUsed: Math.max(stored.lastUsed, incoming.lastUsed),
+  }
+  const incomingAt = accessEvidenceAt(incoming)
+  if (incomingAt !== undefined) {
+    const storedAt = accessEvidenceAt(stored)
+    const access =
+      storedAt !== undefined && storedAt > incomingAt ? stored : incoming
+    for (const key of ACCESS_EVIDENCE_FIELDS) delete out[key]
+    copyFields(access, out, ACCESS_EVIDENCE_FIELDS)
   }
   if (stored.dailyRequestCounts != null) {
     out.dailyRequestCounts = stored.dailyRequestCounts

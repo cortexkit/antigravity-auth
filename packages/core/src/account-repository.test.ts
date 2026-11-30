@@ -2325,6 +2325,120 @@ describe('repository on the genuine public store', () => {
   )
 
   it(
+    'adding the same account again keeps a later status clear',
+    async () => {
+      await withPool(async (pool) => {
+        const repository = pool.open()
+        const { ref } = await repository.login(
+          login('main', 'tok-1', {}, 'acct-1'),
+        )
+        const stale = await repository.recordAccessVerdict(ref, {
+          kind: 'verification-required',
+          observedAt: 1_000,
+          reason: 'verification needed',
+          verificationUrl: 'https://example.test/verify',
+        })
+        if (stale.metadata === undefined) throw new Error('missing metadata')
+        await repository.recordAccessVerdict(ref, {
+          kind: 'cleared',
+          observedAt: 3_000,
+          enable: true,
+        })
+        await repository.login(login('main', 'tok-1', stale.metadata, 'acct-1'))
+
+        const metadata = await metadataOf(repository, 'main')
+        expect(metadata.verificationRequired).toBe(false)
+        expect(metadata.verificationRequiredAt).toBeUndefined()
+        expect(metadata.verificationRequiredReason).toBeUndefined()
+        expect(metadata.verificationUrl).toBeUndefined()
+        expect(metadata.eligibilityStateUpdatedAt).toBe(3_000)
+        expect((await rowOf(repository, 'main')).enabled).toBe(true)
+
+        const manager = AccountManager.fromRepository(await repository.read(), {
+          repository,
+        })
+        try {
+          const [account] = manager.getAccounts()
+          if (!account) throw new Error('missing account')
+          expect(manager.getCurrentOrNextForFamily('gemini')).toBe(account)
+        } finally {
+          await manager.dispose()
+        }
+      })
+    },
+    STORE_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'adding the same account again takes newer incoming access evidence',
+    async () => {
+      await withPool(async (pool) => {
+        const repository = pool.open()
+        const { ref } = await repository.login(
+          login('main', 'tok-1', {}, 'acct-1'),
+        )
+        await repository.recordAccessVerdict(ref, {
+          kind: 'ineligible',
+          observedAt: 1_000,
+          reason: 'older ineligibility',
+        })
+        await repository.login(
+          login(
+            'main',
+            'tok-1',
+            {
+              verificationRequired: true,
+              verificationRequiredAt: 3_000,
+              verificationRequiredReason: 'newer verification',
+              verificationUrl: 'https://example.test/verify',
+            },
+            'acct-1',
+          ),
+        )
+
+        const metadata = await metadataOf(repository, 'main')
+        expect(metadata.verificationRequired).toBe(true)
+        expect(metadata.verificationRequiredAt).toBe(3_000)
+        expect(metadata.verificationRequiredReason).toBe('newer verification')
+        expect(metadata.verificationUrl).toBe('https://example.test/verify')
+        expect(metadata.accountIneligible).toBeUndefined()
+        expect(metadata.accountIneligibleAt).toBeUndefined()
+        expect(metadata.accountIneligibleReason).toBeUndefined()
+        expect(metadata.eligibilityStateUpdatedAt).toBeUndefined()
+      })
+    },
+    STORE_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'an undated clear on re-add lets the user enable the account',
+    async () => {
+      await withPool(async (pool) => {
+        const repository = pool.open()
+        const { ref } = await repository.login(
+          login('main', 'tok-1', {}, 'acct-1'),
+        )
+        await repository.recordAccessVerdict(ref, {
+          kind: 'ineligible',
+          observedAt: 1_000,
+          reason: 'previous ineligibility',
+        })
+        expect((await rowOf(repository, 'main')).enabled).toBe(false)
+
+        await repository.login(
+          login('main', 'tok-1', { accountIneligible: false }, 'acct-1'),
+        )
+        expect((await metadataOf(repository, 'main')).accountIneligible).toBe(
+          false,
+        )
+        await repository.setEnabled(ref, { actor: 'user', enabled: true })
+        expect((await rowOf(repository, 'main')).enabled).toBe(true)
+      })
+    },
+    STORE_TEST_TIMEOUT_MS,
+  )
+
+  it(
     'matches logins by exact email, then by secret',
     async () => {
       await withPool(async (pool) => {
