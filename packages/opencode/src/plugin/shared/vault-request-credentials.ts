@@ -1298,7 +1298,7 @@ export function createVaultAccountPool(
 export interface VaultQuotaAnswer {
   readonly quota: QuotaSummary
   readonly quotaAttribution?: VaultStateAttribution
-  /** Producer observation time; absent for a direct poll dated on completion. */
+  /** Producer observation time; a direct poll is dated when it starts. */
   readonly observedAt?: number
 }
 
@@ -1383,6 +1383,7 @@ export async function checkVaultQuota(input: {
     if (input.signal.aborted || state === undefined) break
     try {
       input.onStage?.('fetch')
+      const fetchStartedAt = now()
       const answer = await input.fetchReading(route, input.signal)
       input.signal.throwIfAborted()
       if (answer === undefined) {
@@ -1400,7 +1401,10 @@ export async function checkVaultQuota(input: {
       }
       readings.push({
         attribution,
-        quota: vaultQuotaState(answer.quota, answer.observedAt ?? now()),
+        quota: vaultQuotaState(
+          answer.quota,
+          answer.observedAt ?? fetchStartedAt,
+        ),
       })
     } catch (error) {
       reportError(error)

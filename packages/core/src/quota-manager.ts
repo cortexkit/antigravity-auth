@@ -286,6 +286,7 @@ export function createQuotaManager(options: QuotaManagerOptions): QuotaManager {
             forwardCancellation,
             { once: true },
           )
+        const fetchStartedAt = now()
         const result = await (refreshOptions.purpose === 'advisory'
           ? options.fetchAccountQuota(account, controller.signal, 'advisory')
           : options.fetchAccountQuota(account, controller.signal))
@@ -295,7 +296,7 @@ export function createQuotaManager(options: QuotaManagerOptions): QuotaManager {
         const attributed: AccountQuotaResult = {
           ...result,
           index,
-          ...(result.status === 'ok' ? { checkedAt: now() } : {}),
+          ...(result.status === 'ok' ? { checkedAt: fetchStartedAt } : {}),
         }
         if (result.status === 'skipped') return attributed
         cacheResult(key, attributed)

@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test'
 import { AccountManager } from './account-manager.ts'
 import type { AccountStorageStore } from './account-storage.ts'
 import type { AccountStorageV4 } from './account-types.ts'
+import { createQuotaManager } from './quota-manager.ts'
 import { MAX_QUOTA_EXHAUSTED_BACKOFF_MS } from './rotation.ts'
 
 const start = Date.UTC(2026, 9, 7)
@@ -83,6 +84,53 @@ const empty = {
     windows: [{ window: '5h', remainingFraction: 0, resetTime: fiveHourReset }],
   },
 } satisfies typeof positive
+
+it('a local quota check clears an earlier quota mark but not one written during the fetch', async () => {
+  const { pool, row, moveTo } = manager()
+  const otherModel = 'gemini-3.8-pro'
+  const entered = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  let clock = start + 1_000
+  const quota = createQuotaManager({
+    keyOf: (account) => account.refreshToken,
+    now: () => clock,
+    fetchAccountQuota: async () => {
+      entered.resolve()
+      await release.promise
+      return {
+        index: 0,
+        status: 'ok',
+        quota: { groups: positive, modelCount: 1 },
+      }
+    },
+  })
+
+  try {
+    pool.markRateLimited(row, 30_000, 'gemini', model, 'quota')
+    moveTo(clock)
+    const fetching = quota.refreshAccount(
+      { refreshToken: 'quota-fixture', addedAt: 1, lastUsed: 0 },
+      { index: 0 },
+    )
+    await entered.promise
+    clock += 1_000
+    moveTo(clock)
+    pool.markRateLimited(row, 30_000, 'gemini', otherModel, 'quota')
+    clock += 1_000
+    moveTo(clock)
+    release.resolve()
+    const reading = await fetching
+    expect(
+      pool.updateQuotaCache(0, positive, undefined, reading.checkedAt),
+    ).toBe(true)
+    expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+    expect(pool.isRateLimited(row, 'gemini', otherModel)).toBe(true)
+  } finally {
+    release.resolve()
+    quota.dispose()
+    await pool.dispose()
+  }
+})
 
 it('keeps a request-rate mark until its retry time despite positive quota', () => {
   const retryAfter = 30_000

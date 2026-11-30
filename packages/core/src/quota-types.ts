@@ -125,7 +125,7 @@ export interface AccountQuotaResult {
   error?: string
   disabled?: boolean
   quota?: QuotaSummary
-  /** Timestamp when this account's successful fetch completed. */
+  /** Timestamp when this account's successful fetch started. */
   checkedAt?: number
   updatedAccount?: AccountMetadataV3
 }

@@ -146,6 +146,54 @@ describe('vault quota keeps the newer reading', () => {
     await f?.close()
   })
 
+  it('a direct check that samples earlier but finishes later does not replace a newer reading', async () => {
+    const manual = await f.open()
+    const poller = await f.open()
+    let clock = OLDER
+    const entered = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+    const check = (pool: VaultAccountPool, remainingFraction: number) =>
+      checkVaultQuota({
+        pool,
+        fetchReading: async () => {
+          if (pool === manual.pool) {
+            entered.resolve()
+            await release.promise
+          }
+          return {
+            quota: {
+              groups: { gemini: { remainingFraction, modelCount: 1 } },
+              modelCount: 1,
+            },
+            quotaAttribution: f.by,
+          }
+        },
+        signal: new AbortController().signal,
+        now: () => clock,
+      })
+
+    const earlier = check(manual.pool, 0.6)
+    try {
+      await entered.promise
+      clock = NEWER
+      expect(await check(poller.pool, 0.4)).toEqual({
+        checked: 1,
+        notChecked: 0,
+      })
+      expect(
+        (await f.read())?.quota?.cachedQuota?.gemini?.remainingFraction,
+      ).toBe(0.4)
+    } finally {
+      clock = NOW
+      release.resolve()
+      await earlier
+    }
+
+    const stored = await f.read()
+    expect(stored?.quota?.cachedQuota?.gemini?.remainingFraction).toBe(0.4)
+    expect(stored?.quota?.cachedQuotaUpdatedAt).toBe(NEWER)
+  })
+
   it('keeps the newer stored reading when an older check commits last', async () => {
     const poller = await f.open()
     const manual = await f.open()

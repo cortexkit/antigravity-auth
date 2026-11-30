@@ -366,7 +366,7 @@ describe('aggregateQuota', () => {
 })
 
 describe('refreshAccount', () => {
-  it('records successful fetch completion time and does not restamp a cached reading', async () => {
+  it('records successful fetch start time and does not restamp a cached reading', async () => {
     const harness = makeHarness()
     let now = 1_000
     const manager = track(
@@ -382,9 +382,10 @@ describe('refreshAccount', () => {
     )
     const account = makeAccount({ email: 'dated@example.com' })
     const result = await manager.refreshAccount(account, { index: 0 })
-    expect(result.checkedAt).toBe(2_000)
+    // A mark written during the fetch is newer evidence than the reading.
+    expect(result.checkedAt).toBe(1_000)
     now = 10_000
-    expect(manager.getCached(account)?.checkedAt).toBe(2_000)
+    expect(manager.getCached(account)?.checkedAt).toBe(1_000)
   })
 
   it('attempts the fetch and stores the result indexed by stable key', async () => {
