@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.7] - 2026-11-30
 
 - Updated the shared library to common-auth 0.61.0. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.
 
