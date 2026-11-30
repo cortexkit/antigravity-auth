@@ -81,6 +81,64 @@ describe('issue69 dated quota evidence', () => {
     }
   }
 
+  it('a usage reading keeps an open slow-down wait', async () => {
+    const { pool, row, advance } = manager()
+    try {
+      pool.markRateLimited(row, 30_000, 'gemini', model, 'rate')
+      advance(1_000)
+      pool.markRateLimited(row, 59_000, 'gemini', model, 'quota')
+      advance(1_000)
+      pool.updateQuotaCache(
+        0,
+        geminiQuota(geminiBucket('5h'), geminiBucket('weekly')),
+        undefined,
+        start + 2_000,
+      )
+
+      expect(pool.getCurrentOrNextForFamily('gemini', model)).toBeNull()
+      expect(row.rateLimitCause?.[key]).toBe('rate')
+      expect(row.rateLimitWindow?.[key]).toBeUndefined()
+      advance(28_000)
+      expect(pool.isRateLimited(row, 'gemini', model)).toBe(true)
+      advance(30_000)
+      expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+    } finally {
+      await pool.dispose()
+    }
+  })
+
+  it('a shorter quota reset does not shorten an overlapping request-rate retry', () => {
+    const { pool, row, advance } = manager()
+    pool.markRateLimited(row, 30_000, 'gemini', model, 'rate')
+    advance(1_000)
+    pool.markRateLimited(row, 9_000, 'gemini', model, 'quota')
+
+    expect(row.rateLimitResetTimes[key]).toBe(start + 30_000)
+    expect(row.rateLimitCause?.[key]).toBe('rate')
+  })
+
+  it('overlapping quota marks keep the later reset and remain clearable', async () => {
+    const { pool, row, advance } = manager()
+    try {
+      pool.markRateLimited(row, 30_000, 'gemini', model, 'quota')
+      advance(1_000)
+      pool.markRateLimited(row, 9_000, 'gemini', model, 'quota')
+      expect(row.rateLimitResetTimes[key]).toBe(start + 30_000)
+      expect(row.rateLimitCause?.[key]).toBe('quota')
+
+      advance(1_000)
+      pool.updateQuotaCache(
+        0,
+        geminiQuota(geminiBucket('5h'), geminiBucket('weekly')),
+        undefined,
+        start + 2_000,
+      )
+      expect(pool.isRateLimited(row, 'gemini', model)).toBe(false)
+    } finally {
+      await pool.dispose()
+    }
+  })
+
   it('unconfirmed refusals never shorten an existing longer mark', () => {
     const { pool, row } = manager()
     pool.markRateLimitedWithReason(

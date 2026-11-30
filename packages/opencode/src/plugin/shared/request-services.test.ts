@@ -1052,7 +1052,7 @@ describe('harness rewrite and unconfirmed refusals', () => {
     }
   })
 
-  it('records a quota mark when a dated empty reading confirms an unconfirmed refusal', async () => {
+  it('keeps the rate cause when dated empty quota extends an unconfirmed refusal', async () => {
     const date = spyOn(Date, 'now').mockReturnValue(FIXED_NOW)
     const h = harness({
       pool: makePool(2),
@@ -1076,7 +1076,8 @@ describe('harness rewrite and unconfirmed refusals', () => {
       await response.body?.cancel()
       const key = 'gemini:gemini-3-flash'
       expect(row.rateLimitResetTimes[key]).toBe(resetAt)
-      expect(row.rateLimitCause?.[key]).toBe('quota')
+      // The open request-rate wait survives even when quota extends its reset.
+      expect(row.rateLimitCause?.[key]).toBe('rate')
     } finally {
       await executor.dispose()
       date.mockRestore()

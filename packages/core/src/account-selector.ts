@@ -1690,22 +1690,37 @@ export class AccountSelector<A extends SelectableAccount> {
     const key = getQuotaKey(family, model)
     const removedAt = account.rateLimitRemovedAt?.[key]
     if (removedAt !== undefined && writtenAt <= removedAt) return
-    if (account.rateLimitRemovedAt) delete account.rateLimitRemovedAt[key]
-    const resetAt = writtenAt + retryAfterMs
-    account.rateLimitResetTimes[key] = resetAt
-    account.rateLimitWrittenAt ??= {}
-    account.rateLimitWrittenAt[key] = writtenAt
-    account.rateLimitCause ??= {}
-    account.rateLimitCause[key] = cause
+    const previousReset = account.rateLimitResetTimes[key]
+    const previousCause = account.rateLimitCause?.[key]
+    const open = previousReset !== undefined && previousReset > writtenAt
+    const nextReset = writtenAt + retryAfterMs
+    const resetAt = open ? Math.max(previousReset, nextReset) : nextReset
+    // Quota reconciliation skips rate marks, so keep the rate cause for the merged wait.
+    const mergedCause = open && previousCause === 'rate' ? 'rate' : cause
     const checkedAt = account.cachedQuotaUpdatedAt
     const group = resolveQuotaGroup(family, model, account.cachedQuota)
     const window =
-      cause === 'quota' &&
+      mergedCause === 'quota' &&
       checkedAt !== undefined &&
       checkedAt > 0 &&
       checkedAt <= writtenAt
         ? exhaustedQuotaWindow(account.cachedQuota?.[group], resetAt, writtenAt)
         : undefined
+    // An unchanged mark keeps its original evidence time.
+    if (
+      removedAt === undefined &&
+      previousReset === resetAt &&
+      previousCause === mergedCause &&
+      account.rateLimitWindow?.[key] === window &&
+      account.rateLimitWrittenAt?.[key] !== undefined
+    )
+      return
+    if (account.rateLimitRemovedAt) delete account.rateLimitRemovedAt[key]
+    account.rateLimitResetTimes[key] = resetAt
+    account.rateLimitWrittenAt ??= {}
+    account.rateLimitWrittenAt[key] = writtenAt
+    account.rateLimitCause ??= {}
+    account.rateLimitCause[key] = mergedCause
     if (window !== undefined) {
       account.rateLimitWindow ??= {}
       account.rateLimitWindow[key] = window
