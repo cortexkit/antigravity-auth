@@ -794,6 +794,40 @@ describe('repository-backed AccountManager', () => {
     expect(fixture.writes()).toBe(2)
   })
 
+  it('shutdown does not report success after a refused selection write', async () => {
+    const fixture = repositoryFixture()
+    const manager = await fixture.load()
+    const [account] = manager.getAccounts()
+    if (!account) throw new Error('missing account')
+    const contention: AccountRepositoryFailure = {
+      operation: 'selectAccount',
+      kind: 'lock-contention',
+      retryable: true,
+      ambiguous: false,
+      rowId: refA.id,
+      message: 'selection lock busy',
+    }
+    const attempts: Parameters<AccountRepository['selectAccount']>[] = []
+    let storedSelection: RowRef | null = refD
+    fixture.repository.selectAccount = async (family, ref) => {
+      attempts.push([family, ref])
+      if (attempts.length === 1) {
+        fixture.setFlushReport({ completed: 0, failures: [contention] })
+        throw new AccountRepositoryError(contention)
+      }
+      storedSelection = ref
+      fixture.setFlushReport({ completed: 1, failures: [] })
+    }
+
+    manager.markSwitched(account, 'rate-limit', 'gemini')
+    await manager.dispose()
+    expect(attempts).toEqual([
+      ['gemini', refA],
+      ['gemini', refA],
+    ])
+    expect(storedSelection).toEqual(refA)
+  })
+
   it('reports an unsaved row when disposal contention lasts past its bound', async () => {
     const settleWrites = async () => {
       // Let the mock repository and the manager's promise continuations run

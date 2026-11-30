@@ -1323,8 +1323,16 @@ export class AccountManager {
         })
     }
     for (const [target, ref] of selections) {
-      repository.selectAccount(target, ref).catch(() => {
-        // Reported by the flush that follows.
+      repository.selectAccount(target, ref).catch((error: unknown) => {
+        if (
+          error instanceof AccountRepositoryError &&
+          error.failure.retryable &&
+          !error.failure.ambiguous &&
+          !this.pendingSelections.has(target)
+        ) {
+          this.pendingSelections.set(target, ref)
+          this.requestSaveToDisk()
+        }
       })
     }
   }
