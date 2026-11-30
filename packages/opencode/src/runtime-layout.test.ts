@@ -1920,6 +1920,20 @@ describe('real processes', () => {
       await Bun.sleep(10)
     writeFileSync(barrier, '')
     const [one, two] = await both
+    if (
+      one.result.layout !== 'state-home' ||
+      two.result.layout !== 'state-home'
+    )
+      console.error(
+        'Concurrent layout child results:',
+        JSON.stringify(
+          [one, two].map(({ child, signal, result }) => ({
+            exitCode: child.exitCode,
+            signal,
+            result,
+          })),
+        ),
+      )
     expect([one.result.layout, two.result.layout]).toEqual([
       'state-home',
       'state-home',
