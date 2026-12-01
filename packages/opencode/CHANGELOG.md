@@ -1,12 +1,9 @@
 # Changelog
 
-## Unreleased
+## [3.2.8] - 2026-12-01
 
 - Google removed Gemini 3.8 Flash, Gemini 4 Argon, and GPT-OSS 120B. The plugin now refuses requests for these models before sending them and suggests Gemini 4 Neon instead.
 - Chat titles now use Gemini 4 Neon Low for requests that need the plugin's fallback model.
-
-## [3.2.8] - 2026-12-01
-
 - `store relocate --offline --yes` now finishes an interrupted move after the old store starts pointing to the state folder, without changing the old store (issue #124, thanks @iceteaSA).
 - OpenCode no longer switches accounts early based on a quota reading from a window that has already reset (issue #124, thanks @iceteaSA).
 - When an OpenCode project closes, pending vault saves share a two-second deadline, and OpenCode reports any saves it could not confirm (issue #124, thanks @iceteaSA).
