@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the shared library to common-auth 0.62.1. During a vault outage, a late token rejection no longer drops a newer kept sign-in, and an old outage attempt no longer blocks the next one.
+
 ## [3.2.8] - 2026-12-01
 
 - Google removed Gemini 3.8 Flash, Gemini 4 Argon, and GPT-OSS 120B. The plugin now refuses requests for these models before sending them and suggests Gemini 4 Neon instead.

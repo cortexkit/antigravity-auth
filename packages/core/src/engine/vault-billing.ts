@@ -185,6 +185,7 @@ export class VaultBillingAttempt {
       model: this.model,
       attempt: this.attempt,
       chargeBasis: 'subscription_included',
+      // Antigravity has no server-side conversation chain, so the plugin never sends `chain`.
       cache: { implicit: true },
       outcome: this.failed
         ? 'failed'

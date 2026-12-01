@@ -4,8 +4,8 @@
  * rows. Nothing is persisted here; plugins on routes the runner does not serve
  * get no turn notes.
  */
-import { type CacheWarmStopReason } from './cache-policy.js';
-export type { CacheTouchInput, CacheWarmStoppedInput, CacheWarmStopReason, SessionCacheHours, SessionCachePolicy, SessionCacheTtl, SessionKeepWarmMode, SessionToolWait, } from './cache-policy.js';
+import { type CacheChainReason, type CacheWarmStopReason } from './cache-policy.js';
+export type { CacheChainReason, CacheTouchInput, CacheWarmStoppedInput, CacheWarmStopReason, SessionCacheHours, SessionCachePolicy, SessionCacheTtl, SessionKeepWarmMode, SessionToolWait, } from './cache-policy.js';
 export { CACHE_WARM_STOP_REASONS, isCacheWarmStopReason, reportCacheTouch, reportCacheWarmStopped, sessionCachePolicy, sessionToolWait, } from './cache-policy.js';
 /** An eligible vault route, not a local pool row. */
 export interface RoutingCandidate {
@@ -251,6 +251,15 @@ export type ReportRoutingInput = (RoutingReportIdentity & ({
         warming?: {
             on: boolean;
             stopReason?: CacheWarmStopReason;
+        };
+        /**
+         * Whether this request extended the session's server-side
+         * conversation chain (a message thread, a previous_response_id
+         * chain), and, when it did not, why it was sent in full.
+         */
+        chain?: {
+            continued: boolean;
+            reason?: CacheChainReason;
         };
     };
     fallback?: BillingFallbackInput;

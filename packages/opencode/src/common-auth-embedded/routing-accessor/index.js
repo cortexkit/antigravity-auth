@@ -85,10 +85,28 @@ function continueExhaustion(value) {
             : {}),
     };
 }
+// Readers class an unknown reason as unexplained, so a reason a plugin adds
+// later passes as long as it is a plain code.
+function billingChain(value) {
+    if (!isObject(value) || Array.isArray(value))
+        return;
+    const { continued, reason } = value;
+    if (typeof continued !== 'boolean')
+        return;
+    // A continued request was not sent in full, so a reason contradicts it.
+    if (continued)
+        return reason === undefined ? { continued } : undefined;
+    return {
+        continued,
+        ...(typeof reason === 'string' && /^[a-z0-9_]{1,64}$/.test(reason)
+            ? { reason }
+            : {}),
+    };
+}
 function billingCache(value) {
     if (!isObject(value) || Array.isArray(value))
         return;
-    const { ttlMs, implicit, warming } = value;
+    const { ttlMs, implicit, warming, chain } = value;
     const cache = {};
     // Conflicting lifetime claims cannot prove what the request cached.
     if (!(ttlMs !== undefined && implicit !== undefined)) {
@@ -110,6 +128,9 @@ function billingCache(value) {
             };
         }
     }
+    const sentChain = billingChain(chain);
+    if (sentChain)
+        cache.chain = sentChain;
     return Object.keys(cache).length > 0 ? cache : undefined;
 }
 function billingFallbackRound(value) {
