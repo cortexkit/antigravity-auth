@@ -1,14 +1,18 @@
 # @cortexkit/pi-antigravity-auth
 
 > [!CAUTION]
-> **Using this extension can get your Google account suspended.** Using it
-> violates Google's Terms of Service. Since mid-November 2026, users report
-> that Google is suspending whole Google accounts for Antigravity use through
-> third-party tools, with `403 PERMISSION_DENIED` / `TOS_VIOLATION`; the
-> suspension also blocks Google's own Antigravity CLI
-> ([#74](https://github.com/cortexkit/antigravity-auth/issues/74)). Don't use an
-> account you can't afford to lose. This is an unofficial tool not endorsed by
-> Google.
+> **Google's Antigravity terms forbid how this extension works.** Since
+> 1 December 2026, section 6 of the
+> [Antigravity terms](https://antigravity.google/terms/) forbids using
+> Antigravity OAuth tokens directly in third-party software and repurposing
+> Antigravity as a raw model proxy for another agent loop; this extension does
+> both. Google says a violation suspends Antigravity access, with an appeal
+> path, and doesn't affect the rest of your Google account; earlier, users
+> reported whole accounts suspended with `403 PERMISSION_DENIED` /
+> `TOS_VIOLATION` ([#74](https://github.com/cortexkit/antigravity-auth/issues/74)).
+> The terms permit running the unmodified Antigravity CLI as a tool or subagent
+> instead. Don't use an account whose Antigravity access you can't afford to
+> lose. This is an unofficial tool not endorsed by Google.
 
 Google Antigravity OAuth extension for [pi](https://github.com/earendil-works/pi-mono).
 Authenticate with your Google account and use supported Gemini and Claude models

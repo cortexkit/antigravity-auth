@@ -1,12 +1,12 @@
 # Antigravity Auth
 
 > [!CAUTION]
-> **Using this plugin can get your Google account suspended.** Using this software, or any proxy for Antigravity, violates Google's Terms of Service.
+> **Google's Antigravity terms forbid how this plugin works.** Using it can get your Antigravity access suspended.
 >
-> - Since mid-November 2026, users report that Google is suspending whole Google accounts for Antigravity use through third-party tools. The error is `403 PERMISSION_DENIED` with `TOS_VIOLATION`, and the suspension also blocks Google's own Antigravity CLI ([#74](https://github.com/cortexkit/antigravity-auth/issues/74)).
-> - Earlier reports include bans and shadow-bans (restrictions without notice).
-> - Reports say a suspended account can be reinstated by appeal only once, and a second suspension is permanent.
-> - Don't use an account you can't afford to lose.
+> - Since 1 December 2026, section 6 of the [Antigravity terms](https://antigravity.google/terms/) forbids (a) using Antigravity credentials such as OAuth tokens directly in third-party software, and (b) repurposing Antigravity as a raw model proxy for another agent loop. This plugin does both.
+> - Google says a violation suspends Antigravity access, with an appeal path, and has no impact on the rest of your Google account. Before that change, users reported whole Google accounts suspended with `403 PERMISSION_DENIED` / `TOS_VIOLATION`, and the suspension also blocked Google's own Antigravity CLI ([#74](https://github.com/cortexkit/antigravity-auth/issues/74)).
+> - The same terms permit running the unmodified Antigravity CLI as a tool or subagent, in headless mode or over the agent client protocol. That is the route Google allows.
+> - Don't use an account whose Antigravity access you can't afford to lose.
 >
 > This project is not endorsed by Google or the model providers. You are responsible for compliance with provider terms, and you use it at your own legal, financial and technical risk.
 >
