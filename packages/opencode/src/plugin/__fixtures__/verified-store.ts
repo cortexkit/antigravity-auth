@@ -6,7 +6,7 @@ import { loadCommonAuthStoreModules } from '@cortexkit/antigravity-auth-core'
 const PIN = {
   package: '@cortexkit/common-auth',
   version: '0.61.1',
-  artifactStatus: 'candidate',
+  artifactStatus: 'published',
   tarballSha256:
     'ff2cf277445b6efddd81897a832b9c6cba18861818d16a6824e4b72e17a569d6',
 } as const
