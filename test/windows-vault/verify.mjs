@@ -354,7 +354,7 @@ try {
     )
     assert.equal(typeof loaded.fetch, 'function')
     const response = await loaded.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:streamGenerateContent?alt=sse',
+      'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:streamGenerateContent?alt=sse',
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
