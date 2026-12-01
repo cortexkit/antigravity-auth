@@ -5,7 +5,7 @@
 
 One package for OpenCode 1.x (V1) and OpenCode 2.x general availability (GA), with server and terminal user interface (TUI) entries. Use Google sign-in for the Antigravity model catalog, a local account pool with rotation and quota limits, and the `/antigravity` menu/sidebar. The bundled `antigravity-auth` CLI provides account and quota commands; read its [standalone login pool-replacement behavior](docs/COMMANDS.md#standalone-cli) before using it with an existing pool.
 
-This guide describes the current source tree, not an announcement that an unreleased version is available on npm. See the [project overview](../../README.md) and [current models and evidence caveats](docs/MODEL-VARIANTS.md). Gemini 4 Carbon offers Low, Medium and High, defaults to 262,144 output tokens, and uses the ordinary Gemini quota pool until a Carbon bucket is observed.
+This guide describes the current source tree, not an announcement that an unreleased version is available on npm. See the [project overview](../../README.md) and [current models and evidence caveats](docs/MODEL-VARIANTS.md). Gemini 4 Carbon offers Low, Medium and High, defaults to 262,144 output tokens, and draws from the ordinary Gemini quota pool, because Google reports no separate quota window for Carbon.
 
 Gemini 4 Hydrogen adds Low, Medium and High (default) on OpenCode 1, and Low,
 Medium, High (default) and XHigh on OpenCode 2 and Pi, requiring Pro or Ultra in
