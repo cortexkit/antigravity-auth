@@ -63,7 +63,7 @@ for (const id of [
                   sessionID: 'late-generate',
                   parentSessionID: null,
                   kind: 'generate',
-                  modelID: models.flash,
+                  modelID: models.neonMedium,
                   variant: null,
                   url: native.url,
                   body: await native.clone().text(),
@@ -90,7 +90,7 @@ for (const id of [
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           for await (const event of ai.llm.stream({
-            model: configure({ apiKey: placeholder }).model(models.flash),
+            model: configure({ apiKey: placeholder }).model(models.neonMedium),
             messages: [
               Message.make({
                 role: 'user',

@@ -19,9 +19,9 @@ const job: GaBridgeJob = {
   sessionID: 'ses_stream_lifetime',
   parentSessionID: null,
   kind: 'primary',
-  modelID: 'antigravity-gemini-3.8-flash',
+  modelID: 'antigravity-gemini-4-neon',
   variant: null,
-  url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:streamGenerateContent?alt=sse',
+  url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:streamGenerateContent?alt=sse',
   body: '{}',
 }
 

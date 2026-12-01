@@ -26,7 +26,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness()
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'Reply with the exact text E2E_OK.',
     )
 
@@ -56,18 +56,17 @@ describe('OpenCode 2 host flow', () => {
 
     const envelope = asRecord(
       routed.find(
-        (recorded) =>
-          asRecord(recorded.body).model === 'gemini-3.8-flash-medium',
+        (recorded) => asRecord(recorded.body).model === 'gemini-4-neon-medium',
       )?.body,
     )
-    expect(envelope.model).toBe('gemini-3.8-flash-medium')
+    expect(envelope.model).toBe('gemini-4-neon-medium')
     expect(envelope.project).toBe('opencode-v2-e2e-project')
     expect(envelope.userAgent).toBe('antigravity')
     expect(envelope.requestType).toBe('agent')
 
     const request = asRecord(envelope.request)
     const labels = asRecord(request.labels)
-    expect(labels.model_enum).toBe('MODEL_PLACEHOLDER_M319')
+    expect(labels.model_enum).toBe('MODEL_PLACEHOLDER_M533')
     expect(typeof labels.trajectory_id).toBe('string')
     expect(typeof request.sessionId).toBe('string')
 
@@ -86,7 +85,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('tool-roundtrip')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'Read README.md, then reply with the exact text E2E_OK.',
     )
 
@@ -97,7 +96,7 @@ describe('OpenCode 2 host flow', () => {
     const routed = harness.requests.filter(
       (request) =>
         request.path === '/agy/primary' &&
-        asRecord(request.body).model === 'gemini-3.8-flash-medium',
+        asRecord(request.body).model === 'gemini-4-neon-medium',
     )
     expect(routed).toHaveLength(2)
 
@@ -199,7 +198,7 @@ describe('OpenCode 2 host flow', () => {
   it('serves an owned text-generation request without calling the native provider', async () => {
     harness = await createOpenCodeV2Harness()
     const result = await harness.run(
-      'google/gemini-3.8-flash#low',
+      'google/gemini-4-neon#low',
       'Reply with the exact text E2E_OK.',
     )
 
@@ -212,7 +211,7 @@ describe('OpenCode 2 host flow', () => {
       harness.requests.find(
         ({ path, body }) =>
           path === '/agy/primary' &&
-          asRecord(body).model === 'gemini-3.8-flash-low',
+          asRecord(body).model === 'gemini-4-neon-low',
       ),
     ).toBeDefined()
   }, 30_000)
@@ -221,7 +220,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('account-ineligible')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'Reply with the exact text E2E_OK.',
     )
 
@@ -232,7 +231,7 @@ describe('OpenCode 2 host flow', () => {
     const primaryRequests = harness.requests.filter(
       (request) =>
         request.path === '/agy/primary' &&
-        asRecord(request.body).model === 'gemini-3.8-flash-medium',
+        asRecord(request.body).model === 'gemini-4-neon-medium',
     )
     expect(primaryRequests).toHaveLength(2)
     expect(primaryRequests[0]?.authorization).not.toBe(
@@ -265,7 +264,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('capacity-fallback')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'Reply with the exact text E2E_OK.',
     )
 
@@ -276,7 +275,7 @@ describe('OpenCode 2 host flow', () => {
     const requests = harness.requests.filter(
       (request) =>
         request.path === '/agy/primary' &&
-        asRecord(request.body).model === 'gemini-3.8-flash-medium',
+        asRecord(request.body).model === 'gemini-4-neon-medium',
     )
     expect(requests.map((request) => request.endpoint)).toEqual([
       'https://daily-cloudcode-pa.googleapis.com',
@@ -288,7 +287,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('transport-reset')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'This request must expose the transport failure.',
     )
 
@@ -299,7 +298,7 @@ describe('OpenCode 2 host flow', () => {
       harness.requests.filter(
         (request) =>
           request.path === '/agy/primary' &&
-          asRecord(request.body).model === 'gemini-3.8-flash-medium',
+          asRecord(request.body).model === 'gemini-4-neon-medium',
       ),
     ).toHaveLength(2)
   }, 30_000)
@@ -308,7 +307,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('embedded-error')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'This request must expose the embedded stream failure.',
     )
 
@@ -322,7 +321,7 @@ describe('OpenCode 2 host flow', () => {
       harness.requests.filter(
         (request) =>
           request.path === '/agy/primary' &&
-          asRecord(request.body).model === 'gemini-3.8-flash-medium',
+          asRecord(request.body).model === 'gemini-4-neon-medium',
       ),
     ).toHaveLength(1)
   }, 30_000)
@@ -331,7 +330,7 @@ describe('OpenCode 2 host flow', () => {
     harness = await createOpenCodeV2Harness('clean-eof')
 
     const result = await harness.run(
-      'google/gemini-3.8-flash#medium',
+      'google/gemini-4-neon#medium',
       'This request must fail at the mock stream boundary.',
     )
 
@@ -345,7 +344,7 @@ describe('OpenCode 2 host flow', () => {
       harness.requests.filter(
         (request) =>
           request.path === '/agy/primary' &&
-          asRecord(request.body).model === 'gemini-3.8-flash-medium',
+          asRecord(request.body).model === 'gemini-4-neon-medium',
       ),
     ).toHaveLength(1)
   }, 30_000)

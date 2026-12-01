@@ -453,7 +453,7 @@ export async function runNativeActivation(
             candidatesTokenCount: 7,
             totalTokenCount: 8,
           },
-          modelVersion: 'gemini-3.8-flash',
+          modelVersion: 'gemini-4-neon',
         },
       }
       receipt.streamBytes = `data: ${JSON.stringify(envelope)}\n\n`
@@ -565,7 +565,7 @@ export async function runNativeActivation(
             '--format',
             'json',
             '--model',
-            'google/antigravity-gemini-3.8-flash',
+            'google/antigravity-gemini-4-neon',
             'Reply with the fixture completion text.',
           ],
           30000,
@@ -618,7 +618,7 @@ export async function runNativeActivation(
           '--format',
           'json',
           '--model',
-          'google/antigravity-gemini-3.8-flash',
+          'google/antigravity-gemini-4-neon',
           'Reply with the fixture completion text.',
         ],
         30000,

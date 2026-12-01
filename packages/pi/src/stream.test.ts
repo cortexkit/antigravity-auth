@@ -103,7 +103,7 @@ function streamCortexKitAntigravity(
   )
 }
 
-function fakeModel(id = 'antigravity-gemini-3.8-flash'): Model<Api> {
+function fakeModel(id = 'antigravity-gemini-4-neon-medium'): Model<Api> {
   return {
     id,
     api: 'google-generative-ai',
@@ -953,7 +953,7 @@ async function collectStream(
 
 describe('agy 1.5.8 identity through Pi stream', () => {
   for (const [modelId, captureOffset] of [
-    ['antigravity-gemini-3.8-flash-low', 0],
+    ['antigravity-gemini-4-neon-low', 0],
     ['antigravity-claude-sonnet-5-5-low', 2],
   ] as const) {
     it(`${modelId}: first request, tool continuation and second user turn`, async () => {
@@ -1014,6 +1014,15 @@ describe('agy 1.5.8 identity through Pi stream', () => {
           envelope,
           {
             ...captures[captureOffset + (index === 1 ? 1 : 0)]!,
+            ...(captureOffset === 0
+              ? {
+                  generation_config: neon.native_generation_config_low,
+                  labels: {
+                    ...captures[index === 1 ? 1 : 0]!.labels,
+                    model_enum: neon.routes['gemini-4-neon-low'].model,
+                  },
+                }
+              : {}),
             // The Google SDK instruction container uses parts without a role.
             system_instruction_keys: ['parts'],
           },
@@ -1334,48 +1343,6 @@ describe('resolvePiAntigravityModel', () => {
     }
   })
 
-  it('sends grouped Argon with medium default and all requested levels without budgets', async () => {
-    for (const effort of [undefined, 'low', 'medium', 'high'] as const) {
-      for (const cap of [undefined, 2048]) {
-        fetchWithAgyCliTransportMock.mockImplementationOnce(async () =>
-          sseResponse([
-            'data: {"response":{"candidates":[{"content":{"parts":[{"text":"answer"}]},"finishReason":"STOP"}]}}\n\n',
-          ]),
-        )
-        const model = {
-          ...fakeModel('antigravity-gemini-4-argon'),
-          reasoning: true,
-        }
-        const result = await collectStream(
-          streamCortexKitAntigravity(model, userContext(), {
-            apiKey: 'test-token',
-            reasoning: effort,
-            maxTokens: cap,
-            sessionId: `argon-${effort}-${cap}`,
-          }),
-        )
-        expect(result.result.stopReason).toBe('stop')
-        const call = fetchWithAgyCliTransportMock.mock.calls.at(-1)
-        const body = JSON.parse(String(call?.[1]?.body))
-        const level = effort ?? 'medium'
-        expect(body.model).toBe(`gemini-4-argon-${level}`)
-        expect(body.request.generationConfig).toEqual({
-          maxOutputTokens: cap ?? 65536,
-          thinkingConfig: {
-            includeThoughts: true,
-            thinkingLevel: level.toUpperCase(),
-          },
-        })
-        expect(body.request.labels.model_enum).toBe(
-          {
-            low: 'MODEL_PLACEHOLDER_M419',
-            medium: 'MODEL_PLACEHOLDER_M418',
-            high: 'MODEL_PLACEHOLDER_M417',
-          }[level],
-        )
-      }
-    }
-  })
   it('prepares all captured agy 1.5.8 Claude efforts using genuine Pi registration models', async () => {
     // Every effort is now captured and omits the older zero thinking budget.
     const root = await mkdtemp(join(tmpdir(), 'agy-133-pi-catalog-'))
@@ -1970,34 +1937,34 @@ describe('streamCortexKitAntigravity', () => {
     )
     expect(observed.result.stopReason).toBe('error')
     expect(observed.result.errorMessage).toBe(
-      'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+      'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
     )
     expect(fetchWithAgyCliTransportMock).not.toHaveBeenCalled()
   })
 
-  it('sends the captured Gemini 3.8 high level and model enum on the wire', async () => {
-    // agy 1.5.8 High uses a categorical server level, not budget -1.
+  it('sends the captured Neon High generation config and model enum on the wire', async () => {
     await runStream(
       {
-        ...fakeModel('antigravity-gemini-3.8-flash'),
+        ...fakeModel('antigravity-gemini-4-neon'),
         reasoning: true,
       },
       sseResponse([
         'data: {"response":{"candidates":[{"content":{"parts":[{"text":"answer"}]}},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":2}}}\n\n',
       ]),
-      'gemini-38-high-wire',
+      'neon-high-wire',
       undefined,
       'high',
     )
 
     const call = fetchWithAgyCliTransportMock.mock.calls.at(-1)
     const body = JSON.parse(String(call?.[1]?.body))
-    expect(body.model).toBe('gemini-3.8-flash-high')
-    expect(body.request.generationConfig.thinkingConfig).toEqual({
-      includeThoughts: true,
-      thinkingLevel: 'HIGH',
-    })
-    expect(body.request.labels.model_enum).toBe('MODEL_PLACEHOLDER_M318')
+    expect(body.model).toBe('gemini-4-neon-high')
+    expect(body.request.generationConfig).toEqual(
+      neon.native_generation_config_high,
+    )
+    expect(body.request.labels.model_enum).toBe(
+      neon.routes['gemini-4-neon-high'].model,
+    )
     expect(new Headers(call?.[1]?.headers).get('User-Agent')).toContain(
       'antigravity/cli/1.5.8',
     )
@@ -2183,14 +2150,14 @@ describe('streamCortexKitAntigravity', () => {
     expect(aborted).toBe(false)
   })
 
-  it('includes GPT usage drained after the upstream STOP frame', async () => {
+  it('includes usage drained after the upstream STOP frame', async () => {
     const { result } = await runStream(
-      fakeModel('antigravity-gpt-oss-120b-medium'),
+      fakeModel(),
       sseResponse([
         'data: {"response":{"candidates":[{"content":{"parts":[{"text":"answer"}]},"finishReason":"STOP"}]}}\n\n',
         'data: {"response":{"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":3,"totalTokenCount":13}}}\n\n',
       ]),
-      'gpt-trailing-usage',
+      'trailing-usage',
     )
     expect(result.stopReason).toBe('stop')
     expect(result.content).toEqual([{ type: 'text', text: 'answer' }])
@@ -2199,7 +2166,7 @@ describe('streamCortexKitAntigravity', () => {
     expect(result.usage.totalTokens).toBe(13)
   })
 
-  it('finishes a GPT turn at STOP when trailing usage never arrives', async () => {
+  it('finishes a turn at STOP when trailing usage never arrives', async () => {
     const timer = spyOn(globalThis, 'setTimeout')
     const stalled = openSseResponse(
       'data: {"response":{"candidates":[{"content":{"parts":[{"text":"answer"}]},"finishReason":"STOP"}]}}\n\n',
@@ -2209,9 +2176,9 @@ describe('streamCortexKitAntigravity', () => {
     const listeners = observeCallerListeners(caller.signal)
     try {
       const { result } = await runStream(
-        fakeModel('antigravity-gpt-oss-120b-medium'),
+        fakeModel(),
         stalled.response,
-        'gpt-missing-trailing-usage',
+        'missing-trailing-usage',
         () => {
           aborted = true
         },
@@ -2759,7 +2726,7 @@ describe('retired Claude requests', () => {
           )
           expect(observed.result.stopReason).toBe('error')
           expect(observed.result.errorMessage).toBe(
-            'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+            'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
           )
         }
       }
@@ -2778,7 +2745,7 @@ describe('retired Claude requests', () => {
     )
     expect(observed.result.stopReason).toBe('error')
     expect(observed.result.errorMessage).toBe(
-      'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+      'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
     )
     expect(ensureProjectContextMock).not.toHaveBeenCalled()
     expect(fetchWithAgyCliTransportMock).not.toHaveBeenCalled()
@@ -2801,7 +2768,7 @@ describe('retired Claude requests', () => {
     )
     expect(observed.result.stopReason).toBe('error')
     expect(observed.result.errorMessage).toBe(
-      'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+      'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
     )
     expect(send).not.toHaveBeenCalled()
     expect(ensureProjectContextMock).not.toHaveBeenCalled()
@@ -2811,9 +2778,8 @@ describe('retired Claude requests', () => {
 
 describe('Pi final tool schema wire normalization', () => {
   for (const model of [
-    'antigravity-gemini-3.8-flash-low',
+    'antigravity-gemini-4-neon-low',
     'antigravity-claude-sonnet-5-5-low',
-    'antigravity-gpt-oss-120b-medium',
   ]) {
     it(`sanitizes report schemas before sending ${model}`, async () => {
       const context = normalizeContext({
@@ -2918,12 +2884,11 @@ describe('Pi final tool schema wire normalization', () => {
                 ],
               },
             },
-            count: model.includes('gpt-oss')
-              ? {
-                  type: 'INTEGER',
-                  description: 'exclusiveMinimum: 0, multipleOf: 2',
-                }
-              : { type: 'INTEGER', minimum: 1, description: 'multipleOf: 2' },
+            count: {
+              type: 'INTEGER',
+              minimum: 1,
+              description: 'multipleOf: 2',
+            },
           },
         })
       // The captured agy CLI 1.5.8 shape omits toolConfig; schema validation remains strict.

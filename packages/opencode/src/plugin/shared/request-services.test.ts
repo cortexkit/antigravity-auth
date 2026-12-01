@@ -2674,10 +2674,10 @@ describe('createRequestExecutor retry metadata differential table', () => {
 })
 
 describe('createRequestExecutor quota reset text', () => {
-  const model = 'antigravity-gemini-3.8-flash'
+  const model = 'antigravity-gemini-4-neon'
   const url = modelUrl(model, 'generateContent')
   const message =
-    'Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 4h9m10s.  [Debug Info] Requested Model: antigravity-gemini-3.8-flash'
+    'Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 4h9m10s.  [Debug Info] Requested Model: antigravity-gemini-4-neon'
 
   it('issue69 long refusal with positive quota takes the ladder and later sends a small request', async () => {
     let now = FIXED_NOW
@@ -5231,10 +5231,10 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled()
   }
 
-  const ARGON_MODEL = 'gemini-4-argon-low'
-  const ARGON_URL = modelUrl(ARGON_MODEL, 'generateContent')
-  const FLASH_MODEL = 'gemini-3.8-flash-low'
-  const FLASH_URL = modelUrl(FLASH_MODEL, 'generateContent')
+  const LIMITED_MODEL = 'gemini-4-hydrogen-low'
+  const LIMITED_URL = modelUrl(LIMITED_MODEL, 'generateContent')
+  const OTHER_MODEL = 'gemini-4-neon-low'
+  const OTHER_URL = modelUrl(OTHER_MODEL, 'generateContent')
 
   function memoryHarness(count = 1) {
     return harness({
@@ -5242,7 +5242,9 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       refresh: perAccountRefresh,
       respond: async (call) =>
         bearer(call) === 'Bearer access-refresh-0' &&
-        JSON.parse(String(call.init?.body)).model.includes('argon')
+        JSON.parse(String(call.init?.body)).model.startsWith(
+          'gemini-4-hydrogen-',
+        )
           ? modelNotFound()
           : okJson(),
     })
@@ -5250,7 +5252,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
 
   async function consume(
     executor: ReturnType<typeof createRequestExecutor>,
-    url = ARGON_URL,
+    url = LIMITED_URL,
   ) {
     const response = await executor.execute(url, CHAT_INIT())
     await response.text()
@@ -5260,7 +5262,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
   function chooseFree(h: Harness) {
     h.pool.getCurrentOrNextForFamily(
       'gemini',
-      FLASH_MODEL,
+      OTHER_MODEL,
       'sticky',
       false,
       100,
@@ -5270,21 +5272,15 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     )
   }
 
-  it('memory: two consecutive Argon requests do not repeat the free account NOT_FOUND', async () => {
+  it('memory: two consecutive requests do not repeat the free account NOT_FOUND', async () => {
     const h = memoryHarness(2)
     const free = h.pool.getAccounts()[0]!
-    const pro = h.pool.getAccounts()[1]!
     free.lastUsed = Date.now()
-    pro.cachedQuota = {
-      'gemini-argon': { modelCount: 1, remainingFraction: 1 },
-    }
-    pro.cachedQuotaUpdatedAt = Date.now()
-    // An existing Flash session can be pinned to a free account before it
-    // switches models. Argon ordering must not override that session pin.
+    // Keep an existing session pinned to its account until this model fails.
     const session = { sessionId: 'reporter', parentSessionId: null }
     h.pool.getCurrentOrNextForFamily(
       'gemini',
-      FLASH_MODEL,
+      OTHER_MODEL,
       'sticky',
       false,
       100,
@@ -5293,7 +5289,9 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     )
     const executor = createRequestExecutor(h.deps)
     try {
-      const first = await executor.execute(ARGON_URL, CHAT_INIT(), { session })
+      const first = await executor.execute(LIMITED_URL, CHAT_INIT(), {
+        session,
+      })
       expect(first.status).toBe(200)
       await first.text()
       expect(h.calls.map(bearer)).toEqual([
@@ -5304,7 +5302,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       const other = { sessionId: 'another-session', parentSessionId: null }
       h.pool.getCurrentOrNextForFamily(
         'gemini',
-        FLASH_MODEL,
+        OTHER_MODEL,
         'sticky',
         false,
         100,
@@ -5312,7 +5310,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
         { id: other.sessionId },
         new Set([1]),
       )
-      const second = await executor.execute(ARGON_URL, CHAT_INIT(), {
+      const second = await executor.execute(LIMITED_URL, CHAT_INIT(), {
         session: other,
       })
       expect(second.status).toBe(200)
@@ -5327,19 +5325,19 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     }
   })
 
-  it('memory: exact model scope leaves Flash and other Argon selectors selectable', async () => {
+  it('memory: exact model scope leaves another family and tier selectable', async () => {
     const h = memoryHarness()
     const executor = createRequestExecutor(h.deps)
     try {
       expect((await consume(executor)).status).toBe(412)
       expect((await consume(executor)).status).toBe(412)
       expect(h.calls).toHaveLength(1)
-      expect((await consume(executor, FLASH_URL)).status).toBe(200)
+      expect((await consume(executor, OTHER_URL)).status).toBe(200)
       expect(
         (
           await consume(
             executor,
-            modelUrl('gemini-4-argon-high', 'generateContent'),
+            modelUrl('gemini-4-hydrogen-high', 'generateContent'),
           )
         ).status,
       ).toBe(412)
@@ -5396,7 +5394,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
         expect(h.calls).toHaveLength(2)
         expect(logger).toHaveBeenCalledWith('model-unavailable-memory-drop', {
           account: 'Account 1',
-          model: ARGON_MODEL,
+          model: LIMITED_MODEL,
           cause: change === 're-login' ? 'identity-replaced' : change,
         })
       } finally {
@@ -5404,39 +5402,6 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       }
     })
   }
-
-  it('memory: gaining a dated Argon pool drops the entry and prefers that account', async () => {
-    const h = memoryHarness(2)
-    const executor = createRequestExecutor(h.deps)
-    const logger = spyOn(h.deps.logger, 'debug')
-    try {
-      await consume(executor)
-      chooseFree(h)
-      await consume(executor)
-      expect(h.calls.map(bearer)).toEqual([
-        'Bearer access-refresh-0',
-        'Bearer access-refresh-1',
-        'Bearer access-refresh-1',
-      ])
-      const free = h.pool.getAccounts()[0]!
-      free.cachedQuota = {
-        'gemini-argon': { modelCount: 1, remainingFraction: 1 },
-      }
-      free.cachedQuotaUpdatedAt = FIXED_NOW + 1
-      await consume(executor)
-      expect(h.calls.map(bearer).slice(3)).toEqual([
-        'Bearer access-refresh-0',
-        'Bearer access-refresh-1',
-      ])
-      expect(logger).toHaveBeenCalledWith('model-unavailable-memory-drop', {
-        account: 'Account 1',
-        model: ARGON_MODEL,
-        cause: 'argon-pool',
-      })
-    } finally {
-      await executor.dispose()
-    }
-  })
 
   it('memory: all remembered accounts refuse immediately without sends, waits, or penalties', async () => {
     const h = harness({
@@ -5458,7 +5423,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       await consume(executor)
       expect(h.calls).toHaveLength(2)
       h.calls.length = 0
-      const response = await executor.execute(ARGON_URL, CHAT_INIT())
+      const response = await executor.execute(LIMITED_URL, CHAT_INIT())
       expect(response.status).toBe(412)
       expect(response.headers.get('retry-after')).toBeNull()
       expect(await response.json()).toEqual(MODEL_UNAVAILABLE_412)
@@ -5482,7 +5447,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     await executor.dispose()
     expect(logger).toHaveBeenCalledWith('model-unavailable-memory-drop', {
       account: 'Account 1',
-      model: ARGON_MODEL,
+      model: LIMITED_MODEL,
       cause: 'disposed',
     })
     const memoryLogs = logger.mock.calls.filter(([message]) =>
@@ -6193,12 +6158,12 @@ describe('createRequestExecutor local refresh attribution', () => {
 })
 
 describe('createRequestExecutor request kinds', () => {
-  it('routes unknown title models to the live Gemini 3.8 Flash low route', async () => {
-    expect(TITLE_FALLBACK_MODEL).toBe('gemini-3.8-flash-low')
+  it('routes unknown title models to the live Gemini 4 Neon low route', async () => {
+    expect(TITLE_FALLBACK_MODEL).toBe('gemini-4-neon-low')
     expect(getAgyNativeModel(TITLE_FALLBACK_MODEL)).toBeDefined()
     expect(isRetiredAgyModel(TITLE_FALLBACK_MODEL)).toBe(false)
     expect(routeTitleModel(modelUrl('some-host-model'))).toBe(
-      modelUrl('gemini-3.8-flash-low'),
+      modelUrl('gemini-4-neon-low'),
     )
     const h = harness({ respond: async () => okJson() })
     const executor = createRequestExecutor(h.deps)
@@ -6208,8 +6173,15 @@ describe('createRequestExecutor request kinds', () => {
       })
       expect(h.calls).toHaveLength(1)
       const body = JSON.parse(String(h.calls[0]?.init?.body))
-      expect(body.model).toBe('gemini-3.8-flash-low')
-      expect(body.request.labels.model_enum).toBe('MODEL_PLACEHOLDER_M320')
+      expect(body.model).toBe('gemini-4-neon-low')
+      expect(body.request.labels.model_enum).toBe('MODEL_PLACEHOLDER_M534')
+      expect(body.request.generationConfig).toMatchObject({
+        maxOutputTokens: 262144,
+        thinkingConfig: { includeThoughts: true, thinkingLevel: 'LOW' },
+      })
+      expect(body.request.generationConfig.thinkingConfig).not.toHaveProperty(
+        'thinkingBudget',
+      )
     } finally {
       await executor.dispose()
     }
@@ -6242,12 +6214,12 @@ describe('createRequestExecutor request kinds', () => {
   })
 
   it('keeps a registered text model for a title request', () => {
-    const url = modelUrl('gemini-3.8-flash-low', 'generateContent')
+    const url = modelUrl('antigravity-gemini-4-neon', 'generateContent')
     expect(routeTitleModel(url)).toBe(url)
   })
 
   it('keeps Carbon text selectors for titles without changing the fallback model', () => {
-    expect(TITLE_FALLBACK_MODEL).toBe('gemini-3.8-flash-low')
+    expect(TITLE_FALLBACK_MODEL).toBe('gemini-4-neon-low')
     for (const model of [
       'antigravity-gemini-4-carbon',
       'gemini-4-carbon-low',
@@ -8531,12 +8503,12 @@ describe('retired Claude admission', () => {
               code: 412,
               status: 'FAILED_PRECONDITION',
               message:
-                'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+                'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
             },
           })
           expect(
             body.error.message.replace(
-              /Gemini 3\.8 Flash|Claude Sonnet 5\.5|Opus 5\.5/g,
+              /Gemini 4 Neon|Claude Sonnet 5\.5|Opus 5\.5/g,
               '',
             ),
           ).not.toMatch(/\d/)
@@ -8583,7 +8555,7 @@ describe('retired Claude admission', () => {
             code: 412,
             status: 'FAILED_PRECONDITION',
             message:
-              'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+              'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
           },
         })
         expect(body).not.toMatch(/429|500|502|503|504|524/)
@@ -8603,7 +8575,7 @@ describe('shared executor tool schema normalization', () => {
     const executor = createRequestExecutor(h.deps)
     try {
       const response = await executor.execute(
-        modelUrl('antigravity-gemini-3.8-flash-low', 'generateContent'),
+        modelUrl('antigravity-gemini-4-neon-low', 'generateContent'),
         {
           method: 'POST',
           body: JSON.stringify({
@@ -8709,7 +8681,7 @@ describe('single Antigravity request path', () => {
     const executor = createRequestExecutor(h.deps)
     try {
       const response = await executor.execute(
-        modelUrl('gemini-4-argon', 'generateContent'),
+        modelUrl('gemini-4-hydrogen-medium', 'generateContent'),
         {
           ...CHAT_INIT(),
           headers: {
@@ -8730,7 +8702,7 @@ describe('single Antigravity request path', () => {
       const body = JSON.parse(call.init?.body as string)
       expect(body.userAgent).toBe('antigravity')
       expect(body.requestType).toBe('agent')
-      expect(body.model).toBe('gemini-4-argon-medium')
+      expect(body.model).toBe('gemini-4-hydrogen-medium')
     } finally {
       await executor.dispose()
     }

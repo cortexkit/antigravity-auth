@@ -30,27 +30,6 @@ describe('OPENCODE_MODEL_DEFINITIONS', () => {
     expect(modelNames).toEqual(RELEASE_MODEL_IDS)
   })
 
-  it('defines Gemini variants for Antigravity models', () => {
-    expect(getModel('antigravity-gemini-4-argon').variants).toEqual({
-      low: { thinkingLevel: 'low' },
-      medium: { thinkingLevel: 'medium' },
-      high: { thinkingLevel: 'high' },
-    })
-
-    expect(getModel('antigravity-gemini-3.8-flash').variants).toEqual({
-      low: { thinkingLevel: 'low' },
-      medium: { thinkingLevel: 'medium' },
-      high: { thinkingLevel: 'high' },
-    })
-  })
-
-  it('exposes live GPT-OSS capabilities', () => {
-    expect(getModel('antigravity-gpt-oss-120b-medium')).toMatchObject({
-      reasoning: true,
-      limit: { context: 131072, output: 32768 },
-    })
-  })
-
   it('offers native adaptive Claude efforts without automatic budget variants', () => {
     expect(getModel('antigravity-claude-opus-5-5').variants).toEqual({
       low: { thinkingLevel: 'low' },

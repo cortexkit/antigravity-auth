@@ -153,7 +153,7 @@ it.each([
       join(agentDir, 'settings.json'),
       JSON.stringify({
         defaultProvider: 'google',
-        defaultModel: 'antigravity-gemini-3.8-flash',
+        defaultModel: 'antigravity-gemini-4-neon',
       }),
       { mode: 0o600 },
     )
@@ -285,12 +285,12 @@ export default async function(pi) {
       return
     }
     const model = (await session.modelRuntime.getAvailable('google')).find(
-      (model) => model.id === 'antigravity-gemini-3.8-flash',
+      (model) => model.id === 'antigravity-gemini-4-neon',
     )
     expect(model).toBeDefined()
     if (!model)
       throw new Error(
-        'The real Pi runtime did not offer google/antigravity-gemini-3.8-flash',
+        'The real Pi runtime did not offer google/antigravity-gemini-4-neon',
       )
     const response = await session.modelRuntime
       .streamSimple(model, {
@@ -473,7 +473,7 @@ for (const lockout of LOCKOUTS)
         join(agentDir, 'settings.json'),
         JSON.stringify({
           defaultProvider: 'google',
-          defaultModel: 'antigravity-gemini-3.8-flash',
+          defaultModel: 'antigravity-gemini-4-neon',
         }),
         { mode: 0o600 },
       )
@@ -567,7 +567,7 @@ export default async function(pi) {
       expect(session.modelRuntime.getModels('google').length).toBeGreaterThan(0)
       const model = session.modelRuntime.getModel(
         'google',
-        'antigravity-gemini-3.8-flash',
+        'antigravity-gemini-4-neon',
       )
       if (!model) throw new Error('The real Pi runtime lost the google model')
       const response = await session.modelRuntime

@@ -2,6 +2,7 @@ import {
   type AccountRepository,
   AccountRepositoryError,
   type AccountRow,
+  applyAgyNativeGenerationConfig,
   type RowRef,
   sameRowRef,
 } from '@cortexkit/antigravity-auth-core'
@@ -325,10 +326,12 @@ export function extractAccountAccessErrorDetails(bodyText: string): {
 export function buildAccountAccessProbeRequest(
   projectId: string,
 ): Record<string, unknown> {
-  const wireModel = 'gemini-3.8-flash-low'
+  const wireModel = 'gemini-4-neon-low'
+  const generationConfig = { maxOutputTokens: 1, temperature: 0 }
+  applyAgyNativeGenerationConfig(wireModel, generationConfig)
   const request: Record<string, unknown> = {
     contents: [{ role: 'user', parts: [{ text: 'ping' }] }],
-    generationConfig: { maxOutputTokens: 1, temperature: 0 },
+    generationConfig,
   }
   const requestMetadata = buildAgyAgentRequestMetadata(
     createAgyRequestSessionContext(),

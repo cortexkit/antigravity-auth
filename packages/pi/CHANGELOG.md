@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Google removed Gemini 3.8 Flash, Gemini 4 Argon, and GPT-OSS 120B. The plugin now refuses requests for these models before sending them and suggests Gemini 4 Neon instead.
+- The shared chat-title fallback now uses Gemini 4 Neon Low.
+
 ## [3.2.8] - 2026-12-01
 
 - Updated the shared library to common-auth 0.61.1. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.

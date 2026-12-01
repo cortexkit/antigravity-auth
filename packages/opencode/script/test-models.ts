@@ -10,15 +10,15 @@ interface ModelTest {
 const MODELS: ModelTest[] = [
   // Antigravity Gemini
   {
-    model: 'google/antigravity-gemini-3.8-flash-low',
+    model: 'google/antigravity-gemini-4-neon-low',
     category: 'antigravity-gemini',
   },
   {
-    model: 'google/antigravity-gemini-3.8-flash-medium',
+    model: 'google/antigravity-gemini-4-neon-medium',
     category: 'antigravity-gemini',
   },
   {
-    model: 'google/antigravity-gemini-3.8-flash-high',
+    model: 'google/antigravity-gemini-4-neon-high',
     category: 'antigravity-gemini',
   },
   {
@@ -66,12 +66,6 @@ const MODELS: ModelTest[] = [
   {
     model: 'google/antigravity-claude-opus-4-6-thinking-max',
     category: 'antigravity-claude',
-  },
-
-  // Antigravity GPT
-  {
-    model: 'google/antigravity-gpt-oss-120b-medium',
-    category: 'antigravity-gemini',
   },
 ]
 const TEST_PROMPT = 'Reply with exactly one word: WORKING'

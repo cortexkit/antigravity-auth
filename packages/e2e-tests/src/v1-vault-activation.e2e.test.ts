@@ -56,7 +56,7 @@ it('official 1.17.13 absent-auth first request activates and serves the approved
   expect(first.authorization).toBe(`Bearer ${SYNTHETIC_TOKEN}`)
   expect(first.body).toMatchObject({
     project: SYNTHETIC_PROJECT,
-    model: 'gemini-3.8-flash-high',
+    model: 'gemini-4-neon-high',
   })
   const gets = receipt.vaultCalls.filter(
     (call) => call.method === 'credential.get_scoped',

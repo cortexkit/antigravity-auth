@@ -545,7 +545,7 @@ test('Pi and OpenCode 1 share the structured same-account rate-limit trace', asy
   const expected = {
     sends: Array.from({ length: 3 }, () => ({
       endpoint: 'https://daily-cloudcode-pa.googleapis.com',
-      model: 'gemini-3.8-flash-medium',
+      model: 'gemini-4-neon-medium',
       route: credential.projectId,
     })),
     waits: [1000, 1000, 2000],

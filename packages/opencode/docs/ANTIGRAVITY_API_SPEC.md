@@ -78,18 +78,15 @@ Streaming requests use `:streamGenerateContent?alt=sse`, not an `Accept` header.
 
 ## Available Models
 
-The plugin serves these eight catalog models:
+The plugin serves these five catalog models:
 
 | Model ID | Type |
 |----------|------|
-| `antigravity-gemini-4-argon` | Google |
 | `antigravity-gemini-4-carbon` | Google |
 | `antigravity-gemini-4-hydrogen` | Google |
 | `antigravity-gemini-4-neon` | Google |
-| `antigravity-gemini-3.8-flash` | Google |
 | `antigravity-claude-sonnet-5-5` | Anthropic |
 | `antigravity-claude-opus-5-5` | Anthropic |
-| `antigravity-gpt-oss-120b-medium` | Other |
 
 ---
 

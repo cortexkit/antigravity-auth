@@ -42,15 +42,17 @@ describe('model access', () => {
         true,
       )
     }
-    expect(policy.allows('local', 'gemini-4-argon')).toBe(false)
+    expect(policy.allows('local', 'gemini-4-neon')).toBe(false)
   })
 
   it('does not let a resolver alias bypass the allowlist', () => {
     const policy = compileModelAccess({ local: ['gemini-4-carbon'] })
-    expect(policy.allows('local', 'gpt-oss-120b')).toBe(false)
-    const gpt = compileModelAccess({ local: ['gpt-oss-120b'] })
-    expect(gpt.allows('local', 'antigravity-gpt-oss-120b-medium')).toBe(true)
-    expect(gpt.allows('local', 'gemini-4-carbon-high')).toBe(false)
+    expect(policy.allows('local', 'antigravity-gemini-4-neon-medium')).toBe(
+      false,
+    )
+    const neon = compileModelAccess({ local: ['gemini-4-neon-medium'] })
+    expect(neon.allows('local', 'antigravity-gemini-4-neon')).toBe(true)
+    expect(neon.allows('local', 'gemini-4-carbon-high')).toBe(false)
   })
 
   it('reports unknown-only lists and allows nothing for that account', () => {
@@ -75,7 +77,7 @@ describe('model access', () => {
     })
     expect(policy.allows('local', 'gemini-4-carbon-low')).toBe(true)
     expect(policy.allows('local', 'not-a-model')).toBe(false)
-    expect(policy.allows('local', 'gemini-4-argon')).toBe(false)
+    expect(policy.allows('local', 'gemini-4-neon')).toBe(false)
     expect(policy.issues).toContainEqual({
       accountKey: 'local',
       modelId: 'not-a-model',
@@ -85,8 +87,8 @@ describe('model access', () => {
 
   it('allows all models for a missing entry or missing account key', () => {
     const policy = compileModelAccess({ local: ['gemini-4-carbon'] })
-    expect(policy.allows('other', 'gemini-4-argon')).toBe(true)
-    expect(policy.allows(undefined, 'gemini-4-argon')).toBe(true)
+    expect(policy.allows('other', 'gemini-4-neon')).toBe(true)
+    expect(policy.allows(undefined, 'gemini-4-neon')).toBe(true)
     expect(compileModelAccess({}).allows('local', 'future-model')).toBe(true)
   })
 
@@ -120,8 +122,8 @@ describe('model access', () => {
     )
     expect(policy.valid).toBe(false)
     expect(policy.allows('local', 'gemini-4-carbon-high')).toBe(true)
-    expect(policy.allows('local', 'gemini-4-argon')).toBe(false)
-    expect(policy.allows('other', 'gemini-4-argon')).toBe(true)
+    expect(policy.allows('local', 'gemini-4-neon')).toBe(false)
+    expect(policy.allows('other', 'gemini-4-neon')).toBe(true)
   })
 
   it('rejects malformed records and unusable persisted values as a whole', () => {
@@ -149,14 +151,14 @@ describe('model access', () => {
     const route = 'vault:credential~abcdef0123~2'
     const policy = compileModelAccess({
       [route]: ['gemini-4-carbon'],
-      'local-row': ['gpt-oss-120b'],
+      'local-row': ['gemini-4-neon'],
     })
-    expect(policy.allows(route, 'gemini-4-argon')).toBe(false)
+    expect(policy.allows(route, 'gemini-4-neon')).toBe(false)
     expect(policy.allows(route, 'gemini-4-carbon')).toBe(true)
-    expect(policy.allows('vault:credential~abcdef0124', 'gemini-4-argon')).toBe(
+    expect(policy.allows('vault:credential~abcdef0124', 'gemini-4-neon')).toBe(
       true,
     )
-    expect(policy.allows('person@example.com', 'gemini-4-argon')).toBe(true)
+    expect(policy.allows('person@example.com', 'gemini-4-neon')).toBe(true)
     expect(policy.allows('local-row', 'gemini-4-carbon')).toBe(false)
   })
 
@@ -166,7 +168,7 @@ describe('model access', () => {
         '{"__proto__":["gemini-4-carbon"],"constructor":["toString"]}',
       ),
     )
-    expect(policy.allows('__proto__', 'gemini-4-argon')).toBe(false)
+    expect(policy.allows('__proto__', 'gemini-4-neon')).toBe(false)
     expect(policy.allows('__proto__', 'gemini-4-carbon')).toBe(true)
     expect(policy.allows('constructor', 'toString')).toBe(false)
     expect(policy.allows('toString', 'gemini-4-carbon')).toBe(true)
@@ -175,7 +177,7 @@ describe('model access', () => {
   it('compiles a snapshot independent of later input mutation', () => {
     const entries = { local: ['gemini-4-carbon'] }
     const policy = compileModelAccess(entries)
-    entries.local.push('gemini-4-argon')
-    expect(policy.allows('local', 'gemini-4-argon')).toBe(false)
+    entries.local.push('gemini-4-neon')
+    expect(policy.allows('local', 'gemini-4-neon')).toBe(false)
   })
 })

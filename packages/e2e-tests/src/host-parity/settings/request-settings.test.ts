@@ -102,7 +102,7 @@ test('OpenCode 2 writes request diagnostics only when enabled and in the locatio
         await host.dispose()
         await env.dispose()
       }
-      if (path) expect(await Bun.file(path).text()).toContain(models.flash)
+      if (path) expect(await Bun.file(path).text()).toContain(models.neonMedium)
     }
   } finally {
     await rm(dir, { recursive: true, force: true })

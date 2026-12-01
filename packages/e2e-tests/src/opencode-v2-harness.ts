@@ -344,7 +344,7 @@ export async function createOpenCodeV2Harness(
     const envelope = asRecord(body)
     if (
       scenario === 'tool-roundtrip' &&
-      (envelope.model === 'gemini-3.8-flash-medium' ||
+      (envelope.model === 'gemini-4-neon-medium' ||
         envelope.model === 'claude-sonnet-4-6')
     ) {
       toolRoundtripCalls += 1
@@ -380,8 +380,8 @@ export async function createOpenCodeV2Harness(
               baseURL: `${mockBaseUrl}/direct/v1`,
             },
             models: {
-              'gemini-3.8-flash': {
-                name: 'Gemini 3.8 Flash E2E',
+              'gemini-4-neon': {
+                name: 'Gemini 4 Neon E2E',
                 variants: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }],
               },
               'claude-sonnet-4-6-thinking': {

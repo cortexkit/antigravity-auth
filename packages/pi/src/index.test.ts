@@ -338,7 +338,7 @@ describe('Pi Antigravity model catalog', () => {
     })
   })
 
-  it('removes only Gemini 3.5 Flash from the Pi text catalog', async () => {
+  it('registers only the current Antigravity text catalog', async () => {
     const registerProvider = mock()
     await cortexKitPiAntigravityAuth({
       registerProvider,
@@ -350,16 +350,13 @@ describe('Pi Antigravity model catalog', () => {
     expect(config.models.map((model) => model.id).sort()).toEqual([
       'antigravity-claude-opus-5-5',
       'antigravity-claude-sonnet-5-5',
-      'antigravity-gemini-3.8-flash',
-      'antigravity-gemini-4-argon',
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
-      'antigravity-gpt-oss-120b-medium',
     ])
   })
 
-  it('exposes the live GPT-OSS route but not unsupported image-output chat models', async () => {
+  it('keeps retired and unsupported image-output chat models out of the Google provider', async () => {
     const registerProvider = mock()
     await cortexKitPiAntigravityAuth({
       registerProvider,
@@ -370,43 +367,17 @@ describe('Pi Antigravity model catalog', () => {
     const [providerId, config] = registerProvider.mock.calls[0] as [
       string,
       {
-        models: Array<{
-          id: string
-          reasoning: boolean
-          contextWindow: number
-          maxTokens: number
-        }>
+        models: Array<{ id: string }>
       },
     ]
     expect(providerId).toBe('google')
     const modelIds = config.models.map((model) => model.id)
 
-    expect(modelIds).toContain('antigravity-gemini-4-argon')
     expect(modelIds).not.toContain('antigravity-gemini-3.1-pro')
     expect(modelIds).not.toContain('antigravity-gemini-3.6-flash')
     expect(modelIds).not.toContain('antigravity-gemini-3.7-flash')
-    expect(modelIds).toContain('antigravity-gemini-3.8-flash')
-    expect(modelIds).toContain('antigravity-gpt-oss-120b-medium')
     expect(modelIds).not.toContain('antigravity-gemini-3.1-flash-image')
     expect(modelIds).not.toContain('antigravity-gemini-3.8-flash-cyber')
-    expect(
-      config.models.find(
-        (model) => model.id === 'antigravity-gemini-3.8-flash',
-      ),
-    ).toMatchObject({
-      reasoning: true,
-      contextWindow: 1048576,
-      maxTokens: 65536,
-    })
-    expect(
-      config.models.find(
-        (model) => model.id === 'antigravity-gpt-oss-120b-medium',
-      ),
-    ).toMatchObject({
-      reasoning: true,
-      contextWindow: 131072,
-      maxTokens: 32768,
-    })
   })
 })
 
@@ -457,12 +428,9 @@ it('replaces the native Google catalog and reads only the google OAuth credentia
     expect(models.map((model) => model.id).sort()).toEqual([
       'antigravity-claude-opus-5-5',
       'antigravity-claude-sonnet-5-5',
-      'antigravity-gemini-3.8-flash',
-      'antigravity-gemini-4-argon',
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
-      'antigravity-gpt-oss-120b-medium',
     ])
     for (const family of ['opus', 'sonnet']) {
       expect(
@@ -479,11 +447,9 @@ it('replaces the native Google catalog and reads only the google OAuth credentia
     expect(models.every((model) => model.id.startsWith('antigravity-'))).toBe(
       true,
     )
+    expect(registry.find('google', 'antigravity-gemini-4-neon')).toBeDefined()
     expect(
-      registry.find('google', 'antigravity-gemini-3.8-flash'),
-    ).toBeDefined()
-    expect(
-      registry.find('google-antigravity', 'antigravity-gemini-3.8-flash'),
+      registry.find('google-antigravity', 'antigravity-gemini-4-neon'),
     ).toBeUndefined()
     expect(registry.getRegisteredProviderIds()).toEqual(['google'])
     expect(
@@ -693,9 +659,7 @@ async function refusal(
   apiKey: string,
 ): Promise<{ stopReason: string; errorMessage?: string }> {
   const model = {
-    ...config.models?.find(
-      (entry) => entry.id === 'antigravity-gemini-3.8-flash',
-    ),
+    ...config.models?.find((entry) => entry.id === 'antigravity-gemini-4-neon'),
     api: config.api,
     provider: 'google',
     baseUrl: config.baseUrl,

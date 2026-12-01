@@ -1137,7 +1137,7 @@ export function bodyHasPrimaryNonce(body: string, nonce: string): boolean {
     const envelope = record(JSON.parse(body))
     if (
       typeof envelope.model !== 'string' ||
-      envelope.model === 'gemini-3.8-flash-low'
+      envelope.model === 'gemini-4-neon-low'
     )
       return false
     const contents = record(envelope.request).contents
@@ -1926,7 +1926,7 @@ export async function startGaMock(
             cloudaicompanionProject: 'synthetic-ga-project',
             currentTier: { id: 'free-tier' },
             models: {
-              'gemini-3.8-flash': {
+              'gemini-4-neon': {
                 quotaInfo: {
                   remainingFraction: 0.75,
                   resetTime: new Date(Date.now() + 3600000).toISOString(),
@@ -3434,7 +3434,7 @@ export function gaDriverTypeFixture(): string {
   return `import { OpenCode } from '@opencode/client/promise'
 const client = OpenCode.make({ baseUrl: 'http://127.0.0.1:1' })
 export async function verifyTypes(sessionID: string, directory: string) {
-  await client.session.create({ location: { directory }, model: { id: 'antigravity-gemini-3.8-flash', providerID: 'google' } })
+  await client.session.create({ location: { directory }, model: { id: 'antigravity-gemini-4-neon', providerID: 'google' } })
   await client.session.prompt({ sessionID, text: 'synthetic source-only prompt' })
   await client.session.compact({ sessionID })
   await client.session.command({ sessionID, name: 'antigravity', text: '' })
@@ -4427,14 +4427,11 @@ export async function runGaCoreScenario(
       JSON.stringify(Object.keys(definitions).sort()) ===
         JSON.stringify(
           [
-            'antigravity-gemini-4-argon',
             'antigravity-gemini-4-carbon',
             'antigravity-gemini-4-hydrogen',
             'antigravity-gemini-4-neon',
-            'antigravity-gemini-3.8-flash',
             'antigravity-claude-sonnet-5-5',
             'antigravity-claude-opus-5-5',
-            'antigravity-gpt-oss-120b-medium',
           ].sort(),
         ),
       'Public catalog inventory changed without a reviewed host case update',
@@ -4462,7 +4459,7 @@ export async function runGaCoreScenario(
         .filter((request) => request.kind === 'title')
         .every(
           (request) =>
-            record(JSON.parse(request.body)).model === 'gemini-3.8-flash-low',
+            record(JSON.parse(request.body)).model === 'gemini-4-neon-low',
         ),
       'Title route changed or public title fallthrough occurred',
     )
@@ -5861,7 +5858,7 @@ export async function runGaTitleScenario(
   const model =
     id === 'title-off-catalog'
       ? publicGaModel()
-      : 'google/antigravity-gemini-3.8-flash#medium'
+      : 'google/antigravity-gemini-4-neon#medium'
   const session = await harness.native.create(harness.paths.project, model)
   const before = await harness.native.get(session)
   assertGaSuccess(
@@ -5883,8 +5880,8 @@ export async function runGaTitleScenario(
     ) ===
       JSON.stringify(
         id === 'title-off-catalog'
-          ? ['gemini-3.8-flash-low']
-          : ['gemini-3.8-flash-low', 'gemini-3.8-flash-medium'],
+          ? ['gemini-4-neon-low']
+          : ['gemini-4-neon-low', 'gemini-4-neon-medium'],
       ),
     'Native titles did not use the exact expected AGY title wire models in order',
   )
@@ -5897,7 +5894,7 @@ export async function runGaTitleScenario(
     requireCondition(
       titles.length === 2 &&
         observed.length === 2 &&
-        observed[1]?.model === 'antigravity-gemini-3.8-flash',
+        observed[1]?.model === 'antigravity-gemini-4-neon',
       'Actual title fallback did not use the differing primary reference',
     )
   const titleResponses = harness
@@ -5911,7 +5908,7 @@ export async function runGaTitleScenario(
         event.model ===
           (index === 0
             ? 'gemini-flash-lite-latest'
-            : 'antigravity-gemini-3.8-flash'),
+            : 'antigravity-gemini-4-neon'),
     ) &&
       JSON.stringify(titleResponses.map((event) => event.status)) ===
         JSON.stringify(
@@ -5931,7 +5928,7 @@ export async function runGaTitleScenario(
     const models =
       id === 'title-primary-fallback'
         ? ['gemini-flash-lite-latest']
-        : ['gemini-flash-lite-latest', 'antigravity-gemini-3.8-flash']
+        : ['gemini-flash-lite-latest', 'antigravity-gemini-4-neon']
     requireCondition(
       failures.length === models.length &&
         failures.every(

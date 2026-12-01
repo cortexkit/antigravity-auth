@@ -221,7 +221,7 @@ export const responseScenarios: readonly Scenario[] = [
     },
     {
       sessions: ['parity-session', 'parity-session', 'parity-session'],
-      model: models.flash,
+      model: models.neonMedium,
       steps: [{}, {}, { model: models.hydrogen }],
     },
   ),

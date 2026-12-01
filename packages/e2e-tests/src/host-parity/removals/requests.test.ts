@@ -66,6 +66,36 @@ test.each([
   expect(result.wire).toHaveLength(0)
 })
 
+const withdrawnSelectors = [
+  'antigravity-gemini-3.8-flash',
+  'antigravity-gemini-3.8-flash-low',
+  'antigravity-gemini-3.8-flash-medium',
+  'antigravity-gemini-3.8-flash-high',
+  'gemini-3.8-flash-tiered',
+  'antigravity-gemini-4-argon',
+  'gemini-4-argon-low',
+  'gemini-4-argon-medium',
+  'gemini-4-argon-high',
+  'antigravity-gpt-oss-120b',
+  'antigravity-gpt-oss-120b-medium',
+] as const
+
+test.each(
+  hosts.flatMap((host) =>
+    withdrawnSelectors.map((model) => [host, model] as const),
+  ),
+)('%s refuses %s before any upstream send', async (subject, model) => {
+  const result = await runConversation({
+    subject,
+    custody: 'local',
+    input: conversation('withdrawn chat', { model }),
+  })
+  expect(result.turns[0]?.errors).toContain(
+    'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
+  )
+  expect(result.wire).toHaveLength(0)
+})
+
 test('OpenCode 1 refuses a retired selector even for the legacy title prompt', async () => {
   const result = await runConversation({
     subject: 'opencode1',
@@ -87,7 +117,7 @@ test.each([
     sessionID: 'retired',
     kind,
     model: { id: imageModel, providerID: 'google' },
-    request: new Request(nativeUrl(models.flash), {
+    request: new Request(nativeUrl(models.neonMedium), {
       method: 'POST',
       headers: { 'x-goog-api-key': placeholderSecret('google') },
       body: '{}',
@@ -168,7 +198,7 @@ test('OpenCode 2 leaves a real-key request with the same selector untouched', as
 
 for (const subject of hosts) {
   test.each([
-    models.flash,
+    models.neonMedium,
     models.claude,
   ])(`${subject} continues a historical google_search call on %s without re-registering it`, async (model) => {
     const result = await runConversation({
@@ -204,7 +234,7 @@ for (const subject of hosts) {
 
 test('a legacy web_search declaration no longer injects Google grounding', () => {
   const { init } = prepareAntigravityRequest(
-    nativeUrl(models.flash),
+    nativeUrl(models.neonMedium),
     {
       method: 'POST',
       body: JSON.stringify({

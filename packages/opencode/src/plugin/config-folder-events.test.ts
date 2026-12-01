@@ -570,9 +570,9 @@ it('a local-mode OpenCode 2 start, request and quota check cause no file events 
       sessionID: 'local-events-session',
       parentSessionID: null,
       kind: 'primary',
-      modelID: 'antigravity-gemini-3.8-flash',
+      modelID: 'antigravity-gemini-4-neon',
       variant: null,
-      url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:streamGenerateContent?alt=sse',
+      url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:streamGenerateContent?alt=sse',
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: 'hello' }] }],
       }),

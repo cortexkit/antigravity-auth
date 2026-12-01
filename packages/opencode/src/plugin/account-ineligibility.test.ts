@@ -57,11 +57,16 @@ describe('account eligibility recovery', () => {
     const contentsCount = body.request.contents.length
     expect(body).toMatchObject({
       project: 'project-a',
-      model: 'gemini-3.8-flash-low',
+      model: 'gemini-4-neon-low',
       request: {
         sessionId: '-3750763034362895579',
+        generationConfig: {
+          maxOutputTokens: 1,
+          temperature: 0,
+          thinkingConfig: { includeThoughts: true, thinkingLevel: 'LOW' },
+        },
         labels: {
-          model_enum: 'MODEL_PLACEHOLDER_M320',
+          model_enum: 'MODEL_PLACEHOLDER_M534',
           last_step_index: String(contentsCount - 1),
         },
       },

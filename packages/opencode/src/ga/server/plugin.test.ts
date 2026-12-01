@@ -132,7 +132,7 @@ function sendInput(signal: AbortSignal): GaSendInput {
       project: 'fake-project',
       requestId: 'req-1',
       request: { contents: [] },
-      model: 'gemini-3.8-flash-low',
+      model: 'gemini-4-neon-low',
       userAgent: 'antigravity',
       requestType: 'agent',
     },
@@ -240,7 +240,7 @@ const JOB: GaBridgeJob = {
   sessionID: 'ses_child',
   parentSessionID: 'ses_parent',
   kind: 'title',
-  modelID: 'antigravity-gemini-3.8-flash',
+  modelID: 'antigravity-gemini-4-neon',
   variant: null,
   url: 'https://generativelanguage.googleapis.com/v1beta/models/x:streamGenerateContent?alt=sse',
   body: '{"contents":[]}',
@@ -574,7 +574,7 @@ describe('hook bodies', () => {
   })
 
   const registered = (modelID: string) =>
-    modelID === 'antigravity-gemini-3.8-flash'
+    modelID === 'antigravity-gemini-4-neon'
 
   function requestEvent(
     kind: GaHttpRequestEvent['kind'],
@@ -623,7 +623,7 @@ describe('hook bodies', () => {
     for (const credentialHeaders of preparedCredentials) {
       for (const [kind, id] of [
         ['title', 'gemini-off-catalog-title-model'],
-        ['primary', 'antigravity-gemini-3.8-flash'],
+        ['primary', 'antigravity-gemini-4-neon'],
         ['generate', 'antigravity-gemini-3.1-pro'],
       ] as const) {
         const original = new Request(JOB.url, {
@@ -672,7 +672,7 @@ describe('hook bodies', () => {
         'generate',
       ] as const) {
         const original = new Request(
-          `${baseURL}/models/antigravity-gemini-3.8-flash:streamGenerateContent`,
+          `${baseURL}/models/antigravity-gemini-4-neon:streamGenerateContent`,
           {
             method: 'POST',
             headers: { 'x-goog-api-key': placeholderSecret('google') },
@@ -680,11 +680,7 @@ describe('hook bodies', () => {
           },
         )
         const clone = spyOn(original, 'clone')
-        const event = requestEvent(
-          kind,
-          'antigravity-gemini-3.8-flash',
-          original,
-        )
+        const event = requestEvent(kind, 'antigravity-gemini-4-neon', original)
         await expect(
           server.rewriteGaHttpRequest(event, {
             bridge: active,
@@ -785,7 +781,7 @@ describe('hook bodies', () => {
   it('bridges owned canonical Google origins normally', async () => {
     const execute = mock(async (_job: GaBridgeJob) => new Response('{}'))
     const active = await startBridge(execute)
-    const event = requestEvent('primary', 'antigravity-gemini-3.8-flash')
+    const event = requestEvent('primary', 'antigravity-gemini-4-neon')
     const original = event.request
     await server.rewriteGaHttpRequest(event, {
       bridge: active,
@@ -809,7 +805,7 @@ describe('hook bodies', () => {
   it('bridges registered kinds, retired IDs and every title', async () => {
     const active = await startBridge()
     const cases: Array<[GaHttpRequestEvent['kind'], string, boolean]> = [
-      ['primary', 'antigravity-gemini-3.8-flash', true],
+      ['primary', 'antigravity-gemini-4-neon', true],
       ['primary', 'antigravity-gemini-3.1-pro', true],
       ['primary', 'gemini-3.1-pro-low', true],
       ['primary', 'gemini-3.1-pro-high', true],
@@ -823,8 +819,8 @@ describe('hook bodies', () => {
       ['primary', 'gemini-3.7-flash-medium', true],
       ['primary', 'gemini-3.7-flash-high', true],
       ['title', 'gemini-off-catalog-title-model', true],
-      ['compaction', 'antigravity-gemini-3.8-flash', true],
-      ['generate', 'antigravity-gemini-3.8-flash', true],
+      ['compaction', 'antigravity-gemini-4-neon', true],
+      ['generate', 'antigravity-gemini-4-neon', true],
     ]
     for (const [kind, modelID, rewritten] of cases) {
       const event = requestEvent(kind, modelID)
@@ -844,8 +840,8 @@ describe('hook bodies', () => {
   it('leaves another provider’s requests alone, even for a catalog model id', async () => {
     const active = await startBridge()
     const event = {
-      ...requestEvent('title', 'antigravity-gemini-3.8-flash'),
-      model: { id: 'antigravity-gemini-3.8-flash', providerID: 'openrouter' },
+      ...requestEvent('title', 'antigravity-gemini-4-neon'),
+      model: { id: 'antigravity-gemini-4-neon', providerID: 'openrouter' },
     }
     const original = event.request
     await server.rewriteGaHttpRequest(event, {
@@ -857,7 +853,7 @@ describe('hook bodies', () => {
     expect(event.request).toBe(original)
     const retry: GaRetryEvent = {
       sessionID: 'ses_child',
-      model: { id: 'antigravity-gemini-3.8-flash', providerID: 'openrouter' },
+      model: { id: 'antigravity-gemini-4-neon', providerID: 'openrouter' },
       decision: { retry: true, delay: 2_000 },
     }
     server.decideGaRetry(retry, ownership)
@@ -919,7 +915,7 @@ describe('hook bodies', () => {
     await (await fetch(withParent.request)).text()
     const noParent = requestEvent(
       'primary',
-      'antigravity-gemini-3.8-flash',
+      'antigravity-gemini-4-neon',
       new Request(JOB.url, {
         method: 'POST',
         headers: { 'x-goog-api-key': placeholderSecret('google') },
@@ -941,7 +937,7 @@ describe('hook bodies', () => {
     ])
     const parented = requestEvent(
       'primary',
-      'antigravity-gemini-3.8-flash',
+      'antigravity-gemini-4-neon',
       new Request(JOB.url, {
         method: 'POST',
         body: JOB.body,
@@ -968,7 +964,7 @@ describe('hook bodies', () => {
       jobs.push(job)
       return new Response('{}')
     })
-    const modelID = 'antigravity-gemini-3.8-flash'
+    const modelID = 'antigravity-gemini-4-neon'
     for (const variant of ['default', 'low', undefined] as const) {
       const event = requestEvent('primary', modelID, undefined, variant)
       await server.rewriteGaHttpRequest(event, {
@@ -985,7 +981,7 @@ describe('hook bodies', () => {
 
   it('throws on a proxy refusal without replacing or consuming the request', async () => {
     const active = await startBridge()
-    const event = requestEvent('primary', 'antigravity-gemini-3.8-flash')
+    const event = requestEvent('primary', 'antigravity-gemini-4-neon')
     const original = event.request
     await expect(
       server.rewriteGaHttpRequest(event, {
@@ -1167,7 +1163,7 @@ describe('hook bodies', () => {
   it('tracks interleaved sessions and both ownership switch directions before retry', async () => {
     const active = await startBridge()
     const transport = async (sessionID: string, owned: boolean) => {
-      const event = requestEvent('primary', 'antigravity-gemini-3.8-flash')
+      const event = requestEvent('primary', 'antigravity-gemini-4-neon')
       const prepared = event.request
       if (!owned) prepared.headers.set('x-goog-api-key', 'native-key')
       await server.rewriteGaHttpRequest(
@@ -1203,7 +1199,7 @@ describe('hook bodies', () => {
       env: NO_PROXY_ENV,
     })
     expect(retryFor(title.sessionID).decision).toEqual({ retry: false })
-    const primary = requestEvent('primary', 'antigravity-gemini-3.8-flash')
+    const primary = requestEvent('primary', 'antigravity-gemini-4-neon')
     await server.rewriteGaHttpRequest(primary, {
       bridge: active,
       ownership,
@@ -1236,7 +1232,7 @@ describe('hook bodies', () => {
         retryAfterSeconds: 30n,
       })
     })
-    const primary = requestEvent('primary', 'antigravity-gemini-3.8-flash')
+    const primary = requestEvent('primary', 'antigravity-gemini-4-neon')
     await server.rewriteGaHttpRequest(primary, {
       bridge: active,
       ownership,
@@ -1284,8 +1280,8 @@ describe('hook bodies', () => {
   for (const [name, modelID, message] of [
     [
       'names an unknown model and its registered Antigravity twin',
-      'gemini-3.8-flash',
-      'This request cannot use Antigravity: google/gemini-3.8-flash is not an Antigravity model. Use google/antigravity-gemini-3.8-flash.',
+      'gemini-4-neon',
+      'This request cannot use Antigravity: google/gemini-4-neon is not an Antigravity model. Use google/antigravity-gemini-4-neon.',
     ],
     [
       'names an unknown model without a twin and suggests the Antigravity prefix',
@@ -1370,8 +1366,8 @@ describe('hook bodies', () => {
       },
     )
     for (const event of [
-      requestEvent('primary', 'gemini-3.8-flash'),
-      requestEvent('primary', 'gemini-3.8-flash', nonContent),
+      requestEvent('primary', 'gemini-4-neon'),
+      requestEvent('primary', 'gemini-4-neon', nonContent),
     ]) {
       const error: unknown = await server
         .rewriteGaHttpRequest(event, {
@@ -1407,7 +1403,7 @@ describe('hook bodies', () => {
     ownership.record('unowned', false)
     const own: GaRetryEvent = {
       sessionID: 'owned',
-      model: { id: 'antigravity-gemini-3.8-flash', providerID: 'google' },
+      model: { id: 'antigravity-gemini-4-neon', providerID: 'google' },
       decision: { retry: true, delay: 2_000 },
     }
     const other: GaRetryEvent = {
@@ -1631,7 +1627,7 @@ describe('setup against a host context', () => {
   function preparedEvent(key: string): SessionHttpRequest {
     return {
       ...JSON.parse(
-        '{"sessionID":"ses_prepared","agent":"build","kind":"primary","model":{"id":"antigravity-gemini-3.8-flash","providerID":"google"}}',
+        '{"sessionID":"ses_prepared","agent":"build","kind":"primary","model":{"id":"antigravity-gemini-4-neon","providerID":"google"}}',
       ),
       request: new Request(JOB.url, {
         method: 'POST',
@@ -1682,7 +1678,7 @@ describe('setup against a host context', () => {
 
   async function hostRetry(hooks: HookCallbacks): Promise<SessionRetry> {
     const retry: SessionRetry = JSON.parse(
-      '{"sessionID":"ses_prepared","agent":"build","model":{"id":"antigravity-gemini-3.8-flash","providerID":"google"},"attempt":1,"error":{},"decision":{"retry":true,"delay":1234}}',
+      '{"sessionID":"ses_prepared","agent":"build","model":{"id":"antigravity-gemini-4-neon","providerID":"google"},"attempt":1,"error":{},"decision":{"retry":true,"delay":1234}}',
     )
     await hooks.retry?.(retry)
     return retry
@@ -2322,11 +2318,13 @@ describe('model registration', () => {
   })
 
   it('registers every public catalog id on the Google provider with only enabled variants', () => {
-    expect(catalog.has('antigravity-gemini-4-argon')).toBe(true)
     for (const id of [
       'antigravity-gemini-3.1-pro',
       'antigravity-gemini-3.6-flash',
       'antigravity-gemini-3.7-flash',
+      'antigravity-gemini-3.8-flash',
+      'antigravity-gemini-4-argon',
+      'antigravity-gpt-oss-120b-medium',
     ])
       expect(catalog.has(id)).toBe(false)
     const { getPublicModelDefinitions } = realCore

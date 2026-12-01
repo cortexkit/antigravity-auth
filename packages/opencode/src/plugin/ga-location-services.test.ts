@@ -1098,9 +1098,9 @@ const transportJob: GaBridgeJob = {
   sessionID: 'transport-session',
   parentSessionID: null,
   kind: 'generate',
-  modelID: 'antigravity-gemini-3.8-flash',
+  modelID: 'antigravity-gemini-4-neon',
   variant: null,
-  url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:streamGenerateContent?alt=sse',
+  url: 'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:streamGenerateContent?alt=sse',
   body: JSON.stringify({
     contents: [{ role: 'user', parts: [{ text: 'Exact transport bytes: é' }] }],
   }),
@@ -2284,7 +2284,7 @@ describe('GA vault request when the approved vault serves no accounts', () => {
     headers: {
       'content-type': 'application/json',
       'x-antigravity-error-type': 'no_accounts',
-      'x-antigravity-requested-model': 'antigravity-gemini-3.8-flash',
+      'x-antigravity-requested-model': 'antigravity-gemini-4-neon',
     },
     body: { error: { code: 401, message, status: 'UNAUTHENTICATED' } },
   })
@@ -2377,7 +2377,7 @@ describe('GA composed request context', () => {
       )
       expect(response.status).toBe(200)
       expect(text).toContain('transport reached')
-      expect(physicalBody(0).model).toBe('gemini-3.8-flash-low')
+      expect(physicalBody(0).model).toBe('gemini-4-neon-low')
       expect(networkCalls).toHaveLength(1)
     } finally {
       await location.dispose()
@@ -2399,18 +2399,13 @@ describe('GA composed request context', () => {
         const { response } = await execute(
           location,
           scope,
-          job(
-            'primary',
-            'antigravity-gemini-3.8-flash',
-            'low',
-            incidentalDefault,
-          ),
+          job('primary', 'antigravity-gemini-4-neon', 'low', incidentalDefault),
         )
         expect(response.status).toBe(200)
         expect(networkCalls).toHaveLength(1)
         const body = physicalBody(0)
-        expect(body.model).toBe('gemini-3.8-flash-low')
-        // Antigravity CLI 1.5.8 expresses Flash tiers as levels, not token budgets.
+        expect(body.model).toBe('gemini-4-neon-low')
+        // Neon uses the captured LOW level rather than the host's incidental budget.
         expect(body.request.generationConfig.thinkingConfig).toEqual({
           includeThoughts: true,
           thinkingLevel: 'LOW',
@@ -2432,7 +2427,7 @@ describe('GA composed request context', () => {
           return terminalResponse()
         },
       })
-      const modelID = 'antigravity-gemini-3.8-flash'
+      const modelID = 'antigravity-gemini-4-neon'
       const ownership = new GaRequestOwnership()
       let capturedJob: GaBridgeJob | undefined
       const event: GaHttpRequestEvent = {
@@ -2471,7 +2466,7 @@ describe('GA composed request context', () => {
         expect(await response.text()).toContain('transport reached')
         expect(sends).toHaveLength(1)
         expect(sends.map((send) => send.kind)).toEqual(['primary'])
-        expect(sends[0]?.envelope.model).toBe('gemini-3.8-flash-medium')
+        expect(sends[0]?.envelope.model).toBe('gemini-4-neon-medium')
       } finally {
         await location.dispose()
         ownership.clear()
@@ -2516,7 +2511,7 @@ describe('GA composed request context', () => {
           })
         },
       })
-      const modelID = 'antigravity-gemini-3.8-flash'
+      const modelID = 'antigravity-gemini-4-neon-medium'
       const ownership = new GaRequestOwnership()
       let capturedJob: GaBridgeJob | undefined
       const event: GaHttpRequestEvent = {
@@ -2560,7 +2555,7 @@ describe('GA composed request context', () => {
         expect(sends.map((send) => send.kind)).toEqual(['primary'])
         expect(sends[0]?.auth).toEqual({ access: 'access-refresh-0' })
         expect(sends[0]?.envelope.project).toBe('project-0')
-        expect(sends[0]?.envelope.model).toBe('gemini-3.8-flash-medium')
+        expect(sends[0]?.envelope.model).toBe('gemini-4-neon-medium')
         const sent = sends[0]
         const prepared = location.prepared.mock.calls[0]?.[0]
         if (!sent || !prepared) throw new Error('missing prepared primary send')
@@ -2593,7 +2588,7 @@ describe('GA composed request context', () => {
           scope,
           job(
             'title',
-            'antigravity-gemini-3.8-flash',
+            'antigravity-gemini-4-neon',
             'medium',
             JSON.stringify({
               ...JSON.parse(transportJob.body),
@@ -2604,8 +2599,8 @@ describe('GA composed request context', () => {
         expect(response.status).toBe(200)
         expect(networkCalls).toHaveLength(1)
         const body = physicalBody(0)
-        expect(body.model).toBe('gemini-3.8-flash-medium')
-        // The selected Flash tier controls the Antigravity CLI 1.5.8 thinking level.
+        expect(body.model).toBe('gemini-4-neon-medium')
+        // The selected Neon tier determines the Antigravity thinking level.
         expect(body.request.generationConfig.thinkingConfig).toEqual({
           includeThoughts: true,
           thinkingLevel: 'MEDIUM',
@@ -2621,7 +2616,7 @@ describe('GA composed request context', () => {
     async (scope) => {
       const location = await transportLocation(scope, 'local', {})
       const variants =
-        realCore.getPublicModelDefinitions()['antigravity-gemini-3.8-flash']!
+        realCore.getPublicModelDefinitions()['antigravity-gemini-4-neon']!
           .variants!
       const original = variants.low!
       variants.low = { ...original, disabled: true }
@@ -2636,7 +2631,7 @@ describe('GA composed request context', () => {
             const { response, text } = await execute(
               location,
               scope,
-              job(kind, 'antigravity-gemini-3.8-flash', variant),
+              job(kind, 'antigravity-gemini-4-neon', variant),
             )
             expect(response.status).toBe(412)
             expect(JSON.parse(text)).toEqual({
@@ -2662,7 +2657,7 @@ describe('GA composed request context', () => {
     async (scope) => {
       const location = await transportLocation(scope, 'local', {})
       const begin = spyOn(AgySessionRegistry.prototype, 'beginRequest')
-      const flash = 'antigravity-gemini-3.8-flash'
+      const neon = 'antigravity-gemini-4-neon'
       const payload = (count: number) =>
         JSON.stringify({
           contents: [
@@ -2679,13 +2674,13 @@ describe('GA composed request context', () => {
           await execute(
             location,
             scope,
-            job('primary', flash, null, payload(count), 'all-primary'),
+            job('primary', neon, null, payload(count), 'all-primary'),
           )
         }
         await execute(
           location,
           scope,
-          job('primary', flash, null, payload(1), 'mixed'),
+          job('primary', neon, null, payload(1), 'mixed'),
         )
         for (const kind of ['title', 'compaction', 'generate'] as const) {
           await execute(
@@ -2704,7 +2699,7 @@ describe('GA composed request context', () => {
           await execute(
             location,
             scope,
-            job('primary', flash, null, payload(count), 'mixed'),
+            job('primary', neon, null, payload(count), 'mixed'),
           )
         }
         expect(networkCalls).toHaveLength(9)
@@ -4493,7 +4488,7 @@ describe('GA drawer account actions through native RPC', () => {
           accountModels: {
             read: () => null,
             writable: () => true,
-            catalog: ['gemini-3.8-flash'],
+            catalog: ['gemini-4-neon'],
             write: async (ref, value) => {
               operations.push([location, 'models', ref.id, value])
               return 'applied'
@@ -4654,7 +4649,7 @@ describe('GA drawer account actions through native RPC', () => {
             options?.find((option) => option.title === 'Models')?.description,
           ).toContain('Choose the models this account serves.')
           expect(operations).toEqual([
-            ['/locations/initiator', 'models', A.id, ['gemini-3.8-flash']],
+            ['/locations/initiator', 'models', A.id, ['gemini-4-neon']],
             ['/locations/initiator', 'floor', A.id, 29],
             [
               '/locations/initiator',

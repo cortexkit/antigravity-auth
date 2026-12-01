@@ -14,7 +14,7 @@ import {
 
 const BODY = '{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}'
 const URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:generateContent'
+  'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:generateContent'
 const bridges: GaLoopbackBridge[] = []
 
 afterEach(async () => {
@@ -36,7 +36,7 @@ function requestEvent(request: Request): GaHttpRequestEvent {
   return {
     sessionID: 'ses_retry_header',
     kind: 'generate',
-    model: { providerID: 'google', id: 'antigravity-gemini-3.8-flash' },
+    model: { providerID: 'google', id: 'antigravity-gemini-4-neon' },
     request,
   }
 }

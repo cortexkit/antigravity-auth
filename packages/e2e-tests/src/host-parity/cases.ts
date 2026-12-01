@@ -43,7 +43,7 @@ type Tool = {
 export const models = {
   neon: 'antigravity-gemini-4-neon',
   hydrogen: 'antigravity-gemini-4-hydrogen',
-  flash: 'antigravity-gemini-3.8-flash',
+  neonMedium: 'antigravity-gemini-4-neon-medium',
   claude: 'antigravity-claude-sonnet-5-5',
 } as const
 
@@ -75,7 +75,7 @@ export function conversation(
 ): Conversation {
   return {
     id,
-    model: models.flash,
+    model: models.neonMedium,
     prompt: 'Answer briefly.',
     messages: [
       {
@@ -319,6 +319,7 @@ export const requestCases: readonly Conversation[] = [
     ),
   }),
   conversation('custom thinking budgets and temperature', {
+    model: models.claude,
     options: {
       level: 'high',
       budget: 2345,

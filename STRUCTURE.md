@@ -26,7 +26,7 @@ research/      earlier library-adoption and CI investigations; not shipped
 - `antigravity/oauth.ts`, `auth.ts`, `project.ts`: OAuth with PKCE, token expiry, project discovery.
 - `agy-transport.ts`, `pre-response-deadline.ts`, `fetch-timeout.ts`: the raw HTTP/1.1 sender and its deadlines.
 - `agy-request-metadata.ts`, `transform/`: request identity and payload transforms (Claude, Gemini, cross-model cleanup, model resolution).
-- `model-registry.ts`: the model catalog, quota groups and retired routes.
+- `model-registry.ts`: the model catalog, quota groups and retired routes (refused before transport).
 - `quota-manager.ts`, `quota-presentation.ts`: quota reads and their display projection.
 - `vault-account-source.ts`, `vault-enrollment-authority.ts`, `vault-provider-state.ts`, `vault-family.ts`: vault and host-mode accounts and authority.
 - `antigravity-command-menu.ts`: the shared `/antigravity` menu.
@@ -38,7 +38,7 @@ research/      earlier library-adoption and CI investigations; not shipped
 - `src/plugin/index.ts`: the OpenCode 1 composition root (`createAntigravityPlugin`).
 - `src/plugin/auth-loader.ts`, `fetch-interceptor.ts`: OpenCode 1 request entry.
 - `src/plugin/shared/request-services.ts`: the request engine used by both OpenCode lines. Siblings in `shared/` hold credentials, cancellation, vault routing and the vault menu.
-- `src/plugin/request.ts`, `request-helpers.ts`, `core/streaming/`: request preparation and the response stream transformer.
+- `src/plugin/request.ts`, `request-helpers.ts`, `core/streaming/`: request preparation, including the Gemini 4 Neon Low title fallback, and the response stream transformer.
 - `src/plugin/vault-custody.ts`, `ga-shared-vault-custody.ts`, `vault-activation.ts`: vault and host-mode custody, and the OpenCode 1 vault login.
 - `src/plugin/ga-location-services.ts`: per-location local and vault services for OpenCode 2.
 - `src/plugin/config/`: the settings schema (`schema.ts`), the separate-install `antigravity.json` loader and writer, and per-account model lists (`models.ts`).

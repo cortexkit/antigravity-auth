@@ -138,7 +138,7 @@ function wire() {
         requestId:
           'agent/00000000-0000-0000-0000-000000000001/1/00000000-0000-0000-0000-000000000002/2',
         project: SYNTHETIC_PROJECT,
-        model: 'gemini-3.8-flash-high',
+        model: 'gemini-4-neon-high',
         request: { contents: [{ role: 'user', parts: [{ text: nonce }] }] },
       }),
       rawHeaders: [
@@ -166,7 +166,7 @@ test('wire assertion rejects unrelated identity, bearer, project and nonce', () 
   expect(() => assertPackedWire(wrongProject, nonce)).toThrow('Wire project')
   const wrongModel = wire()
   wrongModel[0]!.body = wrongModel[0]!.body.replace(
-    'gemini-3.8-flash-high',
+    'gemini-4-neon-high',
     'wrong-model',
   )
   expect(() => assertPackedWire(wrongModel, nonce)).toThrow('Wire model')

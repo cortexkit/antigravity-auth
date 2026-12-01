@@ -900,7 +900,7 @@ export async function runUnmigratedUpgrade(): Promise<UpgradeReceipt> {
       const response = await api(`/session/${id}/message`, {
         model: {
           providerID: 'google',
-          modelID: 'antigravity-gemini-3.8-flash',
+          modelID: 'antigravity-gemini-4-neon',
         },
         parts: [
           {

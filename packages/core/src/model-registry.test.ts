@@ -35,19 +35,12 @@ const EXPECTED_NATIVE_IDS = [
   'gemini-4-carbon-low',
   'gemini-4-carbon-medium',
   'gemini-4-carbon-high',
-  'gemini-4-argon-low',
-  'gemini-4-argon-medium',
-  'gemini-4-argon-high',
-  'gemini-3.8-flash-high',
-  'gemini-3.8-flash-medium',
-  'gemini-3.8-flash-low',
   'claude-opus-5-5-low',
   'claude-opus-5-5-medium',
   'claude-opus-5-5-high',
   'claude-sonnet-5-5-low',
   'claude-sonnet-5-5-medium',
   'claude-sonnet-5-5-high',
-  'gpt-oss-120b-medium',
 ].sort()
 
 const REQUIRED_PUBLIC_MODEL_FIELDS = [
@@ -64,9 +57,7 @@ const REQUIRED_PUBLIC_MODEL_FIELDS = [
 ] as const
 
 describe('model registry', () => {
-  it('preserves the remaining pre-Carbon public catalog', () => {
-    // The pre-Carbon snapshot omits Carbon, Hydrogen and Neon, covered below.
-    // The pinned hash also removes the retired Gemini 3.1 Flash Image entry.
+  it('preserves the Claude 5.5 public catalog', () => {
     const baseline = Object.fromEntries(
       Object.entries(getPublicModelDefinitions()).filter(
         ([id]) =>
@@ -79,7 +70,7 @@ describe('model registry', () => {
       .update(JSON.stringify(baseline))
       .digest('hex')
     expect(digest).toBe(
-      'd85607a79e61876b511c41f3354114494cc5ce6ff4fb0ae00d76830091fe8994',
+      'cfe8e50e9d544655b64d5007654e40ab378148744777ed6bd90bb24830b49863',
     )
   })
 
@@ -113,12 +104,9 @@ describe('model registry', () => {
     expect(modelNames).toEqual([
       'antigravity-claude-opus-5-5',
       'antigravity-claude-sonnet-5-5',
-      'antigravity-gemini-3.8-flash',
-      'antigravity-gemini-4-argon',
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
-      'antigravity-gpt-oss-120b-medium',
     ])
 
     for (const definition of Object.values(definitions)) {
@@ -212,15 +200,6 @@ describe('model registry', () => {
     )
   })
 
-  it('matches the live GPT-OSS capability metadata', () => {
-    expect(
-      getPublicModelDefinitions()['antigravity-gpt-oss-120b-medium'],
-    ).toMatchObject({
-      reasoning: true,
-      limit: { context: 131072, output: 32768 },
-    })
-  })
-
   it('pins supported metadata to the server map rather than CLI picker omissions', () => {
     expect(Object.keys(capturedCatalog.models)).toHaveLength(18)
     expect(Object.keys(AGY_NATIVE_MODEL_DEFINITIONS).sort()).toEqual(
@@ -271,8 +250,6 @@ describe('model registry', () => {
     for (const family of [
       'claude-opus-5-5',
       'claude-sonnet-5-5',
-      'gemini-3.8-flash',
-      'gemini-4-argon',
       'gemini-4-carbon',
       'gemini-4-hydrogen',
       'gemini-4-neon',
@@ -335,7 +312,7 @@ describe('server catalog authority', () => {
     expect(Object.keys(serverCatalog.models)).toHaveLength(29)
   })
 
-  it('defaults grouped Argon to medium and keeps every effort on its native route', () => {
+  it('keeps grouped Argon effort parsing for historical requests', () => {
     expect(resolveModelWithTier('antigravity-gemini-4-argon').actualModel).toBe(
       'gemini-4-argon-medium',
     )
@@ -383,6 +360,32 @@ describe('server catalog authority', () => {
     expect(isRetiredAgyModel('gemini-3.5-flash-preview')).toBe(true)
   })
 
+  it('retires the December removals without publishing their historical wire routes', () => {
+    for (const [family, suffixes] of [
+      [
+        'gemini-3.8-flash',
+        ['', '-low', '-medium', '-high', '-tiered', '-cyber'],
+      ],
+      ['gemini-4-argon', ['', '-low', '-medium', '-high']],
+      ['gpt-oss-120b', ['', '-medium']],
+    ] as const) {
+      for (const suffix of suffixes) {
+        const route = `${family}${suffix}`
+        expect(Object.hasOwn(AGY_NATIVE_MODEL_DEFINITIONS, route)).toBe(false)
+        for (const prefix of ['', 'antigravity-']) {
+          const selector = `${prefix}${route}`
+          expect(isRetiredAgyModel(selector)).toBe(true)
+          expect(isRetiredAgyModel(`${selector}-preview-customtools`)).toBe(
+            true,
+          )
+          expect(Object.hasOwn(getPublicModelDefinitions(), selector)).toBe(
+            false,
+          )
+        }
+      }
+    }
+  })
+
   it('refuses absent historical Claude routes without treating offered Gemini routes as retired', () => {
     for (const family of ['opus', 'sonnet']) {
       for (const thinking of ['', '-thinking']) {
@@ -395,9 +398,7 @@ describe('server catalog authority', () => {
         }
       }
     }
-    expect(isRetiredAgyModel('gemini-3.8-flash-low')).toBe(false)
-    expect(Object.hasOwn(serverCatalog.models, 'gemini-3.8-flash-low')).toBe(
-      true,
-    )
+    expect(isRetiredAgyModel('gemini-4-neon-low')).toBe(false)
+    expect(neon.routes).toHaveProperty('gemini-4-neon-low')
   })
 })

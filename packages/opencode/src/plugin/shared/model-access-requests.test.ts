@@ -372,8 +372,8 @@ describe('per-account model lists in the request engine', () => {
       count: 2,
       accountModels: { 'row-0': ['gemini-4-carbon'] },
     })
-    // `gpt-oss-120b` resolves to `gpt-oss-120b-medium`, which row-0 does not list.
-    expect((await send(h, 'gpt-oss-120b')).status).toBe(200)
+    // The Neon tier selector still names Neon, which row-0 does not list.
+    expect((await send(h, 'gemini-4-neon-medium')).status).toBe(200)
     expect(h.sentFor).toEqual([1])
   })
 
@@ -382,11 +382,11 @@ describe('per-account model lists in the request engine', () => {
       count: 2,
       accountModels: {
         'row-0': ['gemini-4-carbon'],
-        'row-1': ['gpt-oss-120b'],
+        'row-1': ['gemini-4-neon-medium'],
       },
     })
     // row-1 lists the alias; the request names the model it resolves to.
-    expect((await send(h, 'gpt-oss-120b-medium')).status).toBe(200)
+    expect((await send(h, 'gemini-4-neon')).status).toBe(200)
     expect(h.sentFor).toEqual([1])
   })
 
@@ -395,7 +395,7 @@ describe('per-account model lists in the request engine', () => {
       count: 2,
       accountModels: {
         'row-0': ['claude-sonnet-5-5'],
-        'row-1': ['gemini-4-argon'],
+        'row-1': ['gemini-4-neon'],
       },
     })
     const result = await send(h, 'gemini-4-carbon')

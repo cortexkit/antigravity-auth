@@ -4,17 +4,17 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -78,17 +78,17 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -104,7 +104,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -157,7 +157,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -210,7 +210,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -287,17 +287,17 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -313,7 +313,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -366,7 +366,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -419,7 +419,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -496,7 +496,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -545,7 +545,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -561,7 +561,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -614,7 +614,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -630,7 +630,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 429,
@@ -683,12 +683,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -747,12 +747,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -768,7 +768,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 503,
@@ -787,7 +787,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -859,12 +859,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -880,7 +880,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 503,
@@ -899,7 +899,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -971,12 +971,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1023,12 +1023,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1044,7 +1044,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 1,
@@ -1062,7 +1062,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -1122,12 +1122,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1143,7 +1143,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 1,
@@ -1161,7 +1161,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -1221,7 +1221,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
@@ -1298,7 +1298,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
@@ -1319,7 +1319,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 404,
@@ -1423,7 +1423,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
@@ -1444,7 +1444,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 404,
@@ -1548,7 +1548,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1597,7 +1597,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1613,7 +1613,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 403,
@@ -1672,7 +1672,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -1688,7 +1688,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 403,
@@ -2275,7 +2275,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2319,7 +2319,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2335,7 +2335,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 400,
@@ -2383,7 +2383,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2399,7 +2399,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 400,
@@ -2447,7 +2447,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2501,7 +2501,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2517,7 +2517,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -2584,7 +2584,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2600,7 +2600,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -2667,7 +2667,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2711,7 +2711,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2727,7 +2727,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -2784,7 +2784,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2800,7 +2800,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -2857,7 +2857,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2901,7 +2901,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2917,7 +2917,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -2974,7 +2974,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -2990,7 +2990,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3047,7 +3047,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3092,7 +3092,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3108,7 +3108,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3166,7 +3166,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3182,7 +3182,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3240,7 +3240,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3284,7 +3284,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3300,7 +3300,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3357,7 +3357,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3373,7 +3373,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3430,7 +3430,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3474,7 +3474,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3490,7 +3490,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3547,7 +3547,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3563,7 +3563,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3620,7 +3620,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3664,7 +3664,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3680,7 +3680,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3737,7 +3737,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3753,7 +3753,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3810,7 +3810,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3854,7 +3854,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3870,7 +3870,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3918,7 +3918,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -3934,7 +3934,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -3982,7 +3982,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4026,7 +4026,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4042,7 +4042,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4090,7 +4090,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4106,7 +4106,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4154,7 +4154,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4198,7 +4198,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4214,7 +4214,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4262,7 +4262,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4278,7 +4278,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4326,7 +4326,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4370,7 +4370,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4386,7 +4386,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4434,7 +4434,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4450,7 +4450,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4498,7 +4498,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4542,7 +4542,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4558,7 +4558,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4615,7 +4615,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4631,7 +4631,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4688,7 +4688,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4732,7 +4732,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4748,7 +4748,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4812,7 +4812,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4828,7 +4828,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -4892,7 +4892,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4936,7 +4936,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -4952,7 +4952,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5016,7 +5016,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5032,7 +5032,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5096,7 +5096,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5140,7 +5140,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5156,7 +5156,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5213,7 +5213,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5229,7 +5229,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5286,7 +5286,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5330,7 +5330,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5346,7 +5346,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5403,7 +5403,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5419,7 +5419,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5476,12 +5476,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5542,12 +5542,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5563,7 +5563,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5591,7 +5591,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5665,12 +5665,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5686,7 +5686,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5714,7 +5714,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "completed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5788,7 +5788,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5831,7 +5831,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5847,7 +5847,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5894,7 +5894,7 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -5910,7 +5910,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "status": 200,
@@ -5957,12 +5957,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -6002,12 +6002,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -6023,7 +6023,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 1,
@@ -6041,7 +6041,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 2,
@@ -6084,12 +6084,12 @@
       "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         },
         {
           "endpoint": "https://cloudcode-pa.googleapis.com",
-          "model": "gemini-3.8-flash-medium",
+          "model": "gemini-4-neon-medium",
           "route": "parity-project"
         }
       ],
@@ -6105,7 +6105,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 1,
@@ -6123,7 +6123,7 @@
             "request_kind": "primary",
             "credential_id": "parity-credential",
             "provider": "antigravity",
-            "model": "gemini-3.8-flash-medium",
+            "model": "gemini-4-neon-medium",
             "outcome": "failed",
             "account_id": "parity-identity",
             "attempt": 2,

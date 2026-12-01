@@ -77,30 +77,3 @@ for (const id of [
     }
   })
 }
-
-test("Pi's registered fixed-tier GPT-OSS picker offers no levels", async () => {
-  const environment = new Environment()
-  const pi = await piAdapter(environment, 'local', true)
-  try {
-    const provider = await pi.activate()
-    const model = registeredModel(provider, 'antigravity-gpt-oss-120b-medium')
-    expect(getSupportedThinkingLevels(model)).toEqual([])
-    expect(clampThinkingLevel(model, 'xhigh')).toBe('off')
-    const streamSimple = provider.streamSimple!
-    const context = piContext(
-      conversation('fixed-thinking', { model: model.id }),
-      true,
-    ) as Parameters<typeof streamSimple>[1]
-    const auth = (await Bun.file(pi.nativeAuthPath).json()).google
-    const stream = streamSimple(model, context, {
-      apiKey: provider.oauth!.getApiKey(auth),
-    })
-    expect((await stream.result()).stopReason).toBe('stop')
-    expect(environment.physicalSends.map(({ model }) => model)).toEqual([
-      'gpt-oss-120b-medium',
-    ])
-  } finally {
-    await pi.dispose()
-    await environment.dispose()
-  }
-})

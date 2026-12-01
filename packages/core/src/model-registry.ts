@@ -190,57 +190,6 @@ export const AGY_NATIVE_MODEL_DEFINITIONS: Readonly<
     thinkingBudget: -1,
     supportsThinking: true,
   },
-  'gemini-4-argon-low': {
-    displayName: 'Gemini 4 Argon (Low)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M419',
-    thinkingLevel: 1,
-    thinkingBudget: -1,
-    supportsThinking: true,
-  },
-  'gemini-4-argon-medium': {
-    displayName: 'Gemini 4 Argon (Medium)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M418',
-    thinkingLevel: 2,
-    thinkingBudget: -1,
-    supportsThinking: true,
-  },
-  'gemini-4-argon-high': {
-    displayName: 'Gemini 4 Argon (High)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M417',
-    thinkingLevel: 3,
-    thinkingBudget: -1,
-    supportsThinking: true,
-  },
-  'gemini-3.8-flash-high': {
-    displayName: 'Gemini 3.8 Flash (High)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M318',
-    thinkingBudget: -1,
-    supportsThinking: true,
-  },
-  'gemini-3.8-flash-medium': {
-    displayName: 'Gemini 3.8 Flash (Medium)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M319',
-    thinkingBudget: 4000,
-    supportsThinking: true,
-  },
-  'gemini-3.8-flash-low': {
-    displayName: 'Gemini 3.8 Flash (Low)',
-    maxTokens: 1048576,
-    maxOutputTokens: 65536,
-    model: 'MODEL_PLACEHOLDER_M320',
-    thinkingBudget: 1000,
-    supportsThinking: true,
-  },
   'claude-opus-5-5-low': {
     displayName: 'Claude Opus 5.5 (Low)',
     maxTokens: 1000000,
@@ -301,6 +250,63 @@ export const AGY_NATIVE_MODEL_DEFINITIONS: Readonly<
     supportsAdaptiveThinking: true,
     vertexModelId: 'claude-sonnet-5-5@default',
   },
+}
+
+// Keep metadata for replaying and inspecting captures without advertising these routes.
+const HISTORICAL_AGY_NATIVE_MODELS: Readonly<
+  Record<string, AgyNativeModelDefinition>
+> = {
+  'gemini-4-argon-low': {
+    displayName: 'Gemini 4 Argon (Low)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M419',
+    thinkingLevel: 1,
+    thinkingBudget: -1,
+    supportsThinking: true,
+  },
+  'gemini-4-argon-medium': {
+    displayName: 'Gemini 4 Argon (Medium)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M418',
+    thinkingLevel: 2,
+    thinkingBudget: -1,
+    supportsThinking: true,
+  },
+  'gemini-4-argon-high': {
+    displayName: 'Gemini 4 Argon (High)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M417',
+    thinkingLevel: 3,
+    thinkingBudget: -1,
+    supportsThinking: true,
+  },
+  'gemini-3.8-flash-high': {
+    displayName: 'Gemini 3.8 Flash (High)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M318',
+    thinkingBudget: -1,
+    supportsThinking: true,
+  },
+  'gemini-3.8-flash-medium': {
+    displayName: 'Gemini 3.8 Flash (Medium)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M319',
+    thinkingBudget: 4000,
+    supportsThinking: true,
+  },
+  'gemini-3.8-flash-low': {
+    displayName: 'Gemini 3.8 Flash (Low)',
+    maxTokens: 1048576,
+    maxOutputTokens: 65536,
+    model: 'MODEL_PLACEHOLDER_M320',
+    thinkingBudget: 1000,
+    supportsThinking: true,
+  },
   'gpt-oss-120b-medium': {
     displayName: 'GPT-OSS 120B (Medium)',
     maxTokens: 131072,
@@ -315,14 +321,17 @@ export const AGY_NATIVE_MODEL_DEFINITIONS: Readonly<
 export function getAgyNativeModel(
   model: string,
 ): AgyNativeModelDefinition | undefined {
-  return AGY_NATIVE_MODEL_DEFINITIONS[model.toLowerCase()]
+  const route = model.toLowerCase()
+  return (
+    AGY_NATIVE_MODEL_DEFINITIONS[route] ?? HISTORICAL_AGY_NATIVE_MODELS[route]
+  )
 }
 
 // Shared by every retired Gemini and Claude route, so it names a current model
 // of each family. It stays free of 429/5xx-style digit runs, which OpenCode 1
 // would read as retryable.
 export const RETIRED_AGY_MODEL_MESSAGE =
-  'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.'
+  'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.'
 
 /** Withdrawn names remain readable in history, but cannot serve new requests. */
 export function isRetiredAgyModel(model: string): boolean {
@@ -339,9 +348,10 @@ export function isRetiredAgyModel(model: string): boolean {
       /^gemini-3\.1-pro(?:-(?:low|high))?$/.test(route) ||
       /^gemini-3\.5-flash(?:-(?:low|medium|high|extra-low))?$/.test(route) ||
       /^gemini-3\.[67]-flash(?:-(?:low|medium|high|tiered))?$/.test(route) ||
+      /^(?:gemini-3\.8-flash|gemini-4-argon|gpt-oss-120b)(?:-|$)/.test(route) ||
       route === 'gemini-3-flash-agent' ||
       route === 'gemini-pro-agent') &&
-    getAgyNativeModel(route) === undefined
+    !Object.hasOwn(AGY_NATIVE_MODEL_DEFINITIONS, route)
   )
 }
 
@@ -377,32 +387,10 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
       },
     },
   ),
-  'antigravity-gemini-4-argon': defineModel('antigravity-gemini-4-argon', {
-    name: 'Gemini 4 Argon (Antigravity)',
-    reasoning: true,
-    limit: { context: 1048576, output: 65536 },
-    modalities: DEFAULT_MODALITIES,
-    variants: {
-      low: { thinkingLevel: 'low' },
-      medium: { thinkingLevel: 'medium' },
-      high: { thinkingLevel: 'high' },
-    },
-  }),
   'antigravity-gemini-4-carbon': defineModel('antigravity-gemini-4-carbon', {
     name: 'Gemini 4 Carbon (Antigravity)',
     reasoning: true,
     limit: { context: 1048576, output: 262144 },
-    modalities: DEFAULT_MODALITIES,
-    variants: {
-      low: { thinkingLevel: 'low' },
-      medium: { thinkingLevel: 'medium' },
-      high: { thinkingLevel: 'high' },
-    },
-  }),
-  'antigravity-gemini-3.8-flash': defineModel('antigravity-gemini-3.8-flash', {
-    name: 'Gemini 3.8 Flash (Antigravity)',
-    reasoning: true,
-    limit: { context: 1048576, output: 65536 },
     modalities: DEFAULT_MODALITIES,
     variants: {
       low: { thinkingLevel: 'low' },
@@ -435,15 +423,6 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
       high: { thinkingLevel: 'high' },
     },
   }),
-  'antigravity-gpt-oss-120b-medium': defineModel(
-    'antigravity-gpt-oss-120b-medium',
-    {
-      name: 'GPT-OSS 120B Medium (Antigravity)',
-      reasoning: true,
-      limit: { context: 131072, output: 32768 },
-      modalities: DEFAULT_MODALITIES,
-    },
-  ),
 }
 
 const RESOLVER_ALIASES: Record<string, string> = {
@@ -550,14 +529,11 @@ const QUOTA_GROUP_BY_MODEL_ID: Record<string, ModelQuotaGroup> = {
 }
 
 const ANTIGRAVITY_OPENCODE_MODEL_IDS = [
-  'antigravity-gemini-4-argon',
   'antigravity-gemini-4-carbon',
   'antigravity-gemini-4-hydrogen',
   'antigravity-gemini-4-neon',
-  'antigravity-gemini-3.8-flash',
   'antigravity-claude-sonnet-5-5',
   'antigravity-claude-opus-5-5',
-  'antigravity-gpt-oss-120b-medium',
 ] as const
 
 function pickModelDefinitions(

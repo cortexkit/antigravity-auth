@@ -699,7 +699,7 @@ export type RequestKind = 'primary' | 'compaction' | 'title' | 'generate'
  * The model a title request is sent to when the host selected one this
  * plugin does not serve: an unregistered, non-retired model.
  */
-export const TITLE_FALLBACK_MODEL = 'gemini-3.8-flash-low'
+export const TITLE_FALLBACK_MODEL = 'gemini-4-neon-low'
 
 /**
  * Routes a title request after retirement has been checked. Unregistered

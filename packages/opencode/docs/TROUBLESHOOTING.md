@@ -64,12 +64,11 @@ Stop-Process -Name "opencode" -Force -ErrorAction SilentlyContinue
 2) Reinstall the intended plugin build using the [OpenCode 1 registration instructions](CONFIGURATION.md#opencode-1-manual-registration) or the [OpenCode 2 guide](OPENCODE-2.md). Preserve the store and custody files. Before a major upgrade, [hold automatic updates](MIGRATION.md#hold-automatic-updates-before-a-major-upgrade) and [migrate offline](MIGRATION.md#initialize-or-migrate-before-starting-the-host). For a downgrade, follow the [stopped-process rollback instructions](MIGRATION.md#initialize-or-migrate-before-starting-the-host). Before changing builds, [disconnect vault custody safely](VAULT.md#disconnect-and-change-builds-safely). Do not bypass these steps with a cache reset.
 
 ### "Model not found"
-Gemini 3.1 Pro, Gemini 3.6/3.7 Flash and `gemini-pro-agent` were withdrawn by
-Antigravity. Their grouped selectors and native tier routes are no longer
-available. Requests refuse with a static nonretryable message before any physical
-send, without aliases or redirects. Historical transcripts remain readable.
+Antigravity withdrew Gemini 3.1 Pro, Gemini 3.5 through 3.8 Flash, Gemini 4 Argon,
+GPT-OSS 120B and `gemini-pro-agent`. The plugin refuses grouped selectors and
+native tier routes before sending, without redirecting the request. Select
+Gemini 4 Neon instead. Historical transcripts remain readable.
 Changing the CLI identity or re-authenticating does not restore these routes.
-Gemini 4 Argon requires Google AI Ultra.
 
 Add this to your `google` provider config:
 ```json

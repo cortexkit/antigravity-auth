@@ -11,9 +11,9 @@ function ownedRequest(signal?: AbortSignal): GaHttpRequestEvent {
   return {
     sessionID: 'session-lookup-stall',
     kind: 'primary',
-    model: { providerID: 'google', id: 'antigravity-gemini-3.8-flash' },
+    model: { providerID: 'google', id: 'antigravity-gemini-4-neon' },
     request: new Request(
-      'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:generateContent',
       {
         method: 'POST',
         headers: { 'x-goog-api-key': placeholderSecret('google') },

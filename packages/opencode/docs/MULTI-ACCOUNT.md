@@ -36,7 +36,7 @@ Antigravity content sends use its User-Agent without `X-Goog-Api-Client` or `Cli
 
 ## Quota refresh and soft thresholds
 
-Each cached quota entry carries `{ remainingFraction, resetTime }` per quota group (`claude`, `gemini-pro`, `gemini-flash`, `gpt-oss`). Gemini 4 Argon's remaining quota and reset time are reported per model. [Whether Argon uses the same weekly quota allowance as other models, and which allowance, is unverified](MODEL-VARIANTS.md#gemini).
+Each cached quota entry carries `{ remainingFraction, resetTime }` per quota group (`claude`, `gemini-pro`, `gemini-flash`, `gpt-oss`). An account may still report a separate `gemini-argon` quota bucket even though the plugin no longer serves Argon.
 
 - **Refresh:** the quota manager refreshes opportunistically after successful requests according to `quota_refresh_interval_minutes` (default `30`, `0` disables that cadence).
 - **TTL:** `soft_quota_cache_ttl = "auto"` resolves to `max(2 × refresh_interval, 10)` minutes. Set `soft_quota_cache_ttl = "minutes"` with `soft_quota_cache_ttl_minutes` (1–120) for an explicit TTL.
@@ -60,7 +60,7 @@ Each cached quota entry carries `{ remainingFraction, resetTime }` per quota gro
 ```
 
 - **Keys.** Each key is the account's internal id: the local store's row id, or in vault and Thalamus modes the vault roster's route id. The id is never an email and never shown. Set lists from `/antigravity` → Accounts → Models, which writes the id for you; vault ids in particular can't be typed by hand. A route id belongs to this host's roster, so an id written from OpenCode names an account on Pi only when both rosters agree.
-- **What a list covers.** A listed model covers all of its thinking tiers and every alias that resolves to it: `gemini-4-carbon` covers `gemini-4-carbon-high` and `antigravity-gemini-4-carbon-low`, and `gpt-oss-120b` covers `gpt-oss-120b-medium`. An alias of another model never passes. Model names the plugin doesn't serve are ignored and allow nothing.
+- **What a list covers.** A listed model covers all of its thinking tiers and every alias that resolves to it: `gemini-4-carbon` covers `gemini-4-carbon-high` and `antigravity-gemini-4-carbon-low`. An alias of another model never passes. Model names the plugin doesn't serve are ignored and allow nothing.
 - **No entry.** An account without an entry serves every model.
 - **Strict.** An account never serves a model outside its list, even when it is the last account with quota. It isn't rate-limited or cooled down for that, and requests never wait for it. Plugin requests (titles, thinking warmups, cache warmups, image requests) choose among the accounts their own model allows, and a Thalamus routing answer that names a forbidden vault account is ignored.
 - **No account allowed.** When no account may serve a request, it ends at once with HTTP 412 and this text, before anything is sent: `The requested Antigravity model is not available to the configured accounts. Choose another model. The account_models setting limits which accounts may serve it; change it in /antigravity → Accounts.`

@@ -55,6 +55,9 @@ describe('updateOpencodeConfig', () => {
         google: {
           models: {
             'old-model': { name: 'Old Model' },
+            'antigravity-gemini-3.8-flash': { name: 'Gemini Flash' },
+            'antigravity-gemini-4-argon': { name: 'Gemini Argon' },
+            'antigravity-gpt-oss-120b-medium': { name: 'GPT-OSS' },
           },
         },
       },
@@ -68,10 +71,13 @@ describe('updateOpencodeConfig', () => {
     const writtenConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'))
     // Old model should be replaced
     expect(writtenConfig.provider.google.models['old-model']).toBeUndefined()
-    // New models should be present
-    expect(
-      writtenConfig.provider.google.models['antigravity-gemini-4-argon'],
-    ).toBeDefined()
+    expect(Object.keys(writtenConfig.provider.google.models).sort()).toEqual([
+      'antigravity-claude-opus-5-5',
+      'antigravity-claude-sonnet-5-5',
+      'antigravity-gemini-4-carbon',
+      'antigravity-gemini-4-hydrogen',
+      'antigravity-gemini-4-neon',
+    ])
     expect(
       writtenConfig.provider.google.models['antigravity-gemini-4-carbon'],
     ).toBeDefined()
@@ -304,7 +310,7 @@ describe('updateOpencodeConfig', () => {
     )
     expect(writtenConfig.provider.google.region).toBe('us-central1')
     expect(
-      writtenConfig.provider.google.models['antigravity-gemini-4-argon'],
+      writtenConfig.provider.google.models['antigravity-gemini-4-neon'],
     ).toBeDefined()
     expect(
       writtenConfig.provider.google.models['antigravity-gemini-4-carbon'],

@@ -627,9 +627,7 @@ describe('protection settings never widen', () => {
     expect(settings.modelAccess().allows('row-a', 'gemini-4-carbon')).toBe(
       false,
     )
-    expect(settings.modelAccess().allows('row-b', 'gemini-3.8-flash')).toBe(
-      false,
-    )
+    expect(settings.modelAccess().allows('row-b', 'gemini-4-neon')).toBe(false)
     expect(settings.operator.get().killswitch.accounts).toEqual({})
     const lines = await settings.diagnosticsNotices()
     expect(lines).toContain(
@@ -658,8 +656,8 @@ describe('protection settings never widen', () => {
     const settings = await f.open(f.runtime())
     const access = settings.modelAccess()
     expect(access.allows('row-a', 'gemini-4-carbon')).toBe(true)
-    expect(access.allows('row-a', 'gemini-3.8-flash')).toBe(false)
-    expect(access.allows('row-b', 'gemini-3.8-flash')).toBe(true)
+    expect(access.allows('row-a', 'gemini-4-neon')).toBe(false)
+    expect(access.allows('row-b', 'gemini-4-neon')).toBe(true)
     expect(settings.operator.get().killswitch.accounts).toEqual({ 'row-a': 40 })
     expect(await settings.diagnosticsNotices()).toContain(
       "account_models in antigravity-auth.jsonc can't be used; the last applied value stays in force until it is fixed.",
@@ -676,9 +674,7 @@ describe('protection settings never widen', () => {
     const settings = await f.open(f.runtime())
     await writeFile(f.file, unusable)
     await settings.refresh()
-    expect(settings.modelAccess().allows('row-a', 'gemini-3.8-flash')).toBe(
-      false,
-    )
+    expect(settings.modelAccess().allows('row-a', 'gemini-4-neon')).toBe(false)
     expect(settings.modelAccess().allows('row-a', 'gemini-4-carbon')).toBe(true)
     expect(settings.operator.get().killswitch.accounts).toEqual({ 'row-a': 40 })
   })

@@ -644,7 +644,7 @@ it(
         }
         const sendCount = sends.length
         const original = new Request(
-          'http://127.0.0.1:1234/direct/v1/models/antigravity-gemini-3.8-flash:streamGenerateContent',
+          'http://127.0.0.1:1234/direct/v1/models/antigravity-gemini-4-neon:streamGenerateContent',
           {
             method: 'POST',
             headers: { 'x-goog-api-key': placeholderSecret('google') },
@@ -654,7 +654,7 @@ it(
         const event: GaHttpRequestEvent = {
           sessionID: 'ses_custom_origin',
           kind: 'primary',
-          model: { id: 'antigravity-gemini-3.8-flash', providerID: 'google' },
+          model: { id: 'antigravity-gemini-4-neon', providerID: 'google' },
           request: original,
         }
         await expect(
@@ -678,7 +678,7 @@ it(
         expect(event.request).toBe(original)
       }
       await refuseCustomOrigin()
-      const pool = await dispatch('primary', 'antigravity-gemini-3.8-flash')
+      const pool = await dispatch('primary', 'antigravity-gemini-4-neon')
       expect(pool.status).toBe(200)
       await fixture.step('response.pool.body', () => pool.text())
       expect(localCalls).toBe(1)
@@ -692,7 +692,7 @@ it(
       )
       mode = 'custody'
       await refuseCustomOrigin()
-      const vault = await dispatch('primary', 'antigravity-gemini-3.8-flash')
+      const vault = await dispatch('primary', 'antigravity-gemini-4-neon')
       expect(vault.status).toBe(200)
       expect(
         await fixture.step('response.vault.body', () => vault.text()),
@@ -711,7 +711,7 @@ it(
           code: 412,
           status: 'FAILED_PRECONDITION',
           message:
-            'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+            'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
         },
       })
       expect(sends).toHaveLength(beforeRetired)
@@ -719,7 +719,7 @@ it(
       const title = await dispatch('title', 'host-off-catalog-title')
       expect(title.status).toBe(200)
       await fixture.step('response.title.body', () => title.text())
-      expect(sends.at(-1)?.envelope.model).toBe('gemini-3.8-flash-low')
+      expect(sends.at(-1)?.envelope.model).toBe('gemini-4-neon-low')
       expect(sends.at(-1)?.kind).toBe('title')
     } catch (error) {
       clocks.fail()
@@ -1110,9 +1110,9 @@ for (const scenario of [
           const event: GaHttpRequestEvent = {
             sessionID: 'ses_advisory_source',
             kind: 'primary',
-            model: { id: 'antigravity-gemini-3.8-flash', providerID: 'google' },
+            model: { id: 'antigravity-gemini-4-neon', providerID: 'google' },
             request: new Request(
-              'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-3.8-flash:streamGenerateContent?alt=sse',
+              'https://generativelanguage.googleapis.com/v1beta/models/antigravity-gemini-4-neon:streamGenerateContent?alt=sse',
               {
                 method: 'POST',
                 headers: { 'x-goog-api-key': placeholderSecret('google') },
@@ -1573,7 +1573,7 @@ for (const source of ['cold local', 'unavailable vault'] as const) {
                 code: 412,
                 status: 'FAILED_PRECONDITION',
                 message:
-                  'This Antigravity model is no longer offered. Use Gemini 3.8 Flash, or Claude Sonnet 5.5 or Opus 5.5.',
+                  'This Antigravity model is no longer offered. Use Gemini 4 Neon (antigravity-gemini-4-neon), or Claude Sonnet 5.5 or Opus 5.5.',
               },
             })
           }
@@ -1588,7 +1588,7 @@ for (const source of ['cold local', 'unavailable vault'] as const) {
         // refresh vault credentials, unlike retired selections.
         for (const [kind, modelID] of [
           ['title', 'host-off-catalog-title'],
-          ['primary', 'antigravity-gemini-3.8-flash'],
+          ['primary', 'antigravity-gemini-4-neon'],
         ] as const) {
           const control = await dispatch(kind, modelID)
           expect(control.status).toBe(502)

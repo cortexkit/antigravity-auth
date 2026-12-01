@@ -2747,7 +2747,7 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
                   f.requests.push({
                     kind: 'primary',
                     body: JSON.stringify({
-                      model: 'gemini-3.8-flash',
+                      model: 'gemini-4-neon',
                       request: {
                         contents: [
                           {
@@ -2897,7 +2897,7 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
       f.selected.push(model)
       f.requests.push(
         { kind: 'primary', body: JSON.stringify(wire(model)) },
-        { kind: 'title', body: '{"model":"gemini-3.8-flash-low"}' },
+        { kind: 'title', body: '{"model":"gemini-4-neon-low"}' },
       )
       return f.success as Awaited<ReturnType<GaHarness['run']>>
     }
@@ -2906,14 +2906,11 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
       [...new Set(f.selected.map((model) => model.split('#')[0]))].sort(),
     ).toEqual(
       [
-        'google/antigravity-gemini-4-argon',
         'google/antigravity-gemini-4-carbon',
         'google/antigravity-gemini-4-hydrogen',
         'google/antigravity-gemini-4-neon',
-        'google/antigravity-gemini-3.8-flash',
         'google/antigravity-claude-sonnet-5-5',
         'google/antigravity-claude-opus-5-5',
-        'google/antigravity-gpt-oss-120b-medium',
       ].sort(),
     )
     for (const [id, definition] of Object.entries(
@@ -2931,13 +2928,13 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
     it(`${id} requires two ordered physical attempts and real 400 observations`, async () => {
       const f = fixture()
       f.requests.push(
-        ...['gemini-3.8-flash-low', 'gemini-3.8-flash-medium'].map((model) => ({
+        ...['gemini-4-neon-low', 'gemini-4-neon-medium'].map((model) => ({
           kind: 'title',
           body: JSON.stringify({ model }),
         })),
       )
       f.events.push(
-        ...['gemini-flash-lite-latest', 'antigravity-gemini-3.8-flash'].map(
+        ...['gemini-flash-lite-latest', 'antigravity-gemini-4-neon'].map(
           (model) => ({
             event: 'native.request',
             kind: 'title',
@@ -2955,7 +2952,7 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
           model:
             index === 0
               ? 'gemini-flash-lite-latest'
-              : 'antigravity-gemini-3.8-flash',
+              : 'antigravity-gemini-4-neon',
         })),
       )
       const overflow = loadGaOverflowFixture(resolve('.'), 'gemini')
@@ -2971,10 +2968,10 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
       }
       f.events.push(error)
       if (id === 'title-overflow')
-        f.events.push({ ...error, model: 'antigravity-gemini-3.8-flash' })
+        f.events.push({ ...error, model: 'antigravity-gemini-4-neon' })
       await runGaTitleScenario(f.harness, id)
       expect(f.selected).toEqual(
-        Array(2).fill('google/antigravity-gemini-3.8-flash#medium'),
+        Array(2).fill('google/antigravity-gemini-4-neon#medium'),
       )
       for (const bad of [
         { ...error, bytes: '' },
@@ -3007,7 +3004,7 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
       if (id === 'title-overflow') {
         f.events.push(error, {
           ...error,
-          model: 'antigravity-gemini-3.8-flash',
+          model: 'antigravity-gemini-4-neon',
           contentType: 'text/plain',
         })
         await expect(runGaTitleScenario(f.harness, id)).rejects.toThrow(
@@ -3015,13 +3012,13 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
         )
         f.events[5] = {
           ...error,
-          model: 'antigravity-gemini-3.8-flash',
+          model: 'antigravity-gemini-4-neon',
           bytes: Buffer.from('invented title').toString('base64'),
         }
         await expect(runGaTitleScenario(f.harness, id)).rejects.toThrow(
           'Title refusal bytes or attribution',
         )
-        f.events[5] = { ...error, model: 'antigravity-gemini-3.8-flash' }
+        f.events[5] = { ...error, model: 'antigravity-gemini-4-neon' }
         f.events[3]!.status = 200
         await expect(runGaTitleScenario(f.harness, id)).rejects.toThrow(
           'invented a successful response',

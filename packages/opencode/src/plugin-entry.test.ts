@@ -244,7 +244,7 @@ async function withUnmigratedComposition(
 it('V1 still intercepts the default Google URL', async () => {
   await withUnmigratedComposition(async (send, upstream) => {
     const response = await send(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse',
       { method: 'POST', body: '{"contents":[]}' },
     )
 
@@ -257,7 +257,7 @@ it('V1 still intercepts the default Google URL', async () => {
 it('V1 passes a lookalike proxy URL through unchanged', async () => {
   await withUnmigratedComposition(async (send, upstream, hostAuthReads) => {
     const url =
-      'https://proxy.example.invalid/generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse'
+      'https://proxy.example.invalid/generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse'
     const body = '{"contents":[{"role":"user","parts":[{"text":"proxy"}]}]}'
     const bodyBytes = Array.from(new TextEncoder().encode(body))
     const headers = new Headers({

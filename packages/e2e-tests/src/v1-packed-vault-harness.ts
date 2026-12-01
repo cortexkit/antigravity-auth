@@ -148,7 +148,7 @@ export function assertPackedWire(
   )
   const body = record(JSON.parse(request.body))
   check(body.project === SYNTHETIC_PROJECT, 'Wire project attribution changed')
-  check(body.model === 'gemini-3.8-flash-high', 'Wire model identity changed')
+  check(body.model === 'gemini-4-neon-high', 'Wire model identity changed')
   check(
     body.requestType === 'agent' &&
       body.userAgent === 'antigravity' &&
@@ -599,7 +599,7 @@ export async function runPackedVault(): Promise<PackedVaultReceipt> {
           catalog.exitCode === 0 &&
             catalog.stdout
               .split('\n')
-              .includes('google/antigravity-gemini-3.8-flash'),
+              .includes('google/antigravity-gemini-4-neon'),
           'Packed plugin did not register its catalog',
         )
         check(
@@ -631,7 +631,7 @@ export async function runPackedVault(): Promise<PackedVaultReceipt> {
             '--format',
             'json',
             '--model',
-            'google/antigravity-gemini-3.8-flash',
+            'google/antigravity-gemini-4-neon',
             `Reply with GA_OK_${receipt.nonce}. Primary request nonce: ${receipt.nonce}`,
           ],
           30000,
@@ -674,7 +674,7 @@ export async function runPackedVault(): Promise<PackedVaultReceipt> {
               '--format',
               'json',
               '--model',
-              'google/antigravity-gemini-3.8-flash',
+              'google/antigravity-gemini-4-neon',
               `Reply with GA_OK_${activeNonce}. Primary request nonce: ${activeNonce}`,
             ],
             30000,

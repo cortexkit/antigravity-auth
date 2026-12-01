@@ -11,13 +11,10 @@ The table lists the public picker models from the canonical [model registry](../
 | `antigravity-gemini-4-neon` | `low`, `medium`, `high` (default), `xhigh` | Gemini pool |
 | `antigravity-gemini-4-hydrogen` | `low`, `medium`, `high` (default), `xhigh` | Gemini pool pending bucket evidence |
 | `antigravity-gemini-4-carbon` | `low`, `medium` (default), `high` | Gemini pool until a Carbon quota bucket is observed |
-| `antigravity-gemini-4-argon` | `low`, `medium` (default), `high` | Per-model readings; whether usage shares a weekly quota allowance with other models, and which allowance, is unverified |
-| `antigravity-gemini-3.8-flash` | `low`, `medium`, `high` | `gemini-flash` |
 | `antigravity-claude-sonnet-5-5` | `low`, `medium`, `high` | `claude` |
 | `antigravity-claude-opus-5-5` | `low`, `medium`, `high` | `claude` |
-| `antigravity-gpt-oss-120b-medium` | — | `gpt-oss` |
 
-The catalog uses a [model-list projection](../../../test-fixtures/agy-cli-1.3.5/server-model-catalog.json) of the official Antigravity CLI 1.3.5 `fetchAvailableModels` server response; see the [redacted capture's provenance](../../../test-fixtures/agy-cli-1.3.5/README.md). Carbon's three routes were added from the [CLI 1.5.5 server-map projection](../../../test-fixtures/agy-cli-1.5.5/carbon-model-metadata.json), read on November 10, 2026. Gemini 3.8 Flash Cyber is absent from that catalog and is not exposed. Gemini 3.5 Flash Lite is a helper route, not a public picker entry; Gemini 3.5 Flash Cyber remains restricted to the limited-access CodeMender pilot. Catalog presence does not prove live entitlement.
+The catalog follows the Antigravity server model list. The [CLI 1.3.5 capture](../../../test-fixtures/agy-cli-1.3.5/README.md) records earlier catalog metadata, and the [CLI 1.5.5 server-map projection](../../../test-fixtures/agy-cli-1.5.5/carbon-model-metadata.json) records Carbon's three routes as of November 10, 2026. Catalog presence does not prove live entitlement.
 
 ## Claude 5.5
 
@@ -77,45 +74,31 @@ each thinking longer than the one below. The server does not name the level it
 served, so thinking depth is the evidence.
 Hydrogen stays on the ordinary Gemini quota pool.
 
-The grouped `antigravity-gemini-3.8-flash`, `antigravity-gemini-4-argon` and
-`antigravity-gemini-4-carbon` entries expose low, medium and high variants.
-These selectors retain the
-plugin's family-specific routing; do not infer a wire model or token budget solely
-from the variant's display name.
-
-Gemini 4 Carbon defaults to medium and advertises the same 1,048,576-token
-context as Argon, with 262,144 output tokens; a caller's output cap still wins.
+Gemini 4 Carbon offers low, medium (default) and high variants, with a
+1,048,576-token context and 262,144 output tokens; a caller's output cap still wins.
 The [native CLI 1.5.5 Low capture](../../../test-fixtures/agy-cli-1.5.5/native-carbon-low.json)
 observes `thinkingLevel: "LOW"`, `includeThoughts: true`, no thinking budget and
-no `toolConfig`. MEDIUM/HIGH use the server-map enums and follow Argon's tier
-mapping and toolConfig omission; those two efforts are inferred, not captured.
+no `toolConfig`. MEDIUM/HIGH use the server-map enums and the same `toolConfig`
+omission; those two efforts are inferred, not captured.
 Carbon counts against the ordinary Gemini quota pool until a Carbon bucket is
 observed; no Carbon-specific allowance is assumed.
 
-Gemini 4 Argon requires **Google AI Ultra** and defaults to medium, matching the
-official CLI. It sends an uppercase thinking level with no thinking budget and
-defaults to 65,536 output tokens; a caller's output cap still wins. Only LOW is
-captured on the wire; MEDIUM/HIGH follow catalog levels 2/3 in `test-fixtures/agy-cli-1.3.5/argon-model-metadata.json` and are unverified live.
-The native LOW request omits toolConfig. The adapter applies that omission to the
-whole Argon family; MEDIUM/HIGH omission remains unverified live.
-
-Argon's remaining quota and reset time are reported per model. It is unverified whether Argon uses the same weekly quota allowance as other models, or which shared weekly allowance would apply.
-
-Gemini 3.1 Pro, Gemini 3.5/3.6/3.7 Flash and `gemini-pro-agent` were withdrawn by
-Antigravity. Grouped and native tier selectors refuse without aliases or
-redirects. Use Gemini 3.8 Flash instead. Historical transcripts remain readable.
+Antigravity withdrew Gemini 3.1 Pro, Gemini 3.5 through 3.8 Flash, Gemini 4 Argon,
+GPT-OSS 120B and `gemini-pro-agent`. The plugin refuses grouped and native tier
+selectors before sending, without redirecting the request. Select Gemini 4 Neon
+instead. Historical transcripts remain readable.
 The Gemini 3.5 Flash routes left the server model map on November 6, 2026;
 the helper routes `gemini-3-flash` and `gemini-3.5-flash-lite` are not retired.
 
 ```bash
-opencode run "Hello" --model=google/antigravity-gemini-3.8-flash --variant=medium
+opencode run "Hello" --model=google/antigravity-gemini-4-neon --variant=medium
 ```
 
 ## Explicit tier names
 
 The resolver also accepts native tier-suffixed names, including
 `antigravity-claude-opus-5-5-low`, `antigravity-claude-sonnet-5-5-high` and
-`antigravity-gemini-3.8-flash-medium`. The grouped catalog entries with variants
+`antigravity-gemini-4-neon-medium`. The grouped catalog entries with variants
 are the normal picker interface.
 
 The catalog uses the official CLI server model-list evidence linked above, with

@@ -1,6 +1,6 @@
 # Architecture
 
-antigravity-auth lets OpenCode and Pi send model requests through Google's Antigravity backend, the service behind Google's `agy` CLI. Antigravity serves Gemini, Claude and GPT-OSS models through one Gemini-shaped API, billed against each Google account's Antigravity quota. The plugin signs requests with Google accounts, builds the exact request shape the `agy` CLI sends, picks an account for each request, and turns Antigravity's stream back into what the host expects.
+antigravity-auth lets OpenCode and Pi send model requests through Google's Antigravity backend, the service behind Google's `agy` CLI. Antigravity serves Gemini and Claude models through one Gemini-shaped API, billed against each Google account's Antigravity quota. The plugin signs requests with Google accounts, builds the exact request shape the `agy` CLI sends, picks an account for each request, and turns Antigravity's stream back into what the host expects.
 
 It runs in three hosts from three npm packages:
 
@@ -8,7 +8,7 @@ It runs in three hosts from three npm packages:
 - **Pi**, from `@cortexkit/pi-antigravity-auth` (`packages/pi`).
 - Both depend on `@cortexkit/antigravity-auth-core` (`packages/core`): account handling, OAuth, the raw transport, request transforms, quota and the model catalog. Core never imports a host SDK.
 
-All three register under the host's `google` provider (`ANTIGRAVITY_PROVIDER_ID` in `packages/core/src/constants.ts`). The models the plugin serves are named `antigravity-…`, for example `google/antigravity-gemini-3.8-flash`.
+All three register under the host's `google` provider (`ANTIGRAVITY_PROVIDER_ID` in `packages/core/src/constants.ts`). The models the plugin serves are named `antigravity-…`, for example `google/antigravity-gemini-4-neon`.
 
 ## Terms
 
@@ -54,7 +54,7 @@ flowchart LR
 - orders the payload keys as the CLI does;
 - appends a `[Continue]` user turn when the history ends on a model turn, because Antigravity rejects that, except for a Gemini model turn containing only function responses: that continuation ends on the function responses to copy agy CLI 1.5.8.
 
-Title requests for a model the plugin doesn't serve go to `gemini-3.8-flash-low`.
+Title requests for a model the plugin doesn't serve go to `gemini-4-neon-low`.
 
 **Transport.** `packages/core/src/agy-transport.ts` is a raw HTTP/1.1 TLS client (direct or through an HTTPS proxy), because Antigravity checks header order and serialization that `fetch` doesn't control. It has a 180 s response-header deadline and a 180 s idle deadline that resets on every byte. The engine adds a 600 s pre-response deadline across all attempts (`packages/core/src/pre-response-deadline.ts`). Content tries the daily host, then production (`ANTIGRAVITY_ENDPOINT_FALLBACKS`); quota reads use only the daily host, because the two hosts can report different Gemini pools.
 

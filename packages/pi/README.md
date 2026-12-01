@@ -69,32 +69,24 @@ mode. An entry that no longer matches the marker is left unchanged.
 The extension registers the Antigravity model catalog under the
 `google` provider, including:
 
-- `antigravity-gemini-3.8-flash`
-- `antigravity-gemini-4-argon`
 - `antigravity-gemini-4-carbon`
 - `antigravity-gemini-4-hydrogen`
 - `antigravity-gemini-4-neon`
 - `antigravity-claude-sonnet-5-5`
 - `antigravity-claude-opus-5-5`
-- `antigravity-gpt-oss-120b-medium`
 
 Claude 5.5 supports low, medium and high effort, a 1,000,000-token context and
 128,000-token output limit. Retired Claude 4.6 requests refuse before credential
 acquisition or transport; they are not redirected to 5.5.
-Gemini 3.1 Pro, Gemini 3.5/3.6/3.7 Flash and `gemini-pro-agent` were withdrawn by
-Antigravity. Their grouped and native tier selectors also refuse before
-credential acquisition or transport, without aliases; history stays readable.
-
-Gemini 4 Argon requires **Google AI Ultra** and supports low, medium and high
-effort (medium by default), with 1,048,576 context and 65,536 output tokens.
-It uses Antigravity only. Argon's per-model remaining quota and reset time are
-reported separately because the redacted quota summary does not identify an
-Argon weekly shared-quota bucket; weekly pool attribution remains unverified.
+Antigravity withdrew Gemini 3.1 Pro, Gemini 3.5 through 3.8 Flash, Gemini 4 Argon,
+GPT-OSS 120B and `gemini-pro-agent`. The plugin refuses grouped and native tier
+selectors before credential acquisition or transport. Select Gemini 4 Neon
+instead. Historical transcripts remain readable.
 
 Gemini 4 Carbon supports low, medium and high effort (medium by default), with
 1,048,576 context and 262,144 output tokens. Its native CLI 1.5.5 Low capture
 uses an uppercase thinking level without a thinking budget or `toolConfig`;
-Medium/High follow Argon's tier mapping and are inferred, not captured.
+Medium/High are inferred from the server map, not captured on the wire.
 Carbon counts against the ordinary Gemini pool until a Carbon quota bucket is observed.
 
 Gemini 4 Hydrogen requires Pro or Ultra in Google Antigravity and supports low,
@@ -111,11 +103,10 @@ Gemini 4 Neon supports low, medium, high (default) and xhigh effort, with
 as it does for Hydrogen. Neon uses the ordinary Gemini quota pool. High is the
 default, as in the Antigravity app; Google's model page lists Medium instead.
 
-GPT-OSS has a fixed Medium tier and does not offer adjustable thinking levels.
 Pi accepts image inputs for supporting models, but the Antigravity catalog does
 not offer image generation.
 
-Select a model with `/model` or `pi -m google/antigravity-gemini-3.8-flash`.
+Select a model with `/model` or `pi -m google/antigravity-gemini-4-neon`.
 
 ## Configuration
 

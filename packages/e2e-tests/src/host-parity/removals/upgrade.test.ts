@@ -160,7 +160,7 @@ test('Pi contributes text-output models with image input, not image-generation m
 
 const retired = 'gemini-3.1-flash-image'
 const remaining = 'gemini-4-carbon'
-const excluded = 'gemini-4-argon'
+const excluded = 'gemini-4-neon'
 const lists = { mixed: [remaining, retired], 'retired-only': [retired] }
 
 function assertAccountRestriction(

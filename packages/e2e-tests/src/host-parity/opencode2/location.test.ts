@@ -5,7 +5,7 @@ import { Environment } from '../environment.ts'
 import { candidate, sse } from '../fixtures.ts'
 import { openCode1, openCode2 } from '../open-code.ts'
 
-const main = conversation('location-thinking', { model: models.flash })
+const main = conversation('location-thinking', { model: models.neonMedium })
 const thought = 'Check the arithmetic before answering.'
 const response =
   (text = thought) =>
