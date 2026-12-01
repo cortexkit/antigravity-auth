@@ -1,15 +1,15 @@
 {
-  "version": "0.62.1",
+  "version": "0.62.2",
   "artifactStatus": "published",
-  "archiveBytes": 537887,
-  "shasum": "c0ad509dd5d11654e405cc9e813b761709ce7e1b",
-  "sha256": "9b88da2015bbebea98d78d016d06207f63f32a72319063fa2c0b2cb193b78136",
-  "sri": "sha512-qJG2g11C+ojNkxO7JnYgJzMS7li18vI7TIBD7MuuQ+5qQPwPpM1KM/kQP/LZtCcKS21KwRRP2UBumlakW2Y+5w==",
-  "manifestSha256": "14c6856bfb7122413e7e6679ec3160ba32405827e3100d616e88c50ca0a941f5",
+  "archiveBytes": 537958,
+  "shasum": "12b4048850017a3ca8528a4e62890248c1199d44",
+  "sha256": "3cf2f0b25aa2afc187eb9ab19a5bb34c9fa47b4655494389556e03678d50d408",
+  "sri": "sha512-zlHO5xzD1NZpJ0oSre67PbDF7UVTW+sRBGk1hb2ZhLavRp1ewW4lkM1/fUfdHe5MuklY0dm376zAcfLG1oQXbQ==",
+  "manifestSha256": "7f6f3617722672ce006da1b67ef7d77c34a1aace86139cd767634fde0dc0ccea",
   "inventorySha256": "fa2f1e938c073169887e1b8d647fc4db66e01be951ffbf31cd57cb943190d20b",
   "licenseSha256": "bf737fd6a5d9da55873eb7ea481fd9e875bcfefc13ed42766a1964c6040c5581",
   "canonicalFiles": 256,
-  "canonicalBytes": 1572730,
+  "canonicalBytes": 1573047,
   "publicRoots": {
     "./rpc": {
       "types": "./dist/rpc/index.d.ts",
@@ -264,8 +264,8 @@
     ],
     [
       "claustrum/custody.js",
-      53129,
-      "63dc436c8a422c535b7fd5afdc25a2fa9ed85b514816e60ad346aa6684e8e384"
+      53446,
+      "456f0c533a246cbfb684dbbbefd3a811f4b6e8a7ab7e2daf4e1353f6450392ad"
     ],
     [
       "claustrum/enrollment.d.ts",

@@ -742,6 +742,11 @@ export class ClaustrumScopedCustody {
         try {
             const attempt = await this.#authorizeFromVault({ credentialId, credentialType, accountIdentity }, token, kept !== undefined, signal);
             this.#check(signal);
+            const current = this.#kept.get(credentialId);
+            // An older read can still serve its caller without replacing a newer
+            // receipt or changing its queued usage ownership.
+            if (current && current.attempt.recordVersion > attempt.recordVersion)
+                return attempt;
             this.#kept.set(credentialId, { attempt, routeId, since: null });
             // Preserve queued usage across repeated sends for the same binding, but
             // discard it if a new authorization serves a different account, even

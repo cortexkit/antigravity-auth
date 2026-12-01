@@ -5,10 +5,10 @@ import { loadCommonAuthStoreModules } from '@cortexkit/antigravity-auth-core'
 
 const PIN = {
   package: '@cortexkit/common-auth',
-  version: '0.62.1',
+  version: '0.62.2',
   artifactStatus: 'published',
   tarballSha256:
-    '9b88da2015bbebea98d78d016d06207f63f32a72319063fa2c0b2cb193b78136',
+    '3cf2f0b25aa2afc187eb9ab19a5bb34c9fa47b4655494389556e03678d50d408',
 } as const
 
 async function filesBelow(root: string, dir: string): Promise<string[]> {

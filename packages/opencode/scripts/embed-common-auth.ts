@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.62.1.tgz'
-export const producerVersion = '0.62.1'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.62.2.tgz'
+export const producerVersion = '0.62.2'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 537887,
-  shasum: 'c0ad509dd5d11654e405cc9e813b761709ce7e1b',
-  sha256: '9b88da2015bbebea98d78d016d06207f63f32a72319063fa2c0b2cb193b78136',
-  sri: 'sha512-qJG2g11C+ojNkxO7JnYgJzMS7li18vI7TIBD7MuuQ+5qQPwPpM1KM/kQP/LZtCcKS21KwRRP2UBumlakW2Y+5w==',
+  archiveBytes: 537958,
+  shasum: '12b4048850017a3ca8528a4e62890248c1199d44',
+  sha256: '3cf2f0b25aa2afc187eb9ab19a5bb34c9fa47b4655494389556e03678d50d408',
+  sri: 'sha512-zlHO5xzD1NZpJ0oSre67PbDF7UVTW+sRBGk1hb2ZhLavRp1ewW4lkM1/fUfdHe5MuklY0dm376zAcfLG1oQXbQ==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -248,8 +248,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/custody.js',
-    53129,
-    '63dc436c8a422c535b7fd5afdc25a2fa9ed85b514816e60ad346aa6684e8e384',
+    53446,
+    '456f0c533a246cbfb684dbbbefd3a811f4b6e8a7ab7e2daf4e1353f6450392ad',
   ],
   [
     'claustrum/enrollment.d.ts',
@@ -1594,7 +1594,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    '14c6856bfb7122413e7e6679ec3160ba32405827e3100d616e88c50ca0a941f5'
+    '7f6f3617722672ce006da1b67ef7d77c34a1aace86139cd767634fde0dc0ccea'
   )
     throw new Error('publication: manifest bytes')
 }
