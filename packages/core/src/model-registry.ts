@@ -348,7 +348,9 @@ export function isRetiredAgyModel(model: string): boolean {
       /^gemini-3\.1-pro(?:-(?:low|high))?$/.test(route) ||
       /^gemini-3\.5-flash(?:-(?:low|medium|high|extra-low))?$/.test(route) ||
       /^gemini-3\.[67]-flash(?:-(?:low|medium|high|tiered))?$/.test(route) ||
-      /^(?:gemini-3\.8-flash|gemini-4-argon|gpt-oss-120b)(?:-|$)/.test(route) ||
+      // resolveModelWithTier recognizes this family by prefix for old transcripts.
+      route.startsWith('gemini-3.8-flash') ||
+      /^(?:gemini-4-argon|gpt-oss-120b)(?:-|$)/.test(route) ||
       route === 'gemini-3-flash-agent' ||
       route === 'gemini-pro-agent') &&
     !Object.hasOwn(AGY_NATIVE_MODEL_DEFINITIONS, route)

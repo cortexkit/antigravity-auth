@@ -364,7 +364,7 @@ describe('server catalog authority', () => {
     for (const [family, suffixes] of [
       [
         'gemini-3.8-flash',
-        ['', '-low', '-medium', '-high', '-tiered', '-cyber'],
+        ['', '-low', '-medium', '-high', '-tiered', '-cyber', 'preview'],
       ],
       ['gemini-4-argon', ['', '-low', '-medium', '-high']],
       ['gpt-oss-120b', ['', '-medium']],
