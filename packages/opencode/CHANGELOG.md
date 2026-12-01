@@ -1,17 +1,13 @@
 # Changelog
 
-## Unreleased
-
-- When two OpenCode processes start at the same moment on Windows, the second no longer gives up on a brief file-lock conflict.
-- Updated the shared library to common-auth 0.61.1.
-
-## [3.2.7] - 2026-11-30
+## [3.2.8] - 2026-12-01
 
 - `store relocate --offline --yes` now finishes an interrupted move after the old store starts pointing to the state folder, without changing the old store (issue #124, thanks @iceteaSA).
 - OpenCode no longer switches accounts early based on a quota reading from a window that has already reset (issue #124, thanks @iceteaSA).
 - When an OpenCode project closes, pending vault saves share a two-second deadline, and OpenCode reports any saves it could not confirm (issue #124, thanks @iceteaSA).
 - When the vault can't be reached or hasn't granted an account, Antigravity Auth now refuses at once and no longer marks your Google accounts as failing.
-- Updated the shared library to common-auth 0.61.0. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.
+- When two OpenCode processes start at the same moment on Windows, the second no longer gives up on a brief file-lock conflict.
+- Updated the shared library to common-auth 0.61.1. During a vault outage, one waiting request tries the vault and the others refuse at once instead of all waiting.
 
 ## [3.2.6] - 2026-11-30
 
