@@ -2466,7 +2466,7 @@ describe('GA composed request context', () => {
         expect(await response.text()).toContain('transport reached')
         expect(sends).toHaveLength(1)
         expect(sends.map((send) => send.kind)).toEqual(['primary'])
-        expect(sends[0]?.envelope.model).toBe('gemini-4-neon-medium')
+        expect(sends[0]?.envelope.model).toBe('gemini-4-neon-high')
       } finally {
         await location.dispose()
         ownership.clear()

@@ -1086,7 +1086,7 @@ describe('GA location pool login', () => {
           sessionID: 'next',
           parentSessionID: null,
           kind: 'generate',
-          modelID: 'antigravity-gemini-3.8-flash',
+          modelID: 'antigravity-gemini-4-neon',
           variant: null,
           url: 'https://example.test',
           body: '{}',

@@ -7,7 +7,7 @@ import {
   subjects,
 } from './cases.ts'
 import { excepts } from './exceptions.ts'
-import { maskedFields, type Wire } from './fixtures.ts'
+import { bodyOf, maskedFields, type Wire } from './fixtures.ts'
 import {
   baseCommit,
   type Captured,
@@ -58,6 +58,28 @@ async function readKnown(): Promise<Map<string, KnownFailure>> {
   return known
 }
 
+function neonMediumRevision(wire: Wire): Wire {
+  const body = bodyOf(wire) as {
+    model: string
+    request: {
+      labels: { model_enum: string }
+      generationConfig: { maxOutputTokens: number }
+    }
+  }
+  if (
+    body.model !== 'gemini-3.8-flash-medium' ||
+    body.request.labels.model_enum !== 'MODEL_PLACEHOLDER_M319' ||
+    body.request.generationConfig.maxOutputTokens !== 65536
+  )
+    throw new Error('D11 requires the frozen Flash Medium request')
+  body.model = 'gemini-4-neon-medium'
+  body.request.labels.model_enum = 'MODEL_PLACEHOLDER_M533'
+  body.request.generationConfig.maxOutputTokens = 262144
+  const json = JSON.stringify(body)
+  const chunk = `${Buffer.byteLength(json).toString(16)}\r\n${json}\r\n0\r\n\r\n`
+  return { ...wire, bodyBase64: Buffer.from(chunk).toString('base64') }
+}
+
 export function admittedCapture(
   input: Conversation,
   subject: Subject,
@@ -76,6 +98,13 @@ export function admittedCapture(
   if (digest(prior) === digest(revision.wire))
     throw new Error(
       `Capture revision for ${input.id}/${subject} changes no bytes`,
+    )
+  if (
+    revision.ledger === 'request-wire:D11' &&
+    digest(prior.map(neonMediumRevision)) !== digest(revision.wire)
+  )
+    throw new Error(
+      `D11 changes more than the Flash Medium route and limits for ${input.id}/${subject}`,
     )
   return revision.wire
 }

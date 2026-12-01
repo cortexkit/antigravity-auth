@@ -41,7 +41,7 @@ Pre-commit [hooks](../../../lefthook.yml) run Biome on changed code/config. CI a
 
 The [released-host contract](opencode2-ga-2.0.22-contract.md) describes retained controls and pin/containment requirements. Native evidence must include actual host-run results and the exact tested commit; listing commands, source assertions, or historical packed bytes is not a passing native result. Use the existing Docker or offline-native runner, which checks isolation and process ownership before host execution. No native run is claimed by this guide.
 
-Live model scripts are under `packages/opencode/script/`, using fixtures under `test-fixtures/`. Keep tokens, account files, raw request/response dumps, and internal evidence out of tracked documentation. Model evidence is narrower than complete wire parity: [Argon LOW is captured, MEDIUM/HIGH remain unverified live](MODEL-VARIANTS.md#gemini).
+Live model scripts are under `packages/opencode/script/`, using fixtures under `test-fixtures/`. Keep tokens, account files, raw request/response dumps, and internal evidence out of tracked documentation. See [model variants](MODEL-VARIANTS.md#gemini) for which thinking settings are captured and which are inferred.
 
 ## OpenCode 1 shutdown
 

@@ -110,7 +110,7 @@ function canonicalReportIds(value: unknown) {
 }
 
 const ledger =
-  /^(?:request-wire:D[1-9]|request-wire:D10|response-errors:D(?:[1-9]|1[0-3])|accounts-features:D[1-9])$/
+  /^(?:request-wire:D(?:[1-9]|1[01])|response-errors:D(?:[1-9]|1[0-3])|accounts-features:D[1-9])$/
 export const isLedgerRow = (value: unknown): value is string =>
   typeof value === 'string' && ledger.test(value)
 
@@ -139,6 +139,8 @@ export function caseLedger(input: Conversation): string | undefined {
   if (input.id.includes('tool-result image')) return 'request-wire:D8'
   if (input.id.includes('thinking key')) return 'request-wire:D9'
   if (input.id.endsWith('xhigh')) return 'accounts-features:D1'
+  if (input.id === 'plain chat' || input.id === 'user image')
+    return 'request-wire:D11'
   return undefined
 }
 

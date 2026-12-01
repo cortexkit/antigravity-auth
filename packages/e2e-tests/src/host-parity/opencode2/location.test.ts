@@ -29,6 +29,8 @@ const cacheConfig = {
 const session = 'colliding-location-session'
 
 test('OpenCode 2 shows thinking once in each location even when host session ids collide', async () => {
+  // The shared registry still accepts this Gemini 3 helper, so the stream caches signatures and deduplicates thinking.
+  const main = conversation('location-thinking', { model: 'gemini-3-flash' })
   const environment = new Environment(response())
   const locations: Awaited<ReturnType<typeof openCode2>>[] = []
   try {
@@ -77,6 +79,8 @@ test('OpenCode 2 shows thinking once in each location even when host session ids
 })
 
 test('OpenCode 1 still shows identical thinking once per interceptor session', async () => {
+  // The shared registry still accepts this Gemini 3 helper, so the stream deduplicates thinking.
+  const main = conversation('location-thinking', { model: 'gemini-3-flash' })
   const controlThought = 'Check the arithmetic on OpenCode 1.'
   const environment = new Environment(response(controlThought))
   const host = await openCode1(environment, 'local', main)

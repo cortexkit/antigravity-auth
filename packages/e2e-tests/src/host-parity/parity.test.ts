@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 import { requestCases, subjects } from './cases.ts'
 import { bodyOf, epoch } from './fixtures.ts'
-import { admittedCapture, checkCorpus } from './gate.ts'
+import { admittedCapture, type CaptureRevision, checkCorpus } from './gate.ts'
 import {
   baseCommit,
+  type Captured,
   caseKey,
   compareFields,
   digest,
@@ -88,6 +89,31 @@ test('the gate rejects a stale or changed known failure by exact field', () => {
     `${name} passes now: remove the known failure`,
   ])
   expect(check({ terminal: [['failure:deadline']] })[0]).toContain(name)
+})
+
+test('the retirement revision cannot change a request target', async () => {
+  const input = requestCases.find(({ id }) => id === 'plain chat')!
+  const key = caseKey(input.id, 'opencode1', 'local')
+  const originals: Record<string, Captured> = await Bun.file(
+    new URL('./request-oracles.json', import.meta.url),
+  ).json()
+  const revisions: Record<string, CaptureRevision> = await Bun.file(
+    new URL('./request-revisions.json', import.meta.url),
+  ).json()
+  const frozen = originals[key]!.wire!
+  const revision = revisions[key]!
+  expect(admittedCapture(input, 'opencode1', frozen, revision)).toEqual(
+    revision.wire,
+  )
+  expect(() =>
+    admittedCapture(input, 'opencode1', frozen, {
+      ...revision,
+      wire: revision.wire.map((shot) => ({
+        ...shot,
+        target: 'https://other.invalid/',
+      })),
+    }),
+  ).toThrow('D11 changes more than the Flash Medium route and limits')
 })
 
 test('the cited legacy attachment layout still pins image bytes, MIME and text', () => {

@@ -8508,7 +8508,7 @@ describe('retired Claude admission', () => {
           })
           expect(
             body.error.message.replace(
-              /Gemini 4 Neon|Claude Sonnet 5\.5|Opus 5\.5/g,
+              /Gemini 4 Neon \(antigravity-gemini-4-neon\)|Claude Sonnet 5\.5|Opus 5\.5/g,
               '',
             ),
           ).not.toMatch(/\d/)

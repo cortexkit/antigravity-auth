@@ -143,6 +143,6 @@ test('the public host limits distinguish native Google ownership, recovery, and 
     'OpenCode 1 cannot pass xhigh to the plugin',
   )
   expect(await read('packages/pi/README.md')).toContain(
-    'GPT-OSS has a fixed Medium tier',
+    'Pi preserves XHigh for Neon',
   )
 })

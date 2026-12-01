@@ -4274,7 +4274,7 @@ function publicGaModel(family: 'gemini' | 'claude' = 'gemini'): string {
   const id = ids.find((candidate) =>
     family === 'claude'
       ? candidate.includes('claude') && candidate.includes('sonnet')
-      : candidate.includes('gemini') && candidate.endsWith('-flash'),
+      : candidate === 'antigravity-gemini-4-neon',
   )
   requireCondition(id, `Public catalog has no ${family} test model`)
   return `google/${id}`

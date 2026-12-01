@@ -8,7 +8,7 @@
 
 ## Overview
 
-Antigravity is Google's **Unified Gateway API** for accessing multiple AI models (Claude, Gemini, GPT-OSS) through a single, consistent Gemini-style interface. It is NOT the same as Vertex AI's direct model APIs.
+Antigravity is Google's **Unified Gateway API** for accessing AI models through a single, consistent Gemini-style interface. It is NOT the same as Vertex AI's direct model APIs.
 
 ### Key Characteristics
 

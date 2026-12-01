@@ -2884,7 +2884,7 @@ describe('GA native oracle fixtures (synthetic records, not native proof)', () =
       else await runGaCoreScenario(f.harness, 'terminal-frame')
     }
   })
-  it('keeps all eight public IDs and every enabled catalog variant with deliberate off-catalog titles', async () => {
+  it('keeps all five public IDs and every enabled catalog variant with deliberate off-catalog titles', async () => {
     const f = fixture()
     f.harness.run = async (model) => {
       const config = JSON.parse(

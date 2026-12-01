@@ -11,8 +11,8 @@
 > Google.
 
 Google Antigravity OAuth extension for [pi](https://github.com/earendil-works/pi-mono).
-Authenticate with your Google account and use supported Gemini, Claude, and
-GPT-OSS models through Antigravity.
+Authenticate with your Google account and use supported Gemini and Claude models
+through Antigravity.
 
 ## Install
 
