@@ -2147,7 +2147,9 @@ describe('GA composed transport', () => {
         expect(vault.gets.length).toBeGreaterThan(2)
         expect(vault.reports).toHaveLength(0)
       } finally {
-        await location.dispose()
+        // Disposing the location can report unsaved state during an outage, so restore the vault first.
+        vault.reachable()
+        await clock.drive(location.dispose())
       }
     },
   )
