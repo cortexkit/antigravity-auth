@@ -298,6 +298,43 @@ test('Pi custody sends without a routing accessor or a report', async () => {
   }
 })
 
+test('Pi custody never asks routing to select an account', async () => {
+  // Pi serves its one bound login, so it never waits for routing's pick.
+  const env = new Environment()
+  const key = Symbol.for('cortexkit.routing')
+  const original = Reflect.getOwnPropertyDescriptor(globalThis, key)
+  const asks: unknown[] = []
+  Reflect.defineProperty(globalThis, key, {
+    configurable: true,
+    value: () => ({
+      accountFor(ask: unknown) {
+        asks.push(ask)
+        return {
+          refused: {
+            code: 'account_selection_refused',
+            routing_code: 'account_selection_unavailable',
+            retry_after_secs: 30,
+          },
+        }
+      },
+      report() {},
+    }),
+  })
+  const pi = await piAdapter(env, 'vault', false)
+  try {
+    expect((await pi.run(input, 'no-selection-wait')).terminal).toEqual([
+      'stop',
+    ])
+    expect(asks).toEqual([])
+    expect(env.physicalSends).toHaveLength(1)
+  } finally {
+    if (original) Reflect.defineProperty(globalThis, key, original)
+    else Reflect.deleteProperty(globalThis, key)
+    await pi.dispose()
+    await env.dispose()
+  }
+})
+
 test('Pi refuses a failed native refresh without writing the login slot', async () => {
   const env = new Environment()
   const pi = await piAdapter(env, 'local', false)

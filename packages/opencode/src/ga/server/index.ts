@@ -49,6 +49,7 @@ import {
   InvalidOutputResendFailure,
   isCanonicalGoogleOrigin,
   resolveRetryMetadata,
+  responseRefusal,
 } from '@cortexkit/antigravity-auth-core/engine'
 import type { Model, Plugin } from '@opencode/plugin'
 import type { ProviderEditor } from '@opencode/plugin/promise/provider'
@@ -432,6 +433,19 @@ export interface GaLoopbackBridgeOptions {
   onError?: (message: string) => void
 }
 
+/**
+ * The shared executor answers an account wait or an expired sign-in with the
+ * Google-shaped refusal that OpenCode 1 and Pi show. OpenCode 2 instead gets
+ * the runner error body that Thalamus reads to show the run's state.
+ */
+async function gaRunnerRefusal(upstream: Response): Promise<Response> {
+  const refusal = responseRefusal(upstream)
+  if (!refusal || !ENGINE_REFUSALS[refusal.id].openCode2.runnerProviderCode)
+    return upstream
+  await upstream.body?.cancel().catch(() => {})
+  return engineRefusalResponse(refusal.id, {}, 'openCode2')
+}
+
 /** The HTTP error answer for a terminal failure before upstream headers. */
 export function gaPreHeaderFailureResponse(
   error: unknown,
@@ -636,6 +650,7 @@ export async function startGaLoopbackBridge(
         acknowledge = undefined
         upstream = gaPreHeaderFailureResponse(error, report)
       }
+      upstream = await gaRunnerRefusal(upstream)
       await pipeResponse(
         upstream,
         response,

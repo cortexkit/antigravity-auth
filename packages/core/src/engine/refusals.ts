@@ -1,9 +1,28 @@
 import { HostRefusalError } from '../host-failure.ts'
 import { RETIRED_AGY_MODEL_MESSAGE } from '../model-registry.ts'
 import { PRE_RESPONSE_TIMEOUT_MESSAGE } from '../pre-response-deadline.ts'
+import { ROUTING_REFUSED_MESSAGE } from './retry-metadata.ts'
 
 const jsonHeaders = { 'content-type': 'application/json' } as const
 const gaHeaders = { ...jsonHeaders, 'x-should-retry': 'false' } as const
+
+/**
+ * Ends a turn that waited for routing to select an account and gave up.
+ * It must equal common-auth's `SELECTION_WAIT_ENDED_MESSAGE` byte for byte:
+ * Thalamus recognises the whole text as an account wait.
+ */
+export const SELECTION_WAIT_ENDED_MESSAGE =
+  'No account is available yet. The wait for an account ended; send the message again to keep waiting.'
+
+/**
+ * Ends a turn whose only usable account needs a new sign-in. It must equal
+ * common-auth's `SIGN_IN_REQUIRED_MESSAGE` byte for byte, for the same reason.
+ */
+export const SIGN_IN_REQUIRED_MESSAGE =
+  'The account for this agent needs a new sign-in. Sign in again, then send the message again.'
+
+/** Thalamus's runner reads these codes from an OpenCode 2 runner error body. */
+type RunnerProviderCode = 'account_selection_refused' | 'auth_required'
 
 function refusal<Id extends string>(
   id: Id,
@@ -14,6 +33,11 @@ function refusal<Id extends string>(
     rpcStatus?: string
     late?: boolean
     aborted?: boolean
+    /**
+     * Answer OpenCode 2 with a 400 runner error carrying this code instead of
+     * the Google-shaped error body, so Thalamus can show the run's state.
+     */
+    runnerProviderCode?: RunnerProviderCode
   } = {},
 ) {
   return {
@@ -25,9 +49,10 @@ function refusal<Id extends string>(
       late: options.late ?? false,
     },
     openCode2: {
-      status,
+      status: options.runnerProviderCode ? 400 : status,
       headers: gaHeaders,
       late: options.late ?? false,
+      runnerProviderCode: options.runnerProviderCode,
     },
     pi: { event: 'error', stopReason: options.aborted ? 'aborted' : 'error' },
     rpcStatus:
@@ -147,6 +172,22 @@ export const ENGINE_REFUSALS = {
     413,
     { rpcStatus: 'INVALID_ARGUMENT' },
   ),
+  // Routing has no account it can select for a session that holds none yet,
+  // and the wait for one ended. Nothing was sent.
+  account_wait: refusal('account_wait', SELECTION_WAIT_ENDED_MESSAGE, 412, {
+    runnerProviderCode: 'account_selection_refused',
+  }),
+  // Routing refused to select an account for this request. Nothing was sent.
+  account_selection_refused: refusal(
+    'account_selection_refused',
+    ROUTING_REFUSED_MESSAGE,
+    412,
+    { runnerProviderCode: 'account_selection_refused' },
+  ),
+  // Routing's only usable account needs a new sign-in. Nothing was sent.
+  sign_in_required: refusal('sign_in_required', SIGN_IN_REQUIRED_MESSAGE, 412, {
+    runnerProviderCode: 'auth_required',
+  }),
 } as const
 
 export type EngineRefusalId = keyof typeof ENGINE_REFUSALS
@@ -239,6 +280,23 @@ export function engineRefusalResponse(
   const error = new EngineRefusalError(id, details)
   const { status, headers: standardHeaders } = entry[host]
   const headers = new Headers(standardHeaders)
+  const runnerProviderCode =
+    host === 'openCode2' ? entry.openCode2.runnerProviderCode : undefined
+  if (runnerProviderCode)
+    return rememberResponseRefusal(
+      new Response(
+        JSON.stringify({
+          type: 'error',
+          error: {
+            type: 'cortexkit.runner_error',
+            provider_code: runnerProviderCode,
+            message: error.message,
+          },
+        }),
+        { status, headers },
+      ),
+      error,
+    )
   const milliseconds =
     id === 'quota_exhausted' || id === 'rate_limit_exceeded'
       ? quotaMilliseconds(details.resetAfterMs)

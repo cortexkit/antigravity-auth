@@ -7,6 +7,7 @@
 - On OpenCode 2 in vault mode, closing a project no longer fails when a request was cancelled before its first vault sign-in, and no longer reports success when saving account state failed (#125).
 - On OpenCode 2, when a project fails to close cleanly, the antigravity-auth log now names each part that failed (#125).
 - `antigravity-auth store relocate --offline --yes` now finishes an account store move that stopped right after it activated (#125).
+- In vault mode with a routing service, a new session now waits for routing to pick an account instead of falling back to its own pick when routing is briefly unavailable. When the wait ends, the turn ends as waiting for an account.
 
 ## [3.2.8] - 2026-12-01
 

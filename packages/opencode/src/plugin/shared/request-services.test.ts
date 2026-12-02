@@ -8845,7 +8845,9 @@ describe('createRequestExecutor optional vault routing', () => {
             expect(trackFailure).not.toHaveBeenCalled()
             expect(cooldown).not.toHaveBeenCalled()
             expect(rateLimit).not.toHaveBeenCalled()
-            expect(select).toHaveBeenCalledTimes(1)
+            // A routed first placement waits for routing's pick, so it makes
+            // no local pick of its own.
+            expect(select).toHaveBeenCalledTimes(routed ? 0 : 1)
             expect(useRouted).toHaveBeenCalledTimes(routed ? 1 : 0)
             expect(asks).toHaveLength(routed ? 1 : 0)
             expect(admitted).toEqual([routed ? 1 : 0])
@@ -9246,6 +9248,8 @@ describe('createRequestExecutor optional vault routing', () => {
                 modelId: 'gemini-3-flash',
                 refusals: true,
                 waits_for_capacity: true,
+                // A first placement waits for routing's own pick.
+                waits_for_selection: true,
                 request_id: expect.any(String),
                 candidates: {
                   accounts: [1, 2, 5, 7].map((index) => ({
@@ -10391,49 +10395,74 @@ describe('createRequestExecutor optional vault routing', () => {
     }, secondAccountAnswer))
 
   for (const strategy of ['sticky', 'round-robin', 'hybrid'] as const) {
-    it(`concurrent cold ${strategy} sessions reserve the selector placement before slow advice`, async () => {
-      const gate = Promise.withResolvers<unknown>()
-      await routing(
-        async (state) => {
-          const h = harness({
-            pool: makePool(3),
-            config: { account_selection_strategy: strategy },
-            respond: async () => okJson(),
-          })
-          const executor = createRequestExecutor(
-            vaultDeps(h, async (account) => admission(account)),
-          )
-          try {
-            const requests = ['a', 'b', 'c'].map((id) =>
-              executor.execute(NON_STREAM_URL, CHAT_INIT(), session(id)),
+    for (const advice of ['silent', 'answered'] as const) {
+      it(`concurrent cold ${strategy} sessions wait for ${advice} slow advice before sending`, async () => {
+        const gate = Promise.withResolvers<void>()
+        await routing(
+          async (state) => {
+            const h = harness({
+              pool: makePool(3),
+              config: { account_selection_strategy: strategy },
+              respond: async () => okJson(),
+            })
+            const executor = createRequestExecutor(
+              vaultDeps(h, async (account) => admission(account)),
             )
-            while (state.asks.length < 3)
-              await new Promise((resolve) => setTimeout(resolve, 1))
-            expect(h.calls).toHaveLength(0)
-            gate.resolve(undefined)
-            await Promise.all(
-              (await Promise.all(requests)).map((response) => response.text()),
-            )
-            const tokens = h.calls.map((call) =>
-              new Headers(call.init?.headers).get('authorization'),
-            )
-            expect(new Set(tokens).size).toBe(3)
-            const pin = h.pool.getCurrentAccountForFamily('gemini', { id: 'a' })
-            await (
-              await executor.execute(NON_STREAM_URL, CHAT_INIT(), session('a'))
-            ).text()
-            expect(
-              new Headers(h.calls.at(-1)!.init?.headers).get('authorization'),
-            ).toBe(`Bearer vault-token-${pin!.index}`)
-            expect(state.asks).toHaveLength(3)
-          } finally {
-            gate.resolve(undefined)
-            await executor.dispose()
-          }
-        },
-        () => gate.promise,
-      )
-    })
+            try {
+              const requests = ['a', 'b', 'c'].map((id) =>
+                executor.execute(NON_STREAM_URL, CHAT_INIT(), session(id)),
+              )
+              while (state.asks.length < 3)
+                await new Promise((resolve) => setTimeout(resolve, 1))
+              expect(h.calls).toHaveLength(0)
+              gate.resolve()
+              await Promise.all(
+                (await Promise.all(requests)).map((response) =>
+                  response.text(),
+                ),
+              )
+              const tokens = h.calls.map((call) =>
+                new Headers(call.init?.headers).get('authorization'),
+              )
+              // A first placement picks locally only after routing stays
+              // silent, which now happens only with an older routing bridge.
+              // Each cold session's selector state starts from the same
+              // cursor, so sticky and round-robin sessions may share an
+              // account there. Routing's own picks still spread them.
+              expect(new Set(tokens).size).toBe(
+                advice === 'answered' || strategy === 'hybrid' ? 3 : 1,
+              )
+              const pin = h.pool.getCurrentAccountForFamily('gemini', {
+                id: 'a',
+              })
+              await (
+                await executor.execute(
+                  NON_STREAM_URL,
+                  CHAT_INIT(),
+                  session('a'),
+                )
+              ).text()
+              expect(
+                new Headers(h.calls.at(-1)!.init?.headers).get('authorization'),
+              ).toBe(`Bearer vault-token-${pin!.index}`)
+              expect(state.asks).toHaveLength(3)
+            } finally {
+              gate.resolve()
+              await executor.dispose()
+            }
+          },
+          async (_ask, count) => {
+            await gate.promise
+            return advice === 'silent'
+              ? undefined
+              : {
+                  account_id: `identity-${count - 1}`,
+                  credential_id: `credential-${count - 1}`,
+                }
+          },
+        )
+      })
+    }
   }
 
   for (const scenario of [
@@ -10881,42 +10910,6 @@ describe('createRequestExecutor optional vault routing', () => {
     }
   })
 
-  it('cancels a short first-placement refusal wait without another ask or send', async () => {
-    const caller = new AbortController()
-    const reason = new Error('cancelled during first-placement refusal wait')
-    let abortTimer: ReturnType<typeof setTimeout> | undefined
-    await routing(
-      async (state) => {
-        const h = harness({ respond: async () => okJson() })
-        const executor = createRequestExecutor(
-          vaultDeps(h, async (account) => admission(account)),
-        )
-        try {
-          const request = executor.execute(
-            NON_STREAM_URL,
-            CHAT_INIT(caller.signal),
-            session('cancel-first-placement-refusal'),
-          )
-          await expect(request).rejects.toThrow(reason.message)
-          expect(state.asks).toHaveLength(1)
-          expect(h.calls).toEqual([])
-        } finally {
-          if (abortTimer) clearTimeout(abortTimer)
-          await executor.dispose()
-        }
-      },
-      async () => {
-        abortTimer = setTimeout(() => caller.abort(reason), 20)
-        return {
-          refused: {
-            code: 'account_selection_refused',
-            retry_after_secs: 5,
-          },
-        }
-      },
-    )
-  })
-
   const ROUTING_REFUSED_MESSAGE =
     'Routing has no Antigravity account available for this request right now. Wait before sending another request.'
 
@@ -11050,18 +11043,21 @@ describe('createRequestExecutor optional vault routing', () => {
       const warns = result.records.filter((record) =>
         record.message.startsWith('routing-refused'),
       )
-      expect(warns).toHaveLength(1)
+      // A refused selection is refused again on the session's next request.
+      expect(warns).toHaveLength(code === 'account_selection_refused' ? 2 : 1)
       expect(warns[0]!.level).toBe('warn')
       const logged = JSON.stringify(warns)
       expect(logged).toContain(code)
       expect(logged).toContain('pool.empty')
       expect(logged).toContain('vault.empty')
       expect(logged).not.toMatch(/identity-|credential-|refused-/)
-      expect(result.later).toEqual({
-        status: 200,
-        asks: 1,
-        bearer: 'Bearer vault-token-0',
-      })
+      expect(result.later).toEqual(
+        code === 'account_selection_refused'
+          ? // A refused selection leaves the session without an account, so
+            // its next request asks routing again instead of a local pick.
+            { status: 412, asks: 2, bearer: null }
+          : { status: 200, asks: 1, bearer: 'Bearer vault-token-0' },
+      )
     })
   }
 

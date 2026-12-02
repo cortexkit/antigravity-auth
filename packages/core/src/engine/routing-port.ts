@@ -28,6 +28,13 @@ interface RoutingQuestion<C extends RoutingCandidate> {
   candidates: readonly C[]
   deadlineMs: number
   refusals: true
+  /**
+   * Set only on a first placement, when the session holds no account yet.
+   * Routing then answers "no account can be selected right now" with a
+   * refusal instead of silence, and `askUntilCapacity` waits and asks again
+   * until it selects one. The plugin must not send on its own pick meanwhile.
+   */
+  waitsForSelection?: boolean
 }
 
 interface ContinueRoutingQuestion<C extends RoutingCandidate>
@@ -36,6 +43,8 @@ interface ContinueRoutingQuestion<C extends RoutingCandidate>
   requestId: string
   exhausted: RoutingExhaustion
   holdWaitMaxS: number
+  /** A continue ask always comes from a session that already holds an account. */
+  waitsForSelection?: never
 }
 
 export interface RoutingRefusal {
@@ -138,7 +147,7 @@ export interface RequestRouting {
       signal: AbortSignal
       waitForCapacity?(
         delayMs: number,
-        reason: 'capacity' | 'no_answer',
+        reason: 'capacity' | 'no_answer' | 'selection',
       ): Promise<void>
     },
   ): Promise<RoutingAnswer<C>>

@@ -36,6 +36,9 @@ const entries = [
   ['vault_grant_denied', 412, 412],
   ['authority_changed', 412, 412],
   ['context_overflow', 413, 413],
+  ['account_wait', 412, 400],
+  ['account_selection_refused', 412, 400],
+  ['sign_in_required', 412, 400],
 ] as const
 
 test('the closed refusal table cannot induce an unintended host resend', async () => {

@@ -139,7 +139,6 @@ const MODEL_UNAVAILABLE_TTL_MS = 60 * 60 * 1000
 // while the wait itself is rare. Use the routing accessor's 2 s ceiling, well
 // above routing's normal admission time.
 const ROUTING_ASK_DEADLINE_MS = 2000
-const FIRST_PLACEMENT_REFUSAL_MAX_RETRY_SECS = 5
 
 const REFUSAL_BODY_TIMEOUT_MS = 2_000
 const REFUSAL_BODY_MAX_BYTES = 64 * 1024
@@ -1672,11 +1671,22 @@ export function createRequestExecutor<A extends RequestAccountRow>(
         ...(routingCode === undefined ? {} : { routingCode }),
         ...(reason === undefined ? {} : { reason }),
       })
-      return createNativeGoogleErrorResponse({
+      // An expired sign-in and a refused selection get their own endings, so
+      // each host can show the run as needing a sign-in or waiting for an
+      // account. Nothing was sent in either case.
+      if (code === 'account_selection_final' && routingCode === 'auth_required')
+        return engineRefusalResponse('sign_in_required')
+      const response = createNativeGoogleErrorResponse({
         status: 412,
         reason: 'routing_refused',
         ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
       })
+      return code === 'account_selection_refused'
+        ? rememberResponseRefusal(
+            response,
+            new EngineRefusalError('account_selection_refused'),
+          )
+        : response
     }
 
     const waitOnRoutedAccount = async (
@@ -1995,9 +2005,18 @@ export function createRequestExecutor<A extends RequestAccountRow>(
           !routingTitle,
         )
 
+      // A first placement that routing will place waits for routing's pick, so
+      // it reserves nothing locally before asking; see the pick after the ask.
+      const placesFirst =
+        !exhausted &&
+        !!firstPlacement &&
+        routingPresent &&
+        !!accountSessionIdentity &&
+        !!vaultCredentials?.routingCandidate &&
+        !!model
       // Reserve a local first choice before asking, but don't replace a routed
       // session pin with a provisional choice during continuation.
-      if (!exhausted) account ??= selectLocally()
+      if (!exhausted && !placesFirst) account ??= selectLocally()
       if (account) routingPlacementConsidered = true
       if (
         (firstPlacement || exhausted) &&
@@ -2035,6 +2054,13 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               (candidate) => routingIdentityKey(candidate) === holdCandidate,
             )
           let capacityWaitMs: number | undefined
+          // Once routing has said it cannot select an account yet, this turn
+          // may only send on routing's own pick. If the wait then ends without
+          // one, including at the pre-response deadline, the turn ends as
+          // waiting for an account.
+          let selectionWaited = false
+          const accountWait = () => engineRefusalResponse('account_wait')
+          const refusalBeforeAsk = waitPolicy.refusal
           const ask = () => {
             capacityWaitMs = undefined
             return deadline.wait(() => {
@@ -2061,44 +2087,53 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                 })
               // Each routing call has its own deadline. The pre-response
               // deadline also stops the wait before another call can start.
-              return routing.askUntilCapacity(input, {
-                signal: deadline.signal,
-                waitForCapacity(ms, reason) {
-                  if (reason === 'capacity') capacityWaitMs = ms
-                  return sleep(ms, deadline.signal, true)
+              return routing.askUntilCapacity(
+                placesFirst ? { ...input, waitsForSelection: true } : input,
+                {
+                  signal: deadline.signal,
+                  waitForCapacity(ms, reason) {
+                    if (reason === 'capacity') capacityWaitMs = ms
+                    if (reason !== 'selection')
+                      return sleep(ms, deadline.signal, true)
+                    selectionWaited = true
+                    waitPolicy.refusal = accountWait
+                    return routingSleep(ms, 'account_free')
+                  },
                 },
-              })
+              )
             })
           }
-          let answer = await ask()
-          const firstRefusal =
-            !exhausted && answer && 'refused' in answer
-              ? answer.refused
-              : undefined
-          if (
-            firstRefusal?.code === 'account_selection_refused' &&
-            firstRefusal.retryAfterSecs !== undefined &&
-            firstRefusal.retryAfterSecs <=
-              FIRST_PLACEMENT_REFUSAL_MAX_RETRY_SECS
-          ) {
-            // Wait without sending, then give routing one more chance to place
-            // the session. A second refusal is final.
-            await routingSleep(
-              firstRefusal.retryAfterSecs * 1000,
-              'account_free',
-            )
-            checkAborted()
-            answer = await ask()
-          }
+          const answer = await ask()
           checkAborted()
-          if (answer && 'refused' in answer)
+          if (answer && 'refused' in answer) {
+            const { code, routingCode } = answer.refused
+            // Other refusals keep the provisional local pin a first
+            // placement has always had; an account wait leaves none, so the
+            // next turn asks routing again.
+            if (
+              placesFirst &&
+              code !== 'account_selection_refused' &&
+              !(
+                code === 'account_selection_final' &&
+                routingCode === 'auth_required'
+              )
+            )
+              selectLocally()
             return routingRefusalResponse(answer.refused)
+          }
+          if (!answer && selectionWaited) {
+            log.warn('routing-selection-wait-ended')
+            return accountWait()
+          }
+          waitPolicy.refusal = refusalBeforeAsk
           // Defence in depth: a missing recheck cannot lift a known capacity refusal.
-          if (!answer && capacityWaitMs !== undefined)
+          if (!answer && capacityWaitMs !== undefined) {
+            if (placesFirst) selectLocally()
             return routingRefusalResponse(
               { code: 'concurrency_full' },
               BigInt(Math.ceil(capacityWaitMs / 1000)),
             )
+          }
           if (!answer && onlyLoginContinuation && candidates.length === 0)
             return failedRoutedPick()
           if (exhausted && answer?.hold) {
@@ -2134,6 +2169,13 @@ export function createRequestExecutor<A extends RequestAccountRow>(
             continue
           }
         }
+      }
+      // A first placement picks locally only now, after routing gave no answer
+      // without a selection wait, so an account wait leaves the session
+      // without a pin and its next turn asks routing again.
+      if (placesFirst) {
+        account ??= selectLocally()
+        if (account) routingPlacementConsidered = true
       }
       if (exhausted) account ??= selectLocally()
 

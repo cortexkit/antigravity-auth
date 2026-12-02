@@ -1,3 +1,7 @@
+/** The fixed text for a routing refusal; it carries no digits a host could read as a status. */
+export const ROUTING_REFUSED_MESSAGE =
+  'Routing has no Antigravity account available for this request right now. Wait before sending another request.'
+
 export type NativeGoogleErrorOptions =
   | {
       status: 412
@@ -39,8 +43,7 @@ const nativeGoogleErrorMessages = (authCommand: string) =>
     pool_unavailable: `Antigravity account pool has no account available within the configured wait limit. Add accounts with \`${authCommand}\` or wait for quota reset.`,
     model_unavailable:
       'The requested Antigravity model is not available to the configured accounts. Choose another model.',
-    routing_refused:
-      'Routing has no Antigravity account available for this request right now. Wait before sending another request.',
+    routing_refused: ROUTING_REFUSED_MESSAGE,
     missing_access_token: `Missing access token. Run \`${authCommand}\` to reauthenticate.`,
     empty_response:
       'Antigravity returned an empty response after the internal retry attempts.',

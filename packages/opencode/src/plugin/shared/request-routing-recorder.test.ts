@@ -397,29 +397,25 @@ function firstPlacementRefusal(retryAfterSecs?: number): Answer {
   }
 }
 
-it('re-asks after a short first-placement refusal and sends on the picked login', async () => {
+it('waits while routing cannot select yet, then sends on the picked login', async () => {
   const { sample } = await runCase({
-    name: 'first-refusal-then-pick',
-    answers: [firstPlacementRefusal(2), route(1)],
+    name: 'first-selection-wait-then-pick',
+    answers: [
+      {
+        refused: {
+          code: 'account_selection_refused',
+          routing_code: 'account_selection_unavailable',
+          retry_after_secs: 2,
+        },
+      },
+      route(1),
+    ],
     sleepMs: 2000,
   })
   expect(sample.response.status).toBe(200)
   expect(sample.sends).toEqual([route(1)])
   expect(asks(sample.calls)).toHaveLength(2)
-  expect(placementEvents(sample.calls)).toEqual(['first', 'first', 'served'])
   expectServed(sample.calls, 1)
-})
-
-it('makes a second short first-placement refusal final without sending', async () => {
-  const { sample } = await runCase({
-    name: 'two-first-refusals',
-    answers: [firstPlacementRefusal(1), firstPlacementRefusal(1)],
-    sleepMs: 1000,
-  })
-  expect(sample.sends).toEqual([])
-  expect(asks(sample.calls)).toHaveLength(2)
-  expect(placementEvents(sample.calls)).toEqual(['first', 'first'])
-  expectFixedRefusal(sample.response, '1')
 })
 
 it('keeps a first-placement refusal above five seconds final without waiting', async () => {
