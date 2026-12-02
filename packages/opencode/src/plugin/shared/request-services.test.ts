@@ -8718,6 +8718,7 @@ describe('createRequestExecutor optional vault routing', () => {
     modelId: string
     refusals?: boolean
     waits_for_capacity?: boolean
+    waits_for_selection?: boolean
     mode?: 'continue'
     request_id?: string
     hold_wait_max_s?: number
