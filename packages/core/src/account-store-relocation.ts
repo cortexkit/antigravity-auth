@@ -770,8 +770,11 @@ export function createAccountRelocationFactory(
                           )
                           if (isDeepStrictEqual(current, forward)) {
                             if (!finishingActivation) {
-                              // The rename may have completed without its journal acknowledgment.
-                              // Finish its barriers before recording the point of no return.
+                              // The forwarding pointer's rename may have completed before a crash,
+                              // without the journal recording it. Sync the pointer file and its folder,
+                              // and read it back, before the journal marks the source as forwarded.
+                              // A resumed move that already activated skips this: its source was
+                              // forwarded and synced before activation, so it must not write here.
                               await replaceRelocationPointer(
                                 modules,
                                 source.legacyPath,
