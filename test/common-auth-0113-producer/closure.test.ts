@@ -301,7 +301,7 @@ test('producer.verbatim_map', async () => {
     await readFile(join(target, outputPath, 'source-output.json'), 'utf8'),
   )
   expect(map.version).toBe('0.63.0')
-  expect(map.artifactStatus).toBe('candidate')
+  expect(map.artifactStatus).toBe('published')
   expect(map.publicRoots).toEqual({
     ...publication.publicRoots,
     './quota-sidebar': publication.sidebarRoot,

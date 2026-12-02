@@ -2824,7 +2824,7 @@ describe('loadAccountManagerFromRepository', () => {
 const EMBEDDED_COMMON_AUTH = {
   package: '@cortexkit/common-auth',
   version: '0.63.0',
-  artifactStatus: 'candidate',
+  artifactStatus: 'published',
   tarballSha256:
     '334d03eb32c22691acb893538fbdc7e3db0a0163c332d03f16537d2534ff4b14',
 } as const
