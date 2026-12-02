@@ -234,7 +234,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-function source(h: Harness): AntigravityVaultAccountSource {
+function source(h: Harness, withSidecar = true): AntigravityVaultAccountSource {
   return createAntigravityVaultAccountSource({
     claustrum: h.module,
     host: 'pi',
@@ -244,7 +244,9 @@ function source(h: Harness): AntigravityVaultAccountSource {
       Promise.reject(new Error('the fake consumer never connects')),
     isCustodyActive: () => custodyActive,
     reporterSource: 'direct',
-    state: { path: join(dir, 'state.json'), fs: fakeFs },
+    ...(withSidecar
+      ? { state: { path: join(dir, 'state.json'), fs: fakeFs } }
+      : {}),
     onError: (error) => errors.push(error),
   })
 }
@@ -259,6 +261,27 @@ function response(status: number): Response {
 }
 
 describe('vault account source construction', () => {
+  it('distinguishes a missing sidecar configuration in single and batch commits', async () => {
+    const src = source(harness(), false)
+    const attribution = {
+      routeId: 'pi:work',
+      credentialId: 'credential-work',
+      accountIdentity: 'identity-work',
+      recordVersion: 1,
+    }
+    const update = () => undefined
+    const expected = {
+      kind: 'state-unavailable',
+      reason: 'sidecar-not-configured',
+    }
+    await expect(src.commitState(attribution, update)).rejects.toMatchObject(
+      expected,
+    )
+    await expect(
+      src.commitStates([{ attribution, update }]),
+    ).rejects.toMatchObject(expected)
+  })
+
   it('fixes the Antigravity family, requires assertion and parses no tokens', () => {
     const h = harness()
     source(h)

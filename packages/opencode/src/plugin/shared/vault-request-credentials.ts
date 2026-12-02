@@ -523,7 +523,7 @@ async function withVaultStateCommitDeadline<T>(
   }
 }
 
-function refusedStateAttribution(error: unknown): boolean {
+function isPermanentStateWriteFailure(error: unknown): boolean {
   if (error instanceof VaultProviderStateError)
     return (
       error.kind === 'binding-stale' || error.kind === 'invalid-attribution'
@@ -531,6 +531,7 @@ function refusedStateAttribution(error: unknown): boolean {
   if (error instanceof AntigravityVaultSourceError)
     return (
       error.reason === 'version-changed' ||
+      error.reason === 'sidecar-not-configured' ||
       error.kind === 'route-unavailable' ||
       error.kind === 'identity-contradicted' ||
       error.kind === 'identity-unasserted' ||
@@ -819,7 +820,7 @@ export function createVaultSelectionState(
           : new Error('Vault selection state was not written.'),
       )
     } catch (error) {
-      if (!refusedStateAttribution(error)) retain()
+      if (!isPermanentStateWriteFailure(error)) retain()
       if (!expired()) report(error)
     } finally {
       if (ordinary) ordinaryWrite = undefined

@@ -965,6 +965,15 @@ describe('createVaultSelectionState', () => {
           'version-changed',
         ),
     ],
+    [
+      'sidecar-not-configured',
+      () =>
+        new AntigravityVaultSourceError(
+          'state-unavailable',
+          'missing sidecar configuration',
+          'sidecar-not-configured',
+        ),
+    ],
   ]
   for (const kind of [
     'route-unavailable',
@@ -1012,7 +1021,7 @@ describe('createVaultSelectionState', () => {
   }
   it.each(
     otherRefusals,
-  )('drops a selection write after %s refuses its attribution', async (_label, refusal) => {
+  )('drops a selection write for permanent failure %s', async (_label, refusal) => {
     const file = stateFile()
     const errors: unknown[] = []
     const state = createVaultSelectionState({

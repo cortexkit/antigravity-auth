@@ -25,6 +25,7 @@ import {
   AccountRepositoryError,
   type AccountRepositoryRead,
   type AccountRow,
+  AntigravityVaultSourceError,
   type AntigravityVaultStateUpdate,
   createAccountRepositoryFactory,
   createQuotaManager,
@@ -923,7 +924,12 @@ describe('GA request pipeline pieces', () => {
         }
         const entered = Promise.withResolvers<void>()
         const release = Promise.withResolvers<void>()
-        const saveError = new Error('ordinary save lock timed out')
+        const saveError = retryFails
+          ? new Error('ordinary save lock timed out')
+          : new AntigravityVaultSourceError(
+              'state-unavailable',
+              'missing roster',
+            )
         const retryError = new Error('shutdown save lock timed out')
         const errors: unknown[] = []
         let attempts = 0
@@ -2147,9 +2153,7 @@ describe('GA composed transport', () => {
         expect(vault.gets.length).toBeGreaterThan(2)
         expect(vault.reports).toHaveLength(0)
       } finally {
-        // Disposing the location can report unsaved state during an outage, so restore the vault first.
-        vault.reachable()
-        await clock.drive(location.dispose())
+        await location.dispose()
       }
     },
   )

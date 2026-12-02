@@ -176,7 +176,7 @@ export class AntigravityVaultSourceError extends Error {
   constructor(
     kind: AntigravityVaultSourceFailureKind,
     message: string,
-    readonly reason?: 'version-changed',
+    readonly reason?: 'version-changed' | 'sidecar-not-configured',
   ) {
     super(message)
     this.name = 'AntigravityVaultSourceError'
@@ -776,6 +776,7 @@ export function createAntigravityVaultAccountSource(
         throw new AntigravityVaultSourceError(
           'state-unavailable',
           'No provider-state sidecar is configured for this vault source',
+          'sidecar-not-configured',
         )
       return commitVaultProviderState({
         claustrum,
@@ -794,6 +795,7 @@ export function createAntigravityVaultAccountSource(
         throw new AntigravityVaultSourceError(
           'state-unavailable',
           'No provider-state sidecar is configured for this vault source',
+          'sidecar-not-configured',
         )
       return commitVaultProviderStates({
         claustrum,
