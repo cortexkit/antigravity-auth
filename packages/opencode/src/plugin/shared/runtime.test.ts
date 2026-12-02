@@ -23,6 +23,7 @@ import type {
   FetchAccountQuota,
 } from '@cortexkit/antigravity-auth-core'
 
+import { ClaustrumUnreachableError } from '../../common-auth-embedded/claustrum/availability.js'
 import { AccountManager } from '../accounts.ts'
 import {
   createSignatureProcessState,
@@ -452,6 +453,93 @@ describe('location runtime', () => {
     await runtime.dispose()
     expect(order).toEqual(['producer, live settings 2', 'drain'])
     expect(registry.livePaths()).toEqual([])
+  })
+
+  it('warns for each failed close step in the location sink with debug_tui off', async () => {
+    const records: LocationLogRecord[] = []
+    const runtime = await start(
+      options(location('close-failures', { debug_tui: false }), {
+        logSink: (record) => void records.push(record),
+      }),
+    )
+    const producer = new ClaustrumUnreachableError('host-accessor-failed')
+    const consumer = Object.assign(
+      new TypeError('File close failed for Bearer fake-close-token'),
+      { code: 'EIO' },
+    )
+    runtime.scope.add(
+      {
+        dispose: () => {
+          throw producer
+        },
+      },
+      'producer',
+    )
+    runtime.scope.add(
+      {
+        dispose: () => {
+          throw consumer
+        },
+      },
+      'consumer',
+    )
+
+    expect(runtime.config.config.debug_tui).toBe(false)
+    const error = await runtime.dispose().catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(AggregateError)
+    const aggregate = error as AggregateError
+    expect(aggregate.errors).toHaveLength(2)
+    expect(aggregate.errors[0]).toBe(producer)
+    expect(aggregate.errors[1]).toBe(consumer)
+    expect(aggregate.message).not.toContain('fake-close-token')
+    expect(records).toEqual([
+      expect.objectContaining({
+        service: 'antigravity.runtime',
+        level: 'warn',
+        message: expect.stringMatching(
+          /producer.*ClaustrumUnreachableError.*Claustrum vault could not be reached.*kind=unavailable.*reason=host-accessor-failed/,
+        ),
+      }),
+      expect.objectContaining({
+        service: 'antigravity.runtime',
+        level: 'warn',
+        message: expect.stringMatching(
+          /consumer.*TypeError.*File close failed for.*\*\*\*REDACTED\*\*\*.*code=EIO/,
+        ),
+      }),
+    ])
+    expect(JSON.stringify(records)).not.toContain('fake-close-token')
+  })
+
+  it('identifies a failing drain as a drain warning', async () => {
+    const records: LocationLogRecord[] = []
+    const runtime = await start(
+      options(location('close-drain', { debug_tui: false }), {
+        logSink: (record) => void records.push(record),
+      }),
+    )
+    runtime.scope.addDrain(async () => {
+      throw new Error('Pending writes did not drain')
+    })
+
+    await expect(runtime.dispose()).rejects.toThrow(AggregateError)
+    expect(records).toHaveLength(1)
+    expect(records[0]?.level).toBe('warn')
+    expect(records[0]?.message).toContain('drain failed: Error: Pending writes')
+  })
+
+  it('does not log anything during a clean close', async () => {
+    const records: LocationLogRecord[] = []
+    const runtime = await start(
+      options(location('clean-close', { debug_tui: true }), {
+        logSink: (record) => void records.push(record),
+      }),
+    )
+    records.length = 0
+
+    await runtime.dispose()
+
+    expect(records).toEqual([])
   })
 
   it('rolls back everything already acquired when a later step fails', async () => {

@@ -4,6 +4,7 @@
  * Logging behavior:
  * - debug controls file logs only (via debug.ts)
  * - debug_tui controls the host log destination, except vault send attribution
+ *   and location disposal warnings
  * - either sink can be enabled independently
  * - OPENCODE_ANTIGRAVITY_CONSOLE_LOG=1 → console output (independent of debug flags)
  * - operator.log_level filters the level at which log entries are emitted
@@ -57,6 +58,11 @@ export interface Logger {
   error(message: string, extra?: Record<string, unknown>): void
 }
 
+interface LocationChildLogger extends Logger {
+  /** Report a failed location shutdown even when debug_tui is off. */
+  hostWarn(message: string, extra?: Record<string, unknown>): void
+}
+
 export interface LocationLoggerOptions {
   /**
    * Host destination for this location's records. Without one, records reach
@@ -64,8 +70,8 @@ export interface LocationLoggerOptions {
    */
   sink?: LocationLogSink
   /**
-   * This location's debug_tui policy, read on every record: the sink receives
-   * a record only while it returns true.
+   * Whether this location's debug_tui policy allows ordinary records to
+   * reach the host sink.
    */
   sinkEnabled: () => boolean
   /** Initial operator log level. Without one the floor is debug. */
@@ -77,7 +83,7 @@ export interface LocationLogger {
    * A logger for a static module name, such as refresh-queue. Channel names
    * are not scrubbed; do not put account or session IDs in them.
    */
-  createLogger(module: string): Logger
+  createLogger(module: string): LocationChildLogger
   /** Apply this location's operator log level to its next records. */
   setLevel(level: OperatorSettings['log_level']): void
   /**
@@ -97,8 +103,7 @@ export function createLocationLogger(
     : 'debug'
 
   const emit = (record: LocationLogRecord, alwaysHost = false): void => {
-    // Vault send attribution is useful without diagnostic logging. Other
-    // records still follow the location's debug_tui policy.
+    // Keep reports of vault-backed sends and failed closes visible with debug_tui off.
     if (options.sink && (alwaysHost || options.sinkEnabled())) {
       try {
         const pending = options.sink(record)
@@ -161,6 +166,7 @@ export function createLocationLogger(
         debug: (message, extra) => channel.debug(message, extra),
         info: (message, extra) => channel.info(message, extra),
         hostInfo: (message, extra) => hostChannel.info(message, extra),
+        hostWarn: (message, extra) => hostChannel.warn(message, extra),
         warn: (message, extra) => channel.warn(message, extra),
         error: (message, extra) => channel.error(message, extra),
       }

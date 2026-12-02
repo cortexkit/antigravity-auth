@@ -5,6 +5,7 @@
 - The README now states plainly that Google's Antigravity terms, changed on 1 December 2026, forbid how this plugin works, and names the route Google permits instead.
 - Updated the shared library to common-auth 0.62.2. During a vault outage, a late token rejection or a late vault read no longer drops a newer kept sign-in, and an old outage attempt no longer blocks the next one.
 - On OpenCode 2 in vault mode, closing a project no longer fails when a request was cancelled before its first vault sign-in, and no longer reports success when saving account state failed (#125).
+- On OpenCode 2, when a project fails to close cleanly, the antigravity-auth log now names each part that failed (#125).
 - `antigravity-auth store relocate --offline --yes` now finishes an account store move that stopped right after it activated (#125).
 
 ## [3.2.8] - 2026-12-01

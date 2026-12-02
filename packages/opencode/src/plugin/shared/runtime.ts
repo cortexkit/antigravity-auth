@@ -108,6 +108,9 @@ import { AgySessionRegistry } from '../session-context.ts'
 /** Producers stop before drains; consumers close after drains. */
 export type RuntimePhase = 'producer' | 'consumer'
 
+type DisposalPhase = RuntimePhase | 'drain'
+type ReportDisposalFailure = (phase: DisposalPhase, error: unknown) => void
+
 export interface RuntimeResource {
   dispose(): Promise<void> | void
 }
@@ -130,23 +133,14 @@ export interface RuntimeScope {
   dispose(): Promise<void>
 }
 
-export function createRuntimeScope(): RuntimeScope {
+export function createRuntimeScope(
+  reportFailure?: ReportDisposalFailure,
+): RuntimeScope {
   const producers: RuntimeResource[] = []
   const consumers: RuntimeResource[] = []
   const drains: Array<() => Promise<void>> = []
   let disposal: Promise<void> | null = null
   const lateDisposals = new Set<Promise<void>>()
-
-  const run = async (
-    step: () => Promise<void> | void,
-    errors: unknown[],
-  ): Promise<void> => {
-    try {
-      await step()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
 
   return {
     add(resource, phase) {
@@ -173,25 +167,69 @@ export function createRuntimeScope(): RuntimeScope {
     dispose() {
       if (!disposal) {
         disposal = (async () => {
-          const errors: unknown[] = []
+          const failures: { phase: DisposalPhase; error: unknown }[] = []
+          const run = async (
+            phase: DisposalPhase,
+            step: () => Promise<void> | void,
+          ): Promise<void> => {
+            try {
+              await step()
+            } catch (error) {
+              failures.push({ phase, error })
+            }
+          }
           for (const resource of producers.splice(0).reverse()) {
-            await run(() => resource.dispose(), errors)
+            await run('producer', () => resource.dispose())
           }
           for (const drain of drains.splice(0)) {
-            await run(drain, errors)
+            await run('drain', drain)
           }
           for (const resource of consumers.splice(0).reverse()) {
-            await run(() => resource.dispose(), errors)
+            await run('consumer', () => resource.dispose())
           }
           await Promise.allSettled([...lateDisposals])
-          if (errors.length > 0) {
-            throw new AggregateError(errors, 'Location runtime disposal failed')
+          if (failures.length > 0) {
+            for (const { phase, error } of failures) {
+              try {
+                reportFailure?.(phase, error)
+              } catch {
+                // A failed diagnostic must not replace the disposal errors.
+              }
+            }
+            const count = failures.length
+            throw new AggregateError(
+              failures.map(({ error }) => error),
+              `Location runtime disposal failed (${count} ${count === 1 ? 'error' : 'errors'}; details in the antigravity-auth warnings above)`,
+            )
           }
         })()
       }
       return disposal
     },
   }
+}
+
+function disposalWarning(phase: DisposalPhase, error: unknown): string {
+  const fields =
+    error !== null && typeof error === 'object'
+      ? (error as Record<string, unknown>)
+      : {}
+  const name = typeof fields.name === 'string' ? fields.name : 'Error'
+  const message =
+    typeof fields.message === 'string'
+      ? fields.message
+      : typeof error === 'string'
+        ? error
+        : 'No error message'
+  const details: string[] = []
+  for (const key of ['kind', 'code', 'reason']) {
+    const value = fields[key]
+    if (typeof value === 'string' || typeof value === 'number') {
+      details.push(`${key}=${value}`)
+    }
+  }
+  const suffix = details.length > 0 ? ` (${details.join(', ')})` : ''
+  return `Location runtime disposal ${phase} failed: ${name}: ${message}${suffix}`
 }
 
 // Quota snapshot stores
@@ -378,12 +416,17 @@ export async function createLocationRuntime(
   options: LocationRuntimeOptions,
   accountResources?: RuntimeResource,
 ): Promise<LocationRuntime> {
-  const scope = createRuntimeScope()
+  let reportDisposalFailure: ReportDisposalFailure | undefined
+  const scope = createRuntimeScope((phase, error) => {
+    reportDisposalFailure?.(phase, error)
+  })
   // Keep account managers and repositories open until quota and token-refresh
   // producers finish their pending writes.
   if (accountResources) scope.add(accountResources, 'producer')
   try {
-    return await buildLocationRuntime(options, scope)
+    return await buildLocationRuntime(options, scope, (report) => {
+      reportDisposalFailure = report
+    })
   } catch (error) {
     await scope.dispose().catch(() => {
       // The construction error is the one the caller needs; disposal
@@ -396,6 +439,7 @@ export async function createLocationRuntime(
 async function buildLocationRuntime(
   options: LocationRuntimeOptions,
   scope: RuntimeScope,
+  setDisposalReporter: (report: ReportDisposalFailure) => void,
 ): Promise<LocationRuntime> {
   if (typeof options?.directory !== 'string' || options.directory === '') {
     throw new TypeError('createLocationRuntime requires the location directory')
@@ -420,6 +464,10 @@ async function buildLocationRuntime(
     sinkEnabled: () => config?.config.debug_tui === true,
   })
   const log = logger.createLogger('runtime')
+  setDisposalReporter((phase, error) => {
+    // The OpenCode 2 sink prints only the message, not structured fields.
+    log.hostWarn(disposalWarning(phase, error))
+  })
   // Every location of the process shares one settings runtime per settings
   // file: one handle, one watcher and one background move. Before the move,
   // and for a separate install, the location reads its antigravity.json
