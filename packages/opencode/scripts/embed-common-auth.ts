@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.62.2.tgz'
-export const producerVersion = '0.62.2'
-export const artifactStatus = 'published'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.63.0.tgz'
+export const producerVersion = '0.63.0'
+export const artifactStatus = 'candidate'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 537958,
-  shasum: '12b4048850017a3ca8528a4e62890248c1199d44',
-  sha256: '3cf2f0b25aa2afc187eb9ab19a5bb34c9fa47b4655494389556e03678d50d408',
-  sri: 'sha512-zlHO5xzD1NZpJ0oSre67PbDF7UVTW+sRBGk1hb2ZhLavRp1ewW4lkM1/fUfdHe5MuklY0dm376zAcfLG1oQXbQ==',
+  archiveBytes: 539888,
+  shasum: '569e575bfd9c287ae9340faab867ef2d5630a2a3',
+  sha256: '334d03eb32c22691acb893538fbdc7e3db0a0163c332d03f16537d2534ff4b14',
+  sri: 'sha512-gyT22fBYthjYtZrTp4V7ZLKnBHP7xvRgzTMo0HizitIHgJ0kqq4kVpPs8igNiqTF6THHVWl1EA8m4lfre77a0g==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -213,8 +213,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/availability.d.ts',
-    4403,
-    'e9408647c74e9d93fe37f38edb429ed3a7ce3a40bcf6ae5f2ad72f79096b8e5b',
+    4518,
+    '4058e6d0797bb65f9343db405901b1b0d9e4748edcf8eb73dd81958240a436ad',
   ],
   [
     'claustrum/availability.js',
@@ -238,8 +238,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/consumer.js',
-    45414,
-    'b6a75f2a3c154581ef4422fe006e07ef95da2409140314a630e66161c08c5aeb',
+    45701,
+    '80e699a6c32d5d28bd2c755468df6032d7b7bc5328c23b9d8676c9cb686278f5',
   ],
   [
     'claustrum/custody.d.ts',
@@ -248,8 +248,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/custody.js',
-    53446,
-    '456f0c533a246cbfb684dbbbefd3a811f4b6e8a7ab7e2daf4e1353f6450392ad',
+    53717,
+    'd03e4063d22aac17f1f88360579271678b1f28d5a3ec501b1f53607107d18b8f',
   ],
   [
     'claustrum/enrollment.d.ts',
@@ -298,8 +298,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/hub.js',
-    49401,
-    'f0314300f5eeebcf072552d0c06521f2c41f814c15c7bae8bd79ad838e7e5d6a',
+    49653,
+    '761d1fa249b6c4ca34994f7ea7f60bc8f31425b82486dfeee7eb8f99f6be3abb',
   ],
   [
     'claustrum/index.d.ts',
@@ -1447,15 +1447,15 @@ const routingAccessorCanonical: readonly CanonicalEntry[] = [
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.d.ts',
     output: 'routing-accessor/index.d.ts',
-    bytes: 13052,
-    hash: '3d2ca2103fe6b15b1db65cf14c5522fcb49498a541c43b986c7b34cd96a58c33',
+    bytes: 15596,
+    hash: '77762180ab401d4b40906c556cbc6f05cc4219ebdd30371f96d32dc54cd27ed1',
   },
   {
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.js',
     output: 'routing-accessor/index.js',
-    bytes: 31031,
-    hash: '23909a6dc9c3de8cf5313e95327009c156ab85d9b010e280e38234843c41d175',
+    bytes: 34105,
+    hash: '3db1032da858fdc7a14db3cb566e27ddc482d1c6d74baa1f737551cf7bb3d174',
   },
 ]
 
@@ -1594,7 +1594,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    '7f6f3617722672ce006da1b67ef7d77c34a1aace86139cd767634fde0dc0ccea'
+    'e72c1fba33ef534b00b3894f83effa51f46e11c01d24c4de07a31515748a909f'
   )
     throw new Error('publication: manifest bytes')
 }

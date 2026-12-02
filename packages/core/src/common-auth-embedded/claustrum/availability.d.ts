@@ -100,6 +100,8 @@ export interface ClaustrumTransportCallbacks {
     }) => unknown;
     /** Once when a vault answer clears a recorded outage. */
     onReachable?: () => unknown;
+    /** Once per custody, on its first vault answer, even without an outage. */
+    onFirstAnswer?: () => unknown;
 }
 /** Warn on callback failure without awaiting plugin work. */
 export declare function notifyVaultTransport<Args extends unknown[]>(logger: ClaustrumLogger, name: keyof ClaustrumTransportCallbacks, callback: ((...args: Args) => unknown) | undefined, ...args: Args): void;

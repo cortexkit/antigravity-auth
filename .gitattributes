@@ -55,4 +55,5 @@
 /tools/common-auth-build/inputs/cortexkit-common-auth-0.61.1.tgz -text -eol -filter -working-tree-encoding
 /tools/common-auth-build/inputs/cortexkit-common-auth-0.62.1.tgz -text -eol -filter -working-tree-encoding
 /tools/common-auth-build/inputs/cortexkit-common-auth-0.62.2.tgz -text -eol -filter -working-tree-encoding
+/tools/common-auth-build/inputs/cortexkit-common-auth-0.63.0.tgz -text -eol -filter -working-tree-encoding
 /tools/common-auth-build/inputs/cortexkit-common-auth-0.45.0.tgz -text -eol -filter -working-tree-encoding

@@ -11,6 +11,10 @@ const REQUEST_ID_MAX_LENGTH = 128;
 // Give the bridge time to abandon the ask without waiting forever on a broken bridge.
 const ASK_JOIN_GRACE_MS = 500;
 const CAPACITY_RETRY_MS = 1_000;
+// Bounds on routing's advice while no account can be selected; routing's own
+// backoff starts at one second and doubles up to thirty.
+const SELECTION_RETRY_MIN_MS = 1_000;
+const SELECTION_RETRY_MAX_MS = 30_000;
 export { CACHE_WARM_STOP_REASONS, isCacheWarmStopReason, reportCacheTouch, reportCacheWarmStopped, sessionCachePolicy, sessionToolWait, } from './cache-policy.js';
 /** Keep this closed list aligned with the routing contract when adding a reason. */
 export const PLUGIN_WAIT_REASONS = [
@@ -21,6 +25,22 @@ export const PLUGIN_WAIT_REASONS = [
     'quota_reading',
     'routing_hold',
 ];
+/**
+ * The exact message a plugin throws when its own cap ends a selection wait on a
+ * host that can only surface a thrown error (OpenCode 2's pre-send hooks).
+ * Thalamus's runner recognises this whole message, and nothing else, as an
+ * account wait (`provider_code: "account_selection_refused"`), so the apps show
+ * the run waiting for an account. Never edit it without updating Thalamus's
+ * recogniser first, and never reuse it for another refusal.
+ */
+export const SELECTION_WAIT_ENDED_MESSAGE = 'No account is available yet. The wait for an account ended; send the message again to keep waiting.';
+/**
+ * The exact message a plugin throws when routing answers that the only usable
+ * account needs a new sign-in. Thalamus recognises this whole message as
+ * `provider_code: "auth_required"`, so the apps say to sign in again. The same
+ * rules as `SELECTION_WAIT_ENDED_MESSAGE` apply.
+ */
+export const SIGN_IN_REQUIRED_MESSAGE = 'The account for this agent needs a new sign-in. Sign in again, then send the message again.';
 function isObject(value) {
     return typeof value === 'object' && value !== null;
 }
@@ -376,6 +396,8 @@ async function askRoutingOnce(input, waitsForCapacity) {
             request.refusals = true;
         if (waitsForCapacity)
             request.waits_for_capacity = true;
+        if (waitsForCapacity && sendsSelectionWait(input))
+            request.waits_for_selection = true;
         const warmCredentialId = input.warmCredentialId;
         if (isBoundedControlFreeString(warmCredentialId, 256) &&
             input.candidates.some((candidate) => candidate.credentialId === warmCredentialId)) {
@@ -420,6 +442,19 @@ async function askRoutingOnce(input, waitsForCapacity) {
         signal?.throwIfAborted();
     }
 }
+/**
+ * Whether the waiting helper puts `waits_for_selection: true` on the wire for
+ * this ask. A continue ask is excluded at runtime as well as by type, because
+ * its run already holds an account.
+ */
+function sendsSelectionWait(input) {
+    return input.waitsForSelection === true && input.mode !== 'continue';
+}
+function selectionRetryMs(retryAfterSecs) {
+    if (retryAfterSecs === undefined)
+        return SELECTION_RETRY_MIN_MS;
+    return Math.min(SELECTION_RETRY_MAX_MS, Math.max(SELECTION_RETRY_MIN_MS, retryAfterSecs * 1000));
+}
 async function sleepForCapacity(ms, signal) {
     do {
         signal?.throwIfAborted();
@@ -446,13 +481,25 @@ async function sleepForCapacity(ms, signal) {
  * After a capacity refusal, retry a missing answer after one second: routing
  * already reported a full cap, and silence does not show capacity has opened.
  * A custom `sleep(ms, signal, { reason })` gets `capacity` after a capacity
- * refusal and `no_answer` after a missing answer during the wait.
+ * refusal, `no_answer` after a missing answer during the wait, and `selection`
+ * while routing has no account to select.
  * There is no overall deadline. Pass an AbortSignal when available; OpenCode 2's
  * WebSocket handshake has no AbortSignal.
  *
  * Each ask sends `waits_for_capacity: true`. Without that flag, the relay
  * maps a capacity refusal to `account_selection_final` so a caller that
  * cannot wait does not send past the cap.
+ *
+ * With `waitsForSelection: true` (only for a run that holds no account yet),
+ * each ask also sends `waits_for_selection: true`. Routing then answers
+ * "no account can be selected right now" with an `account_selection_refused`
+ * refusal whose routing code is `account_selection_unavailable`, instead of
+ * silence. The helper waits `retryAfterSecs` (clamped to 1–30 seconds, or one
+ * second when missing) and asks again with the same request id, with no
+ * overall cap. While it waits, the plugin must not send on its own login.
+ * The wait ends on a selected account, any other refusal, a missing answer
+ * outside a capacity wait, or cancellation. Without the flag that refusal is
+ * returned as-is.
  */
 export async function askRoutingUntilCapacity(input, options) {
     const { signal = input.signal, now = Date.now, sleep = sleepForCapacity, } = options;
@@ -467,6 +514,7 @@ export async function askRoutingUntilCapacity(input, options) {
                 ? input.requestId
                 : randomUUID(),
         };
+    const waitsForSelection = sendsSelectionWait(request);
     let waitingForCapacity = false;
     while (true) {
         signal?.throwIfAborted();
@@ -482,6 +530,14 @@ export async function askRoutingUntilCapacity(input, options) {
             const remainingMs = answer.refused.resetsAtMs - now();
             waitMs = remainingMs < 0 ? CAPACITY_RETRY_MS : remainingMs;
             reason = 'capacity';
+        }
+        else if (waitsForSelection &&
+            answer &&
+            'refused' in answer &&
+            answer.refused.code === 'account_selection_refused' &&
+            answer.refused.routingCode === 'account_selection_unavailable') {
+            waitMs = selectionRetryMs(answer.refused.retryAfterSecs);
+            reason = 'selection';
         }
         else if (answer === undefined && waitingForCapacity) {
             reason = 'no_answer';

@@ -302,6 +302,7 @@ export class ClaustrumScopedCustody {
         this.#transportCallbacks = {
             onTransportLost: options.onTransportLost,
             onReachable: options.onReachable,
+            onFirstAnswer: options.onFirstAnswer,
         };
         this.#warnShutdown = shutdownWarning(this.#logger);
         this.#setTimeout = options.setTimeoutImpl ?? setTimeout;
@@ -359,18 +360,21 @@ export class ClaustrumScopedCustody {
     reachable() {
         if (this.#closed)
             return;
+        const firstAnswer = this.#reachabilityGeneration === 0;
         this.#reachabilityGeneration++;
-        if (!this.#outage)
-            return;
-        this.#outage = undefined;
-        if (this.#probeTimer)
-            this.#clearTimeout(this.#probeTimer);
-        this.#probeTimer = undefined;
-        this.#probeDelay = 2_000;
-        for (const kept of this.#kept.values())
-            kept.since = null;
-        (this.#logger.info ?? defaultLogger.info)('vault receipt serving resumed', { reason: 'reachable' });
-        notifyVaultTransport(this.#logger, 'onReachable', this.#transportCallbacks.onReachable);
+        if (this.#outage) {
+            this.#outage = undefined;
+            if (this.#probeTimer)
+                this.#clearTimeout(this.#probeTimer);
+            this.#probeTimer = undefined;
+            this.#probeDelay = 2_000;
+            for (const kept of this.#kept.values())
+                kept.since = null;
+            (this.#logger.info ?? defaultLogger.info)('vault receipt serving resumed', { reason: 'reachable' });
+            notifyVaultTransport(this.#logger, 'onReachable', this.#transportCallbacks.onReachable);
+        }
+        if (firstAnswer)
+            notifyVaultTransport(this.#logger, 'onFirstAnswer', this.#transportCallbacks.onFirstAnswer);
     }
     #transportLostIfCurrent(generation, error) {
         // A vault answer after the call started is newer evidence of reachability.

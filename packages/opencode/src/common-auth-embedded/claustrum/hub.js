@@ -284,6 +284,7 @@ export class ClaustrumDiscoveryHub {
                 onTransportLost: options.onTransportLost,
             }),
             ...(options.onReachable && { onReachable: options.onReachable }),
+            ...(options.onFirstAnswer && { onFirstAnswer: options.onFirstAnswer }),
             logger: options.logger ?? this.#logger,
             ...(this.#options.now && { now: this.#options.now }),
         };
@@ -421,6 +422,10 @@ export class ClaustrumDiscoveryHub {
                 onReachable: () => {
                     for (const entry of this.#open())
                         entry.hooks?.onReachable?.();
+                },
+                onFirstAnswer: () => {
+                    for (const entry of this.#open())
+                        entry.hooks?.onFirstAnswer?.();
                 },
                 now: this.#options.now,
                 logger: this.#logger,

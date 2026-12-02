@@ -65,6 +65,17 @@ export type AskRoutingInput<Candidate extends RoutingCandidate = RoutingCandidat
     /** One id per question (e.g. a fresh UUID); reuse it only to retry that same question. */
     requestId?: string;
     exhausted?: never;
+    /**
+     * Set this only when the run holds no account yet. Routing then answers
+     * "no account can be selected right now" with an
+     * `account_selection_refused` / `account_selection_unavailable` refusal
+     * instead of silence, and `askRoutingUntilCapacity` waits and re-asks
+     * until an account is selected. While it waits, the plugin must not send
+     * on its own login. Only `askRoutingUntilCapacity` sends
+     * `waits_for_selection: true`; plain `askRouting` cannot wait, so it
+     * ignores this field and sends the ask without it.
+     */
+    waitsForSelection?: boolean;
 } | {
     /**
      * Ask routing whether a run should move off its pinned account. Send to
@@ -78,6 +89,8 @@ export type AskRoutingInput<Candidate extends RoutingCandidate = RoutingCandidat
     requestId: string;
     /** Required on a continue: a proved usage limit or a definite sign-in signal. */
     exhausted: ContinueExhaustion;
+    /** A continue ask always comes from a run that already holds an account. */
+    waitsForSelection?: never;
 });
 export interface RoutingHold {
     /** Uncapped advice from routing. The plugin must apply its own hold cap. */
@@ -144,6 +157,22 @@ type BillingFallbackInput = {
 /** Keep this closed list aligned with the routing contract when adding a reason. */
 export declare const PLUGIN_WAIT_REASONS: readonly ['account_limit', 'account_free', 'rate_limited', 'server_busy', 'quota_reading', 'routing_hold'];
 export type PluginWaitReason = (typeof PLUGIN_WAIT_REASONS)[number];
+/**
+ * The exact message a plugin throws when its own cap ends a selection wait on a
+ * host that can only surface a thrown error (OpenCode 2's pre-send hooks).
+ * Thalamus's runner recognises this whole message, and nothing else, as an
+ * account wait (`provider_code: "account_selection_refused"`), so the apps show
+ * the run waiting for an account. Never edit it without updating Thalamus's
+ * recogniser first, and never reuse it for another refusal.
+ */
+export declare const SELECTION_WAIT_ENDED_MESSAGE = "No account is available yet. The wait for an account ended; send the message again to keep waiting.";
+/**
+ * The exact message a plugin throws when routing answers that the only usable
+ * account needs a new sign-in. Thalamus recognises this whole message as
+ * `provider_code: "auth_required"`, so the apps say to sign in again. The same
+ * rules as `SELECTION_WAIT_ENDED_MESSAGE` apply.
+ */
+export declare const SIGN_IN_REQUIRED_MESSAGE = "The account for this agent needs a new sign-in. Sign in again, then send the message again.";
 export type ReportRoutingInput = (RoutingReportIdentity & ({
     outcome: 'served';
     /**
@@ -286,20 +315,32 @@ export declare function turnNotes(sessionId: string): readonly {
  * floor or choose another account afterwards.
  */
 export declare function askRouting<Candidate extends RoutingCandidate, Refusals extends boolean = false>(input: AskRoutingInput<Candidate, Refusals>): Promise<RoutingSelection<Candidate> | (Refusals extends true ? RoutingRefusal : never) | undefined>;
-export type RoutingCapacityWaitReason = 'capacity' | 'no_answer';
+export type RoutingCapacityWaitReason = 'capacity' | 'no_answer' | 'selection';
 /**
  * Retry the same routing question until capacity opens or routing gives a
  * different answer. An initial missing answer returns undefined as usual.
  * After a capacity refusal, retry a missing answer after one second: routing
  * already reported a full cap, and silence does not show capacity has opened.
  * A custom `sleep(ms, signal, { reason })` gets `capacity` after a capacity
- * refusal and `no_answer` after a missing answer during the wait.
+ * refusal, `no_answer` after a missing answer during the wait, and `selection`
+ * while routing has no account to select.
  * There is no overall deadline. Pass an AbortSignal when available; OpenCode 2's
  * WebSocket handshake has no AbortSignal.
  *
  * Each ask sends `waits_for_capacity: true`. Without that flag, the relay
  * maps a capacity refusal to `account_selection_final` so a caller that
  * cannot wait does not send past the cap.
+ *
+ * With `waitsForSelection: true` (only for a run that holds no account yet),
+ * each ask also sends `waits_for_selection: true`. Routing then answers
+ * "no account can be selected right now" with an `account_selection_refused`
+ * refusal whose routing code is `account_selection_unavailable`, instead of
+ * silence. The helper waits `retryAfterSecs` (clamped to 1–30 seconds, or one
+ * second when missing) and asks again with the same request id, with no
+ * overall cap. While it waits, the plugin must not send on its own login.
+ * The wait ends on a selected account, any other refusal, a missing answer
+ * outside a capacity wait, or cancellation. Without the flag that refusal is
+ * returned as-is.
  */
 export declare function askRoutingUntilCapacity<Candidate extends RoutingCandidate>(input: AskRoutingInput<Candidate, boolean>, options: {
     signal?: AbortSignal;
