@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.9] - 2026-12-02
 
 - The README now states plainly that Google's Antigravity terms, changed on 1 December 2026, forbid how this plugin works, and names the route Google permits instead.
 - Updated the shared library to common-auth 0.63.0. During a vault outage, a late token rejection or a late vault read no longer drops a newer kept sign-in, and an old outage attempt no longer blocks the next one.
