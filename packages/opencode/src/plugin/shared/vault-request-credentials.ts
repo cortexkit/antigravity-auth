@@ -23,6 +23,7 @@ import {
   type AccountSelectorOptions,
   type AntigravityQuotaCheckReport,
   type AntigravityVaultAccountSource,
+  AntigravityVaultSourceError,
   applyAccessVerdict,
   applyCooldownObservation,
   applyRateLimitObservation,
@@ -43,6 +44,7 @@ import {
   type VaultProviderMetadata,
   type VaultProviderStateBatchResult,
   type VaultProviderStateCommitResult,
+  VaultProviderStateError,
   type VaultProviderStateFile,
   type VaultRouteRef,
   type VaultStateAttribution,
@@ -521,6 +523,42 @@ async function withVaultStateCommitDeadline<T>(
   }
 }
 
+function refusedStateAttribution(error: unknown): boolean {
+  if (error instanceof VaultProviderStateError)
+    return (
+      error.kind === 'binding-stale' || error.kind === 'invalid-attribution'
+    )
+  if (error instanceof AntigravityVaultSourceError)
+    return (
+      error.reason === 'version-changed' ||
+      error.kind === 'route-unavailable' ||
+      error.kind === 'identity-contradicted' ||
+      error.kind === 'identity-unasserted' ||
+      error.kind === 'api-key-refused' ||
+      error.kind === 'project-missing' ||
+      error.kind === 'invalid-receipt'
+    )
+  if (!(error instanceof Error)) return false
+  if (error.name === 'ClaustrumConsumerError' && 'kind' in error)
+    return (
+      error.kind === 'route-unavailable' ||
+      error.kind === 'route-declined' ||
+      error.kind === 'identity-changed' ||
+      error.kind === 'identity-unasserted' ||
+      error.kind === 'invalid-material'
+    )
+  if (error.name === 'ClaustrumCredentialError' && 'code' in error)
+    return (
+      error.code === 'not_found' ||
+      error.code === 'declined' ||
+      error.code === 'disabled' ||
+      error.code === 'identity_changed' ||
+      error.code === 'missing_identity' ||
+      error.code === 'invalid_record_version'
+    )
+  return false
+}
+
 function legacyLimitKey(
   by: Pick<
     VaultStateAttribution,
@@ -643,7 +681,11 @@ export function createVaultSelectionState(
     deadline?: AbortSignal,
   ): Promise<void> => {
     const attribution = attributions.get(row)
-    if (attribution === undefined) return
+    if (attribution === undefined) {
+      // Rows that never sent a request have no attribution to authorize a shutdown write.
+      if (deadline) changed.delete(row)
+      return
+    }
     changed.delete(row)
     const { coolingDownUntil, cooldownReason, ...selection } =
       durableSelectionOf(row)
@@ -777,7 +819,7 @@ export function createVaultSelectionState(
           : new Error('Vault selection state was not written.'),
       )
     } catch (error) {
-      if (deadline || expired()) retain()
+      if (!refusedStateAttribution(error)) retain()
       if (!expired()) report(error)
     } finally {
       if (ordinary) ordinaryWrite = undefined

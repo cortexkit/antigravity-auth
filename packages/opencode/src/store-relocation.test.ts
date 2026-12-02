@@ -786,6 +786,69 @@ describe('the CLI', () => {
     })
   }
 
+  it('store relocate clears pending destination management after journal activation', async () => {
+    const seeded = await seedMigratedStore()
+    const modules = await loadCommonAuthStoreModules()
+    const interrupted = new Error('interrupted after activating journal')
+    let activating = false
+    await expect(
+      createAccountRelocationFactory(modules)({
+        legacyPath: configAnchor(),
+        targetPath: stateAnchor(),
+        offline: { processesStopped: true },
+        now: Date.now,
+        onBoundary(point) {
+          if (point === 'relocate:before-activate') activating = true
+          if (activating && point === 'after-journal-write') throw interrupted
+        },
+      }),
+    ).rejects.toBe(interrupted)
+
+    const forward = readForwardedAccountStore(configAnchor())
+    if (!forward) throw new Error('missing forward')
+    expect(forward.legacyPath).toBe(stateAnchor())
+    const dir = join(
+      dirname(stateAnchor()),
+      `${basename(stateAnchor())}.store.${forward.id}.generation`,
+    )
+    const journal = join(dir, 'migration.json')
+    const journalBefore = readFileSync(journal, 'utf8')
+    expect(JSON.parse(journalBefore).status).toBe('active')
+    const config = join(dir, 'config.json')
+    expect(
+      JSON.parse(readFileSync(config, 'utf8')).antigravityManagement,
+    ).toMatchObject({
+      id: forward.id,
+      kind: 'migration',
+    })
+    await expect(publishedId(stateAnchor())).resolves.toBeUndefined()
+    const sourceBefore = snapshotOf(configDir())
+
+    const { run, output } = offlineForward()
+    expect({ code: await run(), text: output() }).toEqual({
+      code: 0,
+      text: expect.stringContaining(`generation ${forward.id} is active`),
+    })
+    expect(readFileSync(journal, 'utf8')).toBe(journalBefore)
+    expect(
+      JSON.parse(readFileSync(config, 'utf8')).antigravityManagement,
+    ).toBeUndefined()
+    expect(snapshotOf(configDir())).toEqual(sourceBefore)
+    for (const anchor of [configAnchor(), stateAnchor()]) {
+      const binding = await readAccountStoreBinding(anchor, modules, Date.now)
+      if (binding.status !== 'bound')
+        throw new Error(`store is ${binding.status}`)
+      expect(binding.receipt.id).toBe(forward.id)
+      expect(await rowsOf(binding.paths)).toEqual(seeded.rows)
+    }
+
+    const beforeRepeat = snapshotOf(root)
+    const repeat = offlineForward()
+    expect(await repeat.run()).toBe(1)
+    expect(repeat.output()).toContain('already in the state folder')
+    expect(snapshotOf(root)).toEqual(beforeRepeat)
+  })
+
   it('refuses to resume when a source pointer stage is left behind', async () => {
     const forward = await interruptForward('relocate:before-activate')
     const pointer = accountStorePointerPath(configAnchor())

@@ -894,6 +894,119 @@ describe('GA request pipeline pieces', () => {
     },
   )
 
+  for (const retryFails of [false, true]) {
+    ownedIt(
+      retryFails
+        ? 'rejects GA disposal when an in-flight vault save and its retry throw'
+        : 'saves the row on GA disposal after an in-flight vault save throws',
+      async (scope) => {
+        const directory = mkdtempSync(join(tmpdir(), 'ga-vault-save-'))
+        scope.defer(async () =>
+          rmSync(directory, { recursive: true, force: true }),
+        )
+        const runtime = await createLocationRuntime({
+          directory,
+          operatorSettingsRegistry: createOperatorSettingsRegistry(),
+          quotaSnapshots: createMemoryQuotaSnapshots(),
+          fetchAccountQuota: async () => {
+            throw new Error('no quota fetch expected')
+          },
+          refreshToken: async () => undefined,
+        })
+        scope.defer(() => runtime.dispose())
+
+        const route = {
+          routeId: 'work',
+          credentialId: 'credential-work',
+          accountIdentity: 'identity-work',
+          label: 'Work',
+        }
+        const entered = Promise.withResolvers<void>()
+        const release = Promise.withResolvers<void>()
+        const saveError = new Error('ordinary save lock timed out')
+        const retryError = new Error('shutdown save lock timed out')
+        const errors: unknown[] = []
+        let attempts = 0
+        let persistedLastUsed: number | undefined
+        const pool = createVaultAccountPool({
+          source: {
+            routes: () => [route],
+            refresh: async () => {},
+            admit: async () => {
+              throw new Error('no request expected')
+            },
+            reportServedStatus: async () => false,
+          },
+          durable: {
+            readState: async () => ({ schemaVersion: 1, accounts: {} }),
+            onError: (error) => errors.push(error),
+            source: {
+              attribution: (receipt) => receipt,
+              async commitState(by, update) {
+                if (++attempts === 1) {
+                  entered.resolve()
+                  await release.promise
+                  throw saveError
+                }
+                if (retryFails) throw retryError
+                const next = update(undefined)
+                if (!next) throw new Error('missing state update')
+                persistedLastUsed = next.metadata?.lastUsed
+                return { status: 'written', state: { ...next, observed: by } }
+              },
+            },
+          },
+        })
+        const pipeline = await createGaVaultRequestPipeline({
+          pool,
+          runtime,
+          overrides: {},
+          routes: createGaRouteBook(),
+        })
+        const shutdownStarted = Promise.withResolvers<void>()
+        const flush = pool.flush.bind(pool)
+        const observeFlush = spyOn(pool, 'flush').mockImplementation(
+          (signal) => {
+            if (signal) shutdownStarted.resolve()
+            return flush(signal)
+          },
+        )
+        let saving: Promise<void> | undefined
+        let closing: Promise<void> | undefined
+        try {
+          const [row] = pool.selector.rows
+          if (!row || !pool.state) throw new Error('missing durable vault row')
+          pool.state.admitted(row, { ...route, recordVersion: 1 })
+          row.lastUsed = 1_234
+          pool.state.sink.lastUsed?.(row, row.lastUsed)
+          saving = pool.flush()
+          await scope.wait(Promise.race([entered.promise, saving]))
+          expect(attempts).toBe(1)
+
+          closing = pipeline.dispose()
+          await scope.wait(Promise.race([shutdownStarted.promise, closing]))
+          release.resolve()
+          if (retryFails) {
+            await expect(closing).rejects.toThrow(
+              'not confirmed before shutdown',
+            )
+            expect(errors).toEqual([saveError, retryError])
+            expect(persistedLastUsed).toBeUndefined()
+          } else {
+            await expect(closing).resolves.toBeUndefined()
+            expect(errors).toEqual([saveError])
+            expect(persistedLastUsed).toBe(1_234)
+          }
+          expect(attempts).toBe(2)
+        } finally {
+          release.resolve()
+          await Promise.allSettled([saving, closing ?? pipeline.dispose()])
+          observeFlush.mockRestore()
+        }
+      },
+    )
+  }
+
   it('keeps each session route in memory and shows it only to that session', () => {
     const routes = createGaRouteBook()
     routes.record('session-a', {
@@ -1846,6 +1959,60 @@ if (lifetimeControl) {
 }
 
 describe('GA composed transport', () => {
+  ownedIt(
+    'closes a GA vault pipeline after its first admission is cancelled',
+    async (scope) => {
+      const admitting = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      const route = {
+        routeId: 'work',
+        credentialId: 'credential-work',
+        accountIdentity: 'identity-work',
+        label: 'Work',
+      }
+      const send = mock(async () => {
+        throw new Error('cancelled request must not send')
+      })
+      const commitState = mock(async () => ({ status: 'unchanged' as const }))
+      const location = await transportLocation(scope, 'vault', { send }, 1, {
+        refresh: async () => {},
+        routes: () => [route],
+        async admit(_ref, signal) {
+          admitting.resolve()
+          await release.promise
+          signal?.throwIfAborted()
+          throw new Error('admission was not cancelled')
+        },
+        reportServedStatus: async () => false,
+        send,
+        attribution: () => {
+          throw new Error('cancelled request has no receipt')
+        },
+        commitState,
+      })
+      const controller = scope.controller()
+      const cancelled = new DOMException('Request cancelled', 'AbortError')
+      const pending = location.serving.execute(transportJob, {
+        signal: controller.signal,
+        send,
+      })
+      const outcome = pending.catch((error: unknown) => error)
+      try {
+        await scope.wait(Promise.race([admitting.promise, pending]))
+        controller.abort(cancelled)
+        release.resolve()
+        expect(await outcome).toBe(cancelled)
+      } finally {
+        release.resolve()
+        await outcome
+      }
+
+      await expect(location.dispose()).resolves.toBeUndefined()
+      expect(send).not.toHaveBeenCalled()
+      expect(commitState).not.toHaveBeenCalled()
+    },
+  )
+
   for (const stop of ['caller cancellation', 'disposal'] as const) {
     ownedIt(`ends a pending vault roster wait on ${stop}`, async (scope) => {
       const entered = Promise.withResolvers<void>()

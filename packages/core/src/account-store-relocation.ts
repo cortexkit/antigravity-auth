@@ -172,12 +172,36 @@ function sourceTombstone(journal: AccountMigrationJournal) {
   }
 }
 
+function forwardBuildManagement(journal: AccountMigrationJournal) {
+  return {
+    id: journal.id,
+    kind: 'migration',
+    targets: relocationOf(journal).rows,
+    progress: { step: 'build' },
+  }
+}
+
 class PublishedForwardRefusal extends Error {}
 
 function refusePublishedForward(state: string): never {
   throw new PublishedForwardRefusal(
     `${state} Leave both stores untouched and contact support before retrying.`,
   )
+}
+
+function assertDestinationActivationPending(
+  journal: AccountMigrationJournal,
+  settings: Record<string, unknown>,
+): void {
+  const pending = settings[MANAGEMENT_SETTINGS_KEY]
+  if (pending === undefined)
+    throw new PublishedForwardRefusal(
+      'The account store is already in the state folder. Nothing was moved. Run `antigravity-auth store relocate --back --offline` only if you want to return it to the config folder.',
+    )
+  if (!isDeepStrictEqual(pending, forwardBuildManagement(journal)))
+    refusePublishedForward(
+      'The destination management record does not match the published forward.',
+    )
 }
 
 /** Check a visible forward before prompting; relocation checks again under its locks. */
@@ -204,12 +228,13 @@ export async function assertPublishedForwardResumable(
     const destination = generationPaths(targetPath, target.id)
     const journal = await readJournal(destination)
     if (journal?.status === 'active' && !journal.relocation?.reversed)
-      throw new PublishedForwardRefusal(
-        'The account store is already in the state folder. Nothing was moved. Run `antigravity-auth store relocate --back --offline` only if you want to return it to the config folder.',
+      assertDestinationActivationPending(
+        journal,
+        await settingsOf(openAdmissionStore(modules, destination, now)),
       )
     const relocation = journal?.relocation
     if (
-      journal?.status !== 'pending' ||
+      (journal?.status !== 'pending' && journal?.status !== 'active') ||
       !relocation ||
       journal.cancelled ||
       relocation.reversed ||
@@ -217,7 +242,9 @@ export async function assertPublishedForwardResumable(
       relocation.source.journalId !== forward.id ||
       !relocation.sourceTombstoned ||
       !(
-        (journal.phase === 'retire' && !relocation.sourceForwarded) ||
+        (journal.status === 'pending' &&
+          journal.phase === 'retire' &&
+          !relocation.sourceForwarded) ||
         (journal.phase === 'activate' && relocation.sourceForwarded)
       ) ||
       (await exists(legacyPath)) ||
@@ -351,12 +378,7 @@ async function buildRelocation(
   options: AccountRelocationOptions,
 ): Promise<void> {
   const target = generationJson(journal)
-  const buildManagement = {
-    id: journal.id,
-    kind: 'migration',
-    targets: relocationOf(journal).rows,
-    progress: { step: 'build' },
-  }
+  const buildManagement = forwardBuildManagement(journal)
   const source = object(jsonBytes(snapshot.config), 'snapshot config')[
     ACCOUNT_STORE_GENERATION_SETTINGS_KEY
   ]
@@ -587,19 +609,23 @@ export function createAccountRelocationFactory(
                           'relocation source journal missing',
                         )
                       const prior = await readPointer(options.targetPath)
-                      if (prior)
-                        await finishPointerPublication(
-                          options.targetPath,
-                          prior,
-                          targetParent,
-                          options.onBoundary,
-                        )
                       let paths = prior
                         ? generationPaths(options.targetPath, prior.id)
                         : undefined
                       let existing = paths
                         ? await readJournal(paths)
                         : undefined
+                      const finishingActivation =
+                        options.resumePublishedForward &&
+                        existing?.status === 'active' &&
+                        !existing.relocation?.reversed
+                      if (prior && !finishingActivation)
+                        await finishPointerPublication(
+                          options.targetPath,
+                          prior,
+                          targetParent,
+                          options.onBoundary,
+                        )
                       if (
                         prior &&
                         (existing?.sourceKind !== 'generation' ||
@@ -743,19 +769,21 @@ export function createAccountRelocationFactory(
                             source.legacyPath,
                           )
                           if (isDeepStrictEqual(current, forward)) {
-                            // The rename may have completed without its journal acknowledgment.
-                            // Finish its barriers before recording the point of no return.
-                            await replaceRelocationPointer(
-                              modules,
-                              source.legacyPath,
-                              forward,
-                              forward,
-                              journal.id,
-                              [sourceParent, sourceLease, topologyLease],
-                              options.onBoundary,
-                              undefined,
-                              options.resumePublishedForward,
-                            )
+                            if (!finishingActivation) {
+                              // The rename may have completed without its journal acknowledgment.
+                              // Finish its barriers before recording the point of no return.
+                              await replaceRelocationPointer(
+                                modules,
+                                source.legacyPath,
+                                forward,
+                                forward,
+                                journal.id,
+                                [sourceParent, sourceLease, topologyLease],
+                                options.onBoundary,
+                                undefined,
+                                options.resumePublishedForward,
+                              )
+                            }
                             if (
                               !options.resumePublishedForward ||
                               journal.phase !== 'activate'
@@ -787,7 +815,16 @@ export function createAccountRelocationFactory(
                           if (journal.status === 'active') {
                             await assertSourceForwarded(journal, undefined)
                             await verifyCopies(physical, journal, true)
-                            await currentSuccessor(store, physical, journal)
+                            const settings = await currentSuccessor(
+                              store,
+                              physical,
+                              journal,
+                            )
+                            if (finishingActivation)
+                              assertDestinationActivationPending(
+                                journal,
+                                settings,
+                              )
                             await management(store, journal, true)
                             await cleanupPointerStage(
                               physical.legacyPath,

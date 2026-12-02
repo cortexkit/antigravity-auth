@@ -16,10 +16,12 @@ import type {
 } from '@cortexkit/antigravity-auth-core'
 import {
   AccountSelector,
+  AntigravityVaultSourceError,
   commitVaultProviderState,
   loadCommonAuthClaustrum,
   loadCommonAuthFs,
   readVaultProviderState,
+  VaultProviderStateError,
 } from '@cortexkit/antigravity-auth-core'
 
 import { createConfiguredAccountTrackers } from '../accounts'
@@ -935,12 +937,101 @@ describe('createVaultSelectionState', () => {
     if (!row) throw new Error('missing row')
     state.admitted(row, attribution(5))
     selector.markAccountCoolingDown(row, 60_000, 'auth-failure')
-    file.refuseNext(new Error('binding-stale'))
+    file.refuseNext(
+      new VaultProviderStateError('binding-stale', 'binding changed'),
+    )
     await state.flush()
     expect(errors).toHaveLength(1)
     await state.flush()
     expect(file.commits).toHaveLength(1)
     expect(file.accounts['identity-a']).toBeUndefined()
+  })
+
+  const otherRefusals: [string, () => Error | Promise<Error>][] = [
+    [
+      'invalid-attribution',
+      () =>
+        new VaultProviderStateError(
+          'invalid-attribution',
+          'attribution refused',
+        ),
+    ],
+    [
+      'version-changed',
+      () =>
+        new AntigravityVaultSourceError(
+          'state-unavailable',
+          'proof refused',
+          'version-changed',
+        ),
+    ],
+  ]
+  for (const kind of [
+    'route-unavailable',
+    'identity-contradicted',
+    'identity-unasserted',
+    'api-key-refused',
+    'project-missing',
+    'invalid-receipt',
+  ] as const) {
+    otherRefusals.push([
+      kind,
+      () => new AntigravityVaultSourceError(kind, 'proof refused'),
+    ])
+  }
+  for (const kind of [
+    'route-unavailable',
+    'route-declined',
+    'identity-changed',
+    'identity-unasserted',
+    'invalid-material',
+  ] as const) {
+    otherRefusals.push([
+      `Claustrum ${kind}`,
+      async () => {
+        const { ClaustrumConsumerError } = await loadCommonAuthClaustrum()
+        return new ClaustrumConsumerError(kind, 'proof refused')
+      },
+    ])
+  }
+  for (const code of [
+    'not_found',
+    'declined',
+    'disabled',
+    'identity_changed',
+    'missing_identity',
+    'invalid_record_version',
+  ]) {
+    otherRefusals.push([
+      `vault ${code}`,
+      async () => {
+        const { ClaustrumCredentialError } = await loadCommonAuthClaustrum()
+        return new ClaustrumCredentialError(code, 'permanent', 'gone')
+      },
+    ])
+  }
+  it.each(
+    otherRefusals,
+  )('drops a selection write after %s refuses its attribution', async (_label, refusal) => {
+    const file = stateFile()
+    const errors: unknown[] = []
+    const state = createVaultSelectionState({
+      source: file,
+      readState: file.read,
+      onError: (error) => errors.push(error),
+    })
+    const [row] = vaultAccountRows([route('credential-1')])
+    if (!row) throw new Error('missing row')
+    const by = attribution(5)
+    state.admitted(row, by)
+    state.sink.lastUsed?.(row, 1_234)
+    const error = await refusal()
+    file.refuseNext(error)
+    await state.flush()
+    await state.flush(new AbortController().signal)
+    expect(errors).toEqual([error])
+    expect(file.commits).toEqual([by])
+    expect(file.accounts).toEqual({})
   })
 
   it('records a quota reading without touching the stored selection state', async () => {
