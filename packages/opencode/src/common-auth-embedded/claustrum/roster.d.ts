@@ -98,7 +98,8 @@ export declare const DEFAULT_ROUTE_PREFIX = "vault:";
  * A reply with unusable records is incomplete: a previous member it does not
  * account for (its record was rejected, or a rejected record has no usable id
  * and could be any of them) is kept, as an alias of its live account or as a
- * `stale` row. Only a complete reply removes an account.
+ * `stale` row. A missing account is removed only when none of its members
+ * could be one of the rejected records.
  */
 export declare function projectVaultRoster(previous: VaultRosterFile | undefined, inventory: VaultInventory, options?: ProjectionOptions): VaultRosterFile;
 /**

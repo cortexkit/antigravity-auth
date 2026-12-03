@@ -134,6 +134,7 @@
       "./errors.js",
       "./host-slot.js",
       "./host.js",
+      "./inventory-diagnostics.js",
       "./shutdown.js",
       "./usage.js",
       "./watch.js",
@@ -230,6 +231,7 @@
       "@cortexkit/subc-client",
       "node:path"
     ],
+    "claustrum/inventory-diagnostics.js": [],
     "claustrum/quota-writer.d.ts": [
       "../quota/commit-interval.js",
       "../quota/index.js",
@@ -704,7 +706,10 @@
       "@cortexkit/claustrum-client",
       "node:timers/promises"
     ],
-    "setup/enrollment-access.js": ["../claustrum/enrollment.js"],
+    "setup/enrollment-access.js": [
+      "../claustrum/enrollment.js",
+      "../claustrum/inventory-diagnostics.js"
+    ],
     "setup/flags.d.ts": ["./types.js"],
     "setup/index.d.ts": [
       "./command-error.js",

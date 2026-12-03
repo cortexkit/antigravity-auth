@@ -67,7 +67,7 @@ export const PACKAGE_ROOT = resolve(
 const REPO_ROOT = resolve(PACKAGE_ROOT, '../..')
 const TOOL_ROOT = join(REPO_ROOT, 'tools/common-auth-build')
 const LOCK_HASH =
-  'e7490bc373346b006120471b41eca6bc4b8186c5c61f5017fa9cdd50132cab79'
+  'c88f7ca1d78c7e590404043115374deaf8c7f1f2bba8d735391937abd3902ef3'
 export const BUNDLE_EXTERNALS = [
   'zod',
   'jsonc-parser',
@@ -524,7 +524,7 @@ export async function verifyPrerequisites(): Promise<void> {
     )
     const expected =
       name === '@cortexkit/common-auth'
-        ? '@cortexkit/common-auth@inputs/cortexkit-common-auth-0.63.0.tgz'
+        ? '@cortexkit/common-auth@inputs/cortexkit-common-auth-0.63.2.tgz'
         : `${pkg.name}@${pkg.version}`
     if (entry[0] !== expected)
       throw new Error(
@@ -929,9 +929,10 @@ async function admitExistingMap(mapFile: string) {
         metadata.compiler !== '@cortexkit/common-auth/tui-build@0.61.1' &&
         metadata.compiler !== '@cortexkit/common-auth/tui-build@0.62.1' &&
         metadata.compiler !== '@cortexkit/common-auth/tui-build@0.62.2' &&
+        metadata.compiler !== '@cortexkit/common-auth/tui-build@0.63.0' &&
         metadata.compiler !== '@cortexkit/common-auth/tui-build@0.11.6' &&
         // A build can replace a map produced by the same compiler version.
-        metadata.compiler !== '@cortexkit/common-auth/tui-build@0.63.0')
+        metadata.compiler !== '@cortexkit/common-auth/tui-build@0.63.2')
     )
       throw new Error('build: existing TUI map is not owned generated metadata')
   }

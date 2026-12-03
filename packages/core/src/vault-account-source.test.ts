@@ -806,6 +806,7 @@ const SILENT = { warn() {}, debug() {} }
 
 interface LocalVault {
   rows: ScopedRow[]
+  undecodableRows?: string[]
   served: ServedCredential[]
   gets: GetScopedInput[]
   reports: ReportInput[]
@@ -881,6 +882,9 @@ async function realSource(vault: LocalVault, hosted = false) {
           vault.rows.map((entry) => [entry.id, entry.state, entry.accountId]),
         ),
         rows: vault.rows,
+        ...(vault.undecodableRows && {
+          undecodableRows: vault.undecodableRows,
+        }),
         grants: undefined,
         grantTuples: undefined,
       }
@@ -946,6 +950,70 @@ async function realSource(vault: LocalVault, hosted = false) {
 }
 
 describe('real public consumer with a local vault transport', () => {
+  it('pauses a named undecodable vault row and keeps its sign-in through a clean relist', async () => {
+    const vault = localVault()
+    const { src, ref } = await realSource(vault)
+    try {
+      vault.served.push(servedCredential(1))
+      const original = await src.admit(ref)
+      expect(original.fromKeptReceipt).not.toBe(true)
+
+      vault.rows = []
+      vault.undecodableRows = [`${CREDENTIAL}: invalid_response`]
+      const partial = await src.refresh()
+      expect(partial?.complete).toBe(false)
+      expect(partial?.rows).toMatchObject([
+        { routeId: ref.routeId, credentialId: CREDENTIAL, stale: true },
+      ])
+      expect(src.routes()).toEqual([])
+      await expect(src.admit(ref)).rejects.toMatchObject({
+        kind: 'route-unavailable',
+      })
+      expect(vault.gets).toHaveLength(1)
+
+      vault.rows = [vaultRow()]
+      delete vault.undecodableRows
+      expect((await src.refresh())?.complete).toBe(true)
+      expect(src.routes()).toEqual([ref])
+      vault.refusal = Object.assign(new Error('connect ECONNREFUSED'), {
+        code: 'ECONNREFUSED',
+      })
+      const recovered = await src.admit(ref)
+      expect(recovered.fromKeptReceipt).toBe(true)
+      expect(recovered.accessToken).toBe(original.accessToken)
+      expect(vault.gets).toHaveLength(2)
+    } finally {
+      src.close()
+    }
+  })
+
+  it('rejects an index-only undecodable vault row without changing the roster or kept sign-in', async () => {
+    const vault = localVault()
+    const { src, ref, rosterPath } = await realSource(vault)
+    try {
+      vault.served.push(servedCredential(1))
+      const original = await src.admit(ref)
+      const rosterBefore = await readFile(rosterPath, 'utf8')
+
+      vault.rows = []
+      vault.undecodableRows = ['row 0: invalid_response']
+      await expect(src.refresh()).rejects.toMatchObject({
+        kind: 'invalid-state',
+      })
+      expect(await readFile(rosterPath, 'utf8')).toBe(rosterBefore)
+      expect(src.routes()).toEqual([ref])
+
+      vault.refusal = Object.assign(new Error('connect ECONNREFUSED'), {
+        code: 'ECONNREFUSED',
+      })
+      const kept = await src.admit(ref)
+      expect(kept.fromKeptReceipt).toBe(true)
+      expect(kept.accessToken).toBe(original.accessToken)
+    } finally {
+      src.close()
+    }
+  })
+
   for (const hosted of [false, true]) {
     it(`forwards login conditions with the served record versions in ${hosted ? 'host' : 'standalone vault'} mode`, async () => {
       await withVaultHost(

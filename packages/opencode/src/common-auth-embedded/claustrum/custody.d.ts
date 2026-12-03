@@ -143,6 +143,8 @@ export interface VaultInventory {
     readonly view: string;
     readonly credentials: readonly VaultCredential[];
     readonly skipped: readonly SkippedVaultRecord[];
+    /** Rows rejected by the client decoder; used in memory, never persisted. */
+    readonly undecodableCredentialIds?: readonly string[];
     /**
      * Refused rows and their codes, never classifier errors. Category families
      * omit this field if no rows were refused and use only `unknown-auth-method`.

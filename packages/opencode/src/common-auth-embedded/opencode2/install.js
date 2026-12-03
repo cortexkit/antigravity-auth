@@ -1801,41 +1801,63 @@ async function installAuth(ctx, adapter, options, registrations) {
     };
     const events = ctx.event;
     if (events) {
-        void (async () => {
-            try {
-                // OpenCode 2.2.0 added bus filtering; older hosts ignore `types`
-                // and still deliver all public events.
-                const subscriptionOptions = {
-                    signal: abort.signal,
-                    types: [
-                        'session.deleted',
-                        'session.execution.succeeded',
-                        'session.execution.failed',
-                        'session.execution.interrupted',
-                    ],
-                };
-                const sessionEvents = events.subscribe(subscriptionOptions);
-                for await (const event of sessionEvents) {
-                    if (disposal)
-                        break;
-                    if (event.type === 'session.deleted')
-                        forgetSession(event.data.sessionID);
-                    else if (event.type === 'session.execution.succeeded' ||
-                        event.type === 'session.execution.failed' ||
-                        (event.type === 'session.execution.interrupted' &&
-                            event.data.reason !== 'shutdown'))
-                        releaseTerminalRetries(event.data.sessionID, event.type === 'session.execution.interrupted' &&
-                            event.data.reason === 'user');
+        // Deletion cleanup and run endings use separate subscriptions, so a host
+        // that refuses or ends one stream does not silently stop the other: losing
+        // deletion would leave held retries, fallback guards and other per-session
+        // records behind. Each warns on its own and both end with `abort.signal`.
+        const listen = (what, run) => {
+            void (async () => {
+                try {
+                    await run();
                 }
-            }
-            catch (error) {
-                if (!abort.signal.aborted) {
-                    warn('opencode2 auth stopped listening for session deletion', {
-                        error: describe(error),
-                    });
+                catch (error) {
+                    if (!abort.signal.aborted) {
+                        warn(`opencode2 auth stopped listening for ${what}`, {
+                            error: describe(error),
+                        });
+                    }
                 }
+            })();
+        };
+        // OpenCode 2.2.0 added bus filtering; older hosts ignore `types` and still
+        // deliver all public events, so each loop checks the type itself. The
+        // options are built before the call because the plugin typings this package
+        // builds against do not declare `types`, so an inline object literal would
+        // be rejected as having an unknown property.
+        listen('session deletion', async () => {
+            const deletionOptions = {
+                signal: abort.signal,
+                types: ['session.deleted'],
+            };
+            const deletions = events.subscribe(deletionOptions);
+            for await (const event of deletions) {
+                if (disposal)
+                    break;
+                if (event.type === 'session.deleted')
+                    forgetSession(event.data.sessionID);
             }
-        })();
+        });
+        listen('session run endings', async () => {
+            const runEndingOptions = {
+                signal: abort.signal,
+                types: [
+                    'session.execution.succeeded',
+                    'session.execution.failed',
+                    'session.execution.interrupted',
+                ],
+            };
+            const runEndings = events.subscribe(runEndingOptions);
+            for await (const event of runEndings) {
+                if (disposal)
+                    break;
+                if (event.type === 'session.execution.succeeded' ||
+                    event.type === 'session.execution.failed' ||
+                    (event.type === 'session.execution.interrupted' &&
+                        event.data.reason !== 'shutdown'))
+                    releaseTerminalRetries(event.data.sessionID, event.type === 'session.execution.interrupted' &&
+                        event.data.reason === 'user');
+            }
+        });
     }
     const stop = async () => {
         abort.abort();

@@ -66,7 +66,8 @@ function memberIds(row) {
  * A reply with unusable records is incomplete: a previous member it does not
  * account for (its record was rejected, or a rejected record has no usable id
  * and could be any of them) is kept, as an alias of its live account or as a
- * `stale` row. Only a complete reply removes an account.
+ * `stale` row. A missing account is removed only when none of its members
+ * could be one of the rejected records.
  */
 export function projectVaultRoster(previous, inventory, options = {}) {
     const now = options.now ?? Date.now();
@@ -76,9 +77,13 @@ export function projectVaultRoster(previous, inventory, options = {}) {
     const seed = previous ? undefined : options.seed;
     // Declines follow the account and outlive its records, so none is pruned.
     const declined = [...(previous?.declined ?? seed?.declined ?? [])];
-    const complete = inventory.skipped.length === 0;
+    const undecodableIds = inventory.undecodableCredentialIds ?? [];
+    const complete = inventory.skipped.length === 0 && undecodableIds.length === 0;
     const listed = new Set(inventory.credentials.map((credential) => credential.credentialId));
-    const rejectedIds = new Set(inventory.skipped.flatMap((record) => record.credentialId === undefined ? [] : [record.credentialId]));
+    const rejectedIds = new Set([
+        ...undecodableIds,
+        ...inventory.skipped.flatMap((record) => record.credentialId === undefined ? [] : [record.credentialId]),
+    ]);
     const unrecoverable = inventory.skipped.some((record) => record.credentialId === undefined);
     const unaccounted = (id) => !listed.has(id) && (rejectedIds.has(id) || unrecoverable);
     const lastKnown = new Map();
@@ -215,7 +220,7 @@ export function projectVaultRoster(previous, inventory, options = {}) {
         view: inventory.view,
         ...(previous?.limits !== undefined && { limits: previous.limits }),
         complete,
-        ...(!complete && {
+        ...(inventory.skipped.length > 0 && {
             rejected: inventory.skipped.map((record) => ({
                 ...(record.credentialId !== undefined && {
                     credentialId: record.credentialId,
@@ -937,7 +942,8 @@ export function resolveVaultPrimary(input) {
     });
     const record = inventory.credentials.find((credential) => credential.credentialId === input.primaryCredentialId);
     if (!record) {
-        if (inventory.skipped.some((skipped) => skipped.credentialId === input.primaryCredentialId))
+        if (inventory.undecodableCredentialIds?.includes(input.primaryCredentialId) ||
+            inventory.skipped.some((skipped) => skipped.credentialId === input.primaryCredentialId))
             return unavailable('malformed');
         // A rejected record without a usable id could be the primary record.
         const incomplete = input.complete === false ||

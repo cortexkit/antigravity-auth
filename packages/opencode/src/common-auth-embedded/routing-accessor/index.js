@@ -26,19 +26,22 @@ export const PLUGIN_WAIT_REASONS = [
     'routing_hold',
 ];
 /**
- * The exact message a plugin throws when its own cap ends a selection wait on a
- * host that can only surface a thrown error (OpenCode 2's pre-send hooks).
- * Thalamus's runner recognises this whole message, and nothing else, as an
- * account wait (`provider_code: "account_selection_refused"`), so the apps show
- * the run waiting for an account. Never edit it without updating Thalamus's
- * recogniser first, and never reuse it for another refusal.
+ * The exact message a plugin throws when its own cap ends a selection wait, or
+ * returns as the `message` of a structured 400 error body instead. Plugins
+ * throw it on a host that can only surface a thrown error (OpenCode 2's
+ * pre-send hooks). Thalamus's runner recognises this whole message, in either
+ * form, and nothing else, as an account wait
+ * (`provider_code: "account_selection_refused"`), so the apps show the run
+ * waiting for an account. Never edit it without updating Thalamus's recogniser
+ * first, and never reuse it for another refusal.
  */
 export const SELECTION_WAIT_ENDED_MESSAGE = 'No account is available yet. The wait for an account ended; send the message again to keep waiting.';
 /**
  * The exact message a plugin throws when routing answers that the only usable
- * account needs a new sign-in. Thalamus recognises this whole message as
- * `provider_code: "auth_required"`, so the apps say to sign in again. The same
- * rules as `SELECTION_WAIT_ENDED_MESSAGE` apply.
+ * account needs a new sign-in, or returns as the `message` of a structured 400
+ * error body instead. Thalamus recognises this whole message, in either form,
+ * as `provider_code: "auth_required"`, so the apps say to sign in again. The
+ * same rules as `SELECTION_WAIT_ENDED_MESSAGE` apply.
  */
 export const SIGN_IN_REQUIRED_MESSAGE = 'The account for this agent needs a new sign-in. Sign in again, then send the message again.';
 function isObject(value) {

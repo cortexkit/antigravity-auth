@@ -44,8 +44,8 @@
   },
   "dependencies": {
     "@cortexkit/antigravity-auth-core": "3.2.9",
-    "@cortexkit/claustrum-client": "0.21.0",
-    "@cortexkit/subc-client": "0.24.0"
+    "@cortexkit/claustrum-client": "0.24.0",
+    "@cortexkit/subc-client": "0.28.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",

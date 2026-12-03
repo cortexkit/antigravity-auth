@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the shared library to common-auth 0.63.2 and the vault clients to claustrum-client 0.24.0 and subc-client 0.28.0. A vault account entry the client can't read no longer removes that account or its kept sign-in: the account pauses, and resumes as soon as the vault lists it normally again.
+
 ## [3.2.9] - 2026-12-02
 
 - The README now states plainly that Google's Antigravity terms, changed on 1 December 2026, forbid how this plugin works, and names the route Google permits instead.
