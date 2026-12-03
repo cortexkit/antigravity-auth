@@ -17,7 +17,7 @@
     "@ai-sdk/google": "3.0.73",
     "@cortexkit/claustrum-client": "0.24.0",
     "@cortexkit/subc-client": "0.28.0",
-    "@earendil-works/pi-ai": "1.6.0",
+    "@earendil-works/pi-ai": "1.8.0",
     "@opencode/ai": "2.0.22",
     "@opencode/plugin": "2.0.22",
     "@types/bun": "1.3",

@@ -1,7 +1,7 @@
 export const hostPackages = {
   opencode1: { package: '@ai-sdk/google', version: '3.0.73' },
   opencode2: { package: '@opencode/ai', version: '2.0.22' },
-  pi: { package: '@earendil-works/pi-ai', version: '1.6.0' },
+  pi: { package: '@earendil-works/pi-ai', version: '1.8.0' },
 } as const
 
 export type Host = keyof typeof hostPackages

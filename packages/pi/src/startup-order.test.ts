@@ -16,6 +16,7 @@ import { PI_ANTIGRAVITY_ENROLLMENT_NAME, PiVaultSetup } from './vault-setup.ts'
 const bearer = 'synthetic-native-request-vault-token'
 const events: string[] = []
 const sent: Array<{ authorization: string | null; body: string }> = []
+let finishReasons: string[] = []
 const localRefresh = mock(actualCore.refreshAntigravityToken)
 const localProject = mock(actualCore.ensureProjectContext)
 const physicalTransport: typeof actualCore.fetchWithAgyCliTransport = async (
@@ -27,8 +28,15 @@ const physicalTransport: typeof actualCore.fetchWithAgyCliTransport = async (
     authorization: new Headers(init?.headers).get('authorization'),
     body: String(init?.body),
   })
+  const finishReason = finishReasons.shift()
+  const candidate = finishReason
+    ? { finishReason }
+    : {
+        content: { role: 'model', parts: [{ text: 'PI_STARTUP_OK' }] },
+        finishReason: 'STOP',
+      }
   return new Response(
-    'data: {"response":{"candidates":[{"content":{"role":"model","parts":[{"text":"PI_STARTUP_OK"}]},"finishReason":"STOP"}]}}\n\n',
+    `data: ${JSON.stringify({ response: { candidates: [candidate] } })}\n\n`,
     { headers: { 'content-type': 'text/event-stream' } },
   )
 }
@@ -81,6 +89,10 @@ it.each([
   {
     name: 'awaits the native slot swap before the real Pi loader resolves its first google model request',
     transition: 'enter',
+  },
+  {
+    name: 'the real Pi session does not resend an empty refusal after the engine retry',
+    transition: 'empty',
   },
   {
     name: 'clears the vault marker and legacy stash before the real Pi loader starts in local mode',
@@ -137,6 +149,7 @@ it.each([
     }, savedFetch)
     events.length = 0
     sent.length = 0
+    finishReasons = transition === 'empty' ? ['MALFORMED_RESPONSE', 'STOP'] : []
     localRefresh.mockClear()
     localProject.mockClear()
     process.env.PI_OFFLINE = '1'
@@ -154,6 +167,9 @@ it.each([
       JSON.stringify({
         defaultProvider: 'google',
         defaultModel: 'antigravity-gemini-4-neon',
+        ...(transition === 'empty'
+          ? { retry: { enabled: true, maxRetries: 1, baseDelayMs: 1 } }
+          : {}),
       }),
       { mode: 0o600 },
     )
@@ -179,7 +195,7 @@ it.each([
         close: () => {},
       }),
     })
-    if (transition === 'enter')
+    if (transition === 'enter' || transition === 'empty')
       expect((await setup.connectStep()).state).toBe('approved')
     const slotModule = await actualCore.loadCommonAuthPiSlot()
     if (transition === 'cleared' || transition === 'leftover') {
@@ -292,6 +308,22 @@ export default async function(pi) {
       throw new Error(
         'The real Pi runtime did not offer google/antigravity-gemini-4-neon',
       )
+    if (transition === 'empty') {
+      // The engine replaces the unusable first attempt. The empty replacement
+      // must stay terminal at Pi's session layer; a third send would get text.
+      await session.setModel(model)
+      await session.prompt('startup-owned-nonce')
+      const assistant = session.messages.findLast(
+        (message) => message.role === 'assistant',
+      )
+      expect({ sends: sent.length, stopReason: assistant?.stopReason }).toEqual(
+        {
+          sends: 2,
+          stopReason: 'error',
+        },
+      )
+      return
+    }
     const response = await session.modelRuntime
       .streamSimple(model, {
         messages: [
@@ -328,6 +360,7 @@ export default async function(pi) {
     try {
       await session?.dispose()
     } finally {
+      finishReasons = []
       globalThis.fetch = savedFetch
       Reflect.deleteProperty(globalThis, key)
       for (const [name, value] of previous) {
