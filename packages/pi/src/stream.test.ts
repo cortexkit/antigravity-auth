@@ -1825,7 +1825,9 @@ describe('streamCortexKitAntigravity', () => {
 
     expect(events.map((event) => event.type)).toEqual(['start', 'error'])
     expect(result.stopReason).toBe('error')
-    expect(result.errorMessage).toBe('Antigravity returned an empty response.')
+    expect(result.errorMessage).toBe(
+      'Antigravity finished without any reply text.',
+    )
   })
 
   it('rejects Gemini candidate finish failures even after text or a tool call', async () => {
@@ -1896,7 +1898,9 @@ describe('streamCortexKitAntigravity', () => {
 
     expect(events.map((event) => event.type)).toEqual(['start', 'error'])
     expect(result.stopReason).toBe('error')
-    expect(result.errorMessage).toContain('empty response')
+    expect(result.errorMessage).toBe(
+      'Antigravity finished without any reply text.',
+    )
   })
 
   it('streams thinking and transfers a pending signature to visible text', async () => {

@@ -4106,7 +4106,7 @@ describe('createRequestExecutor empty-response budget', () => {
         responseA,
         400,
         'INVALID_ARGUMENT',
-        'Antigravity returned an empty response.',
+        'Antigravity finished without any reply text.',
       )
       expect(order).toEqual(['A', 'A', 'B'])
     } finally {

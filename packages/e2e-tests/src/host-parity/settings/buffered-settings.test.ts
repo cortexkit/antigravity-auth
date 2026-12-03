@@ -32,7 +32,7 @@ test('buffered empty replies use the configured attempt count and delay', async 
       try {
         const response = await executor.execute(NON_STREAM_URL, CHAT_INIT())
         expect(await response.text()).toContain(
-          'Antigravity returned an empty response.',
+          'Antigravity finished without any reply text.',
         )
         expect(h.calls).toHaveLength(attempts)
         expect(clock.delays).toEqual(attempts === 1 ? [] : [delay, delay])

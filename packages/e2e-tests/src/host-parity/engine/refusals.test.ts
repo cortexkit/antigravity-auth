@@ -11,6 +11,8 @@ import { openCode1IsOverflow } from './vendor/opencode1-overflow.ts'
 import { openCode1WouldRetry } from './vendor/opencode1-retry.ts'
 import { isRetryableAssistantError as pi152WouldRetry } from './vendor/pi-1.5.2-retry.ts'
 import { isRetryableAssistantError as pi160WouldRetry } from './vendor/pi-1.6.0-retry.ts'
+import { isRetryableAssistantError as pi170WouldRetry } from './vendor/pi-1.7.0-retry.ts'
+import { isRetryableAssistantError as pi180WouldRetry } from './vendor/pi-1.8.0-retry.ts'
 
 const entries = [
   ['quota_wait_exhausted', 412, 412],
@@ -85,6 +87,8 @@ test('the closed refusal table cannot induce an unintended host resend', async (
     expect(pi.stopReason).toBe(id === 'cancelled' ? 'aborted' : 'error')
     expect(pi152WouldRetry(pi)).toBe(false)
     expect(pi160WouldRetry(pi)).toBe(false)
+    expect(pi170WouldRetry(pi)).toBe(false)
+    expect(pi180WouldRetry(pi)).toBe(false)
     const piMessage = {
       ...pi,
       content: [],

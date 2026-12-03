@@ -116,7 +116,7 @@ export const ENGINE_REFUSALS = {
     400,
     { late: true },
   ),
-  empty: refusal('empty', 'Antigravity returned an empty response.', 400, {
+  empty: refusal('empty', 'Antigravity finished without any reply text.', 400, {
     late: true,
   }),
   embedded_error: refusal(

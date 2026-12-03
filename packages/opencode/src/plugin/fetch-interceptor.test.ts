@@ -1282,7 +1282,7 @@ describe('createFetchInterceptor', () => {
           'INVALID_ARGUMENT',
         )
         expect(JSON.parse(text).error.message).toBe(
-          'Antigravity returned an empty response.',
+          'Antigravity finished without any reply text.',
         )
         expect(transportMock).toHaveBeenCalledTimes(2)
       } finally {
