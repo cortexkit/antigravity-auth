@@ -249,7 +249,7 @@ function headersForDifferentPayloadLengths({ headers, bodyBase64 }: Wire) {
 export function wireFields(
   wire: Wire[],
   input?: Conversation,
-  limits?: { host: Subject; reference?: boolean },
+  limits?: { host: Subject; reference?: boolean; sameHostWire?: Wire[] },
 ): Fields {
   const caseId = input?.id
   // The same-host byte check remains in force even for a cited SDK loss.
@@ -277,9 +277,20 @@ export function wireFields(
         },
       ),
     }
+  const headers = wire.map((item, index) => {
+    // The cited SDK differences omit IDs or change the body layout. Use the
+    // exact length from the projected same-host capture, not the live request.
+    const sameHost = bodies && limits?.reference && limits.sameHostWire?.[index]
+    if (!sameHost) return item.headers
+    const length = sameHost.headers.find(([key]) => key === 'Content-Length')
+    if (!length) throw new Error('Same-host capture is missing Content-Length')
+    return item.headers.map(([key, value]) =>
+      key === 'Content-Length' ? length : [key, value],
+    )
+  })
   return {
     'wire.target': wire.map(({ target }) => target),
-    'wire.headers': wire.map(({ headers }) => headers),
+    'wire.headers': headers,
     'wire.body': bodies ?? wire.map(({ bodyBase64 }) => bodyBase64),
   }
 }

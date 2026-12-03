@@ -118,6 +118,22 @@ test('cited cross-host payload differences still require exact HTTP body lengths
   expect(() =>
     wireFields([{ ...other, headers: original.headers }], toolReply),
   ).toThrow('Content-Length must match the captured request body bytes')
+
+  const parallel = requestCases.find(({ id }) => id === 'parallel calls')!
+  const sameHostWire = {
+    ...other,
+    headers: [['Host', 'same-host.test'], other.headers[1]!] as [
+      string,
+      string,
+    ][],
+  }
+  expect(
+    wireFields([original], parallel, {
+      host: 'opencode1',
+      reference: true,
+      sameHostWire: [sameHostWire],
+    })['wire.headers'],
+  ).toEqual([[original.headers[0], other.headers[1]]])
 })
 
 test('the retirement revision cannot change a request target', async () => {

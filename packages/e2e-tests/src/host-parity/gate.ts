@@ -183,15 +183,15 @@ export async function checkCorpus() {
         errors.push(
           `${key}: missing physical capture (observed ${result.wire.length}, requested ${input.sessions.length}; ${JSON.stringify(result.turns.map(({ errors }) => errors))})`,
         )
-      if (openCode && captured?.wire) {
-        const expected = admittedCapture(
-          input,
-          subject,
-          captured.wire,
-          revisions[key],
-        ).map(projectAgyIdentity)
+      const sameHostWire =
+        openCode && captured?.wire
+          ? admittedCapture(input, subject, captured.wire, revisions[key]).map(
+              projectAgyIdentity,
+            )
+          : undefined
+      if (sameHostWire) {
         if (revisions[key]) revised.add(key)
-        if (digest(result.wire) !== digest(expected))
+        if (digest(result.wire) !== digest(sameHostWire))
           errors.push(
             `${key}: changed the after-allowlist host capture without an exact ledger revision`,
           )
@@ -207,7 +207,11 @@ export async function checkCorpus() {
           ...semantics.actual,
         },
         expected: {
-          ...wireFields(oracleWire, input, { host: subject, reference: true }),
+          ...wireFields(oracleWire, input, {
+            host: subject,
+            reference: true,
+            sameHostWire,
+          }),
           ...semantics.expected,
         },
       })
