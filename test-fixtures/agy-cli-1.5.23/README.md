@@ -1,7 +1,7 @@
 # agy CLI 1.5.23 identity projection
 
-These seven generation requests were captured through the guarded proxy with
-the unmodified agy CLI. The projection omits text, credentials, actual IDs,
+These seven generation requests were captured through a local proxy with the
+unmodified agy CLI. The projection omits text, credentials, actual IDs,
 and prompt-dependent data. The capture's label and session tokens are useful
 only for comparing equality within a run. `session_id_matches` records the
 relationships verified before redaction, not a hash of the redacted IDs.

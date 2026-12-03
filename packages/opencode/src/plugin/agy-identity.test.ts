@@ -9,7 +9,7 @@ import {
   captures,
   signature,
   toolNames,
-} from '../../../../test-fixtures/agy-cli-1.5.8/assert-identity.test'
+} from '../../../../test-fixtures/agy-cli-1.5.23/assert-identity.test'
 import { DEFAULT_CONFIG } from './config'
 import { createLocationDebug } from './debug'
 import { createLocationLogger } from './logger'
@@ -17,7 +17,7 @@ import { createRequestWire, prepareAntigravityRequest } from './request'
 import { AgySessionRegistry } from './session-context'
 import { createSignatureStore } from './stores/signature-store'
 
-describe('agy 1.5.8 identity through OpenCode request builders', () => {
+describe('agy 1.5.23 identity through OpenCode request builders', () => {
   for (const family of [
     'gemini-3.8-flash',
     'claude-sonnet-5-5',
@@ -84,9 +84,9 @@ describe('agy 1.5.8 identity through OpenCode request builders', () => {
     })
   }
   for (const host of ['OpenCode 1', 'OpenCode GA']) {
-    for (const [model, captureOffset] of [
-      ['gemini-3.8-flash-low', 0],
-      ['claude-sonnet-5-5-low', 2],
+    for (const [model, first, toolReply] of [
+      ['gemini-4-neon-high', '034', '050'],
+      ['claude-sonnet-5-5-low', '087', '094'],
     ] as const) {
       for (const wrapped of [false, true]) {
         it(`${host} ${model} wrapped=${wrapped}: first request, tool continuation and second user turn`, () => {
@@ -170,7 +170,7 @@ describe('agy 1.5.8 identity through OpenCode request builders', () => {
             const envelope = JSON.parse(String(prepared.init.body))
             assertIdentity(
               envelope,
-              captures[captureOffset + (index === 1 ? 1 : 0)]!,
+              captures[index === 1 ? toolReply : first],
               index,
               previous,
             )
@@ -186,7 +186,7 @@ describe('agy 1.5.8 identity through OpenCode request builders', () => {
                         args: {},
                         id: 'call',
                       },
-                      ...(captureOffset === 0
+                      ...(first === '034'
                         ? { thoughtSignature: signature }
                         : {}),
                     },

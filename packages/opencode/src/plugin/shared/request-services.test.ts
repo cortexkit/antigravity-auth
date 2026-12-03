@@ -41,7 +41,7 @@ import {
 import { ClaustrumCredentialError } from '@cortexkit/claustrum-client'
 import { runCommandBytes } from '../../../../../test/support/run-command.ts'
 import { vaultWaitClock } from '../../../../../test/support/vault-wait-clock.test.ts'
-import identityProjection from '../../../../../test-fixtures/agy-cli-1.5.8/identity-projection.json'
+import capture from '../../../../../test-fixtures/agy-cli-1.5.23/identity-projection.json'
 import realHarnessPrompts from '../../../../../test-fixtures/harness-identities.json'
 import * as retryState from '../../../../core/dist/engine/fetch/retry-state.js'
 import { outageVault } from '../../../../core/src/__fixtures__/vault-outage.ts'
@@ -423,10 +423,7 @@ describe('prepareAgyWireRequest envelope parity', () => {
   })
 })
 
-describe('prepareAgyWireRequest against the frozen agy CLI 1.5.8 capture', () => {
-  // The old capture stays historical; current wire order follows agy 1.5.8.
-  const capture = identityProjection.runs.r2[0]!
-
+describe('prepareAgyWireRequest against the frozen agy CLI 1.5.23 capture', () => {
   it('emits the captured envelope and request field order', () => {
     const sessions = new AgySessionRegistry()
     const scope = sessions.beginRequest({

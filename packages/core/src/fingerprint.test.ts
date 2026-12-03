@@ -33,10 +33,10 @@ describe('Antigravity fingerprint', () => {
       expect(
         buildAntigravityHarnessUserAgent(undefined, 'darwin', 'arm64'),
       ).toBe(
-        'antigravity/cli/1.5.8 (aidev_client; os_type=darwin; arch=arm64; cl=1020628950; auth_method=consumer)',
+        'antigravity/cli/1.5.23 (aidev_client; os_type=darwin; arch=arm64; cl=1035033525; auth_method=consumer)',
       )
       expect(buildAntigravityHarnessUserAgent(undefined, 'win32', 'x64')).toBe(
-        'antigravity/cli/1.5.8 (aidev_client; os_type=windows; arch=amd64; cl=1020628950; auth_method=consumer)',
+        'antigravity/cli/1.5.23 (aidev_client; os_type=windows; arch=amd64; cl=1035033525; auth_method=consumer)',
       )
     })
 
@@ -53,7 +53,7 @@ describe('Antigravity fingerprint', () => {
 
       expect(headers).toEqual({
         'User-Agent': expect.stringMatching(
-          /^antigravity\/cli\/1\.5\.8 \(aidev_client; os_type=.+; arch=.+; cl=1020628950; auth_method=consumer\)$/,
+          /^antigravity\/cli\/1\.5\.23 \(aidev_client; os_type=.+; arch=.+; cl=1035033525; auth_method=consumer\)$/,
         ),
         Authorization: 'Bearer token',
         'Content-Type': 'application/json',
@@ -93,7 +93,7 @@ describe('Antigravity fingerprint', () => {
       fingerprint.userAgent = 'antigravity/cli/1.1.24 (historical)'
       const previous = structuredClone(fingerprint)
       expect(buildFingerprintHeaders(fingerprint)['User-Agent']).toMatch(
-        /^antigravity\/cli\/1\.5\.8 .*cl=1020628950;/,
+        /^antigravity\/cli\/1\.5\.23 .*cl=1035033525;/,
       )
       expect(fingerprint).toEqual(previous)
     })

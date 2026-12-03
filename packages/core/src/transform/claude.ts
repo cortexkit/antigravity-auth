@@ -335,11 +335,7 @@ export function normalizeClaudeTools(
 
   const finalTools: unknown[] = []
   if (functionDeclarations.length > 0) {
-    finalTools.push(
-      ...functionDeclarations.map((declaration) => ({
-        functionDeclarations: [declaration],
-      })),
-    )
+    finalTools.push({ functionDeclarations })
   }
   payload.tools = finalTools.concat(passthroughTools)
 

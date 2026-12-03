@@ -14,7 +14,12 @@ import sonnetLow from '../../../../test-fixtures/agy-cli-1.3.3/native-sonnet-low
 import carbonLow from '../../../../test-fixtures/agy-cli-1.5.5/native-carbon-low.json'
 import identityProjection from '../../../../test-fixtures/agy-cli-1.5.8/identity-projection.json'
 import neon from '../../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json'
+import AGY_WIRE_FIXTURE from '../../../../test-fixtures/agy-cli-1.5.23/identity-projection.json'
 import { SKIP_THOUGHT_SIGNATURE } from '../constants'
+import {
+  createAgyRequestSessionContext,
+  fnv1a64Signed,
+} from './agy-request-metadata'
 import * as config from './config'
 import { DEFAULT_CONFIG } from './config'
 import {
@@ -31,9 +36,6 @@ import {
   transformAntigravityResponse,
 } from './request'
 import { transformThinkingParts } from './request-helper-effects'
-
-// Current request identity follows agy 1.5.8; older captures remain historical.
-const AGY_WIRE_FIXTURE = identityProjection.runs.r2[0]!
 
 const {
   buildSignatureSessionKey,
@@ -1114,7 +1116,7 @@ describe('request.ts', () => {
         expect(Object.keys(body)).toEqual(fixture.envelope_keys)
         expect(body.request.providerOptions).toBeUndefined()
         expect(new Headers(result.init.headers).get('User-Agent')).toMatch(
-          /^antigravity\/cli\/1\.5\.8 .*cl=1020628950;/,
+          /^antigravity\/cli\/1\.5\.23 .*cl=1035033525;/,
         )
         expect(fingerprint).toEqual(previous)
       }
@@ -1297,11 +1299,10 @@ describe('request.ts', () => {
         undefined,
         false,
         {
-          agySession: {
+          agySession: createAgyRequestSessionContext({
             conversationId: 'conversation-id',
             trajectoryId: 'trajectory-id',
-            numericSessionId: '-3750763034362895579',
-          },
+          }),
           agyRequestTimestamp: 1_784_285_195_116,
         },
       )
@@ -1317,7 +1318,7 @@ describe('request.ts', () => {
       expect(wrapped.requestId).toBe(
         'agent/conversation-id/1784285195116/trajectory-id/3',
       )
-      expect(wrapped.request.sessionId).toBe('-3750763034362895579')
+      expect(wrapped.request.sessionId).toBe('-407232759133396124')
       expect(wrapped.request.labels).toEqual({
         cascade_id: 'conversation-id',
         last_step_index: '2',
@@ -1325,6 +1326,7 @@ describe('request.ts', () => {
         request_id: 'trajectory-id-0',
         root_cascade_id: 'conversation-id',
         trajectory_id: 'trajectory-id',
+        trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI',
         used_claude: 'false',
         used_claude_conservative: 'false',
         used_non_gemini_model: 'false',
@@ -2717,7 +2719,6 @@ describe('request.ts', () => {
 
   describe('buildThinkingWarmupBody', () => {
     it('uses a separate valid AGY trajectory instead of reusing stale main-request metadata', () => {
-      // A one-content warmup uses suffix 1 and step index 0 in agy 1.5.8.
       const body = JSON.stringify({
         project: 'project',
         requestId: 'agent/main-conversation/100/main-trajectory/5',
@@ -2738,7 +2739,7 @@ describe('request.ts', () => {
             trajectory_id: 'main-trajectory',
           },
           generationConfig: {},
-          sessionId: '-3750763034362895579',
+          sessionId: fnv1a64Signed('main-conversation'),
         },
         model: 'claude-sonnet-5-5-low',
         userAgent: 'antigravity',
@@ -2758,7 +2759,12 @@ describe('request.ts', () => {
       expect(warmup.model).toBe('claude-sonnet-5-5-low')
       expect(warmup.request.labels.model_enum).toBe('MODEL_PLACEHOLDER_M403')
       expect(warmup.request.labels.trajectory_id).not.toBe('main-trajectory')
-      expect(warmup.request.sessionId).toBe('-3750763034362895579')
+      expect(warmup.request.sessionId).toBe(
+        fnv1a64Signed(warmup.request.labels.cascade_id),
+      )
+      expect(warmup.request.sessionId).not.toBe(
+        fnv1a64Signed('main-conversation'),
+      )
       expect(warmup.request.generationConfig).toEqual({
         thinkingConfig: {
           includeThoughts: true,

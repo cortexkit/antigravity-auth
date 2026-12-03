@@ -13,7 +13,7 @@ describe('getRandomizedHeaders', () => {
     it('returns only the captured agy CLI User-Agent', () => {
       const headers = getRandomizedHeaders()
       expect(headers['User-Agent']).toMatch(
-        /^antigravity\/cli\/1\.5\.8 \(aidev_client; os_type=.+; arch=.+; cl=1020628950; auth_method=consumer\)$/,
+        /^antigravity\/cli\/1\.5\.23 \(aidev_client; os_type=.+; arch=.+; cl=1035033525; auth_method=consumer\)$/,
       )
       expect(headers['X-Goog-Api-Client']).toBeUndefined()
       expect(headers['Client-Metadata']).toBeUndefined()

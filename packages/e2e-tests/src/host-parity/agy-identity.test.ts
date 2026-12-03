@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Buffer } from 'node:buffer'
 import projection from '../../../../test-fixtures/agy-cli-1.5.23/identity-projection.json'
-import { capturedSessionId } from './agy-identity.ts'
+import { capturedSessionId, parityUserAgent } from './agy-identity.ts'
 import { models, requestCases, subjects } from './cases.ts'
 import { bodyOf } from './fixtures.ts'
 import { runConversation } from './runner.ts'
@@ -61,10 +61,7 @@ for (const subject of subjects) {
           sessionId: request.sessionId,
         }).toEqual({
           headerOrder: projection.header_order,
-          userAgent: projection.user_agent.replace(
-            'os_type=darwin; arch=arm64',
-            'os_type=linux; arch=amd64',
-          ),
+          userAgent: parityUserAgent,
           contentLength: String(Buffer.from(wire.bodyBase64, 'base64').length),
           labelOrder:
             i === 1 ? projection.continued_label_keys : projection.label_keys,

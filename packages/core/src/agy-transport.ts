@@ -72,17 +72,23 @@ function bodyToBuffer(body: BodyInit | null | undefined): Buffer {
   throw new Error('agy transport only supports string/byte request bodies')
 }
 
-function shouldUseChunkedBody(url: URL): boolean {
-  return url.pathname.includes(':streamGenerateContent')
-}
-
 export function buildAgyCliHeaderPairs(
   url: string,
   init: RequestInit = {},
 ): HeaderPair[] {
-  const parsedUrl = new URL(url)
+  return agyCliHeaderPairs(
+    new URL(url),
+    init,
+    bodyToBuffer(init.body).byteLength,
+  )
+}
+
+function agyCliHeaderPairs(
+  parsedUrl: URL,
+  init: RequestInit,
+  bodyLength: number,
+): HeaderPair[] {
   const headers = headersToRecord(init.headers)
-  const body = bodyToBuffer(init.body)
   const host = parsedUrl.port
     ? `${parsedUrl.hostname}:${parsedUrl.port}`
     : parsedUrl.hostname
@@ -91,18 +97,12 @@ export function buildAgyCliHeaderPairs(
   const authorization = getHeader(headers, 'Authorization')
   const contentType = getHeader(headers, 'Content-Type') ?? 'application/json'
   const acceptEncoding = getHeader(headers, 'Accept-Encoding') ?? 'gzip'
-  const chunked = shouldUseChunkedBody(parsedUrl)
 
   const pairs: HeaderPair[] = [
     ['Host', host],
     ['User-Agent', userAgent],
+    ['Content-Length', String(bodyLength)],
   ]
-
-  if (chunked) {
-    pairs.push(['Transfer-Encoding', 'chunked'])
-  } else {
-    pairs.push(['Content-Length', String(body.byteLength)])
-  }
 
   if (authorization) {
     pairs.push(['Authorization', authorization])
@@ -341,27 +341,14 @@ async function connectTls(
 function serializeRequest(url: URL, init: RequestInit, body: Buffer): Buffer {
   const method = init.method ?? 'POST'
   const path = `${url.pathname}${url.search}`
-  const headerLines = buildAgyCliHeaderPairs(url.toString(), init)
+  const headerLines = agyCliHeaderPairs(url, init, body.byteLength)
     .map(([key, value]) => `${key}: ${value}`)
     .join('\r\n')
   const head = Buffer.from(
     `${method} ${path} HTTP/1.1\r\n${headerLines}\r\n\r\n`,
   )
 
-  if (body.byteLength === 0) {
-    return head
-  }
-
-  if (!shouldUseChunkedBody(url)) {
-    return Buffer.concat([head, body])
-  }
-
-  return Buffer.concat([
-    head,
-    Buffer.from(`${body.byteLength.toString(16)}\r\n`),
-    body,
-    Buffer.from('\r\n0\r\n\r\n'),
-  ])
+  return body.byteLength === 0 ? head : Buffer.concat([head, body])
 }
 
 function parseResponseHead(head: string): ParsedResponseHead {

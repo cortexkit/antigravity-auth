@@ -474,6 +474,7 @@ export function toGeminiSchema(
 
     if (key === 'type' && typeof value === 'string') {
       // Convert type to uppercase for Gemini API
+      // agy 1.5.23 Neon XHigh used numeric schema types; keep the usual strings.
       result[key] = value.toUpperCase()
     } else if (
       key === 'properties' &&
@@ -934,11 +935,7 @@ export function wrapToolsAsFunctionDeclarations(
   const finalTools: unknown[] = []
 
   if (functionDeclarations.length > 0) {
-    finalTools.push(
-      ...functionDeclarations.map((declaration) => ({
-        functionDeclarations: [declaration],
-      })),
-    )
+    finalTools.push({ functionDeclarations })
   }
 
   finalTools.push(...passthroughTools)

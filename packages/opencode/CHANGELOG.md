@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Requests now match the current Antigravity CLI, agy 1.5.23 (#127): its user agent, a single tool list, a system instruction role, the new trajectory label, and a session id per conversation. Each existing conversation rebuilds Google's prompt cache once after the update.
 - Pi 1.7 and later no longer resend a request after Antigravity finishes without any reply text; the plugin's own single retry is unchanged.
 - Updated the shared library to common-auth 0.63.2 and the vault clients to claustrum-client 0.24.0 and subc-client 0.28.0. A vault account entry the client can't read no longer removes that account or the sign-in token the plugin last received for it from the vault: the account pauses, and resumes as soon as the vault lists it normally again.
 

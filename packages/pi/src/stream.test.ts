@@ -38,14 +38,14 @@ import { vaultWaitClock } from '../../../test/support/vault-wait-clock.test.ts'
 import opusLow from '../../../test-fixtures/agy-cli-1.3.3/native-opus-low.json'
 import sonnetLow from '../../../test-fixtures/agy-cli-1.3.3/native-sonnet-low.json'
 import carbonLow from '../../../test-fixtures/agy-cli-1.5.5/native-carbon-low.json'
+import neon from '../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json'
 import {
   assertIdentity,
   assertUserAgent,
   captures,
   signature,
   toolNames,
-} from '../../../test-fixtures/agy-cli-1.5.8/assert-identity.test'
-import neon from '../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json'
+} from '../../../test-fixtures/agy-cli-1.5.23/assert-identity.test'
 import stockPiPrompt from '../../../test-fixtures/pi-1.5.2-system-prompt.json'
 import { outageVault } from '../../core/src/__fixtures__/vault-outage.ts'
 import { expectNoOpenCodeRetryHints } from '../../opencode/src/plugin/__fixtures__/opencode-retry-hints.test.ts'
@@ -951,10 +951,10 @@ async function collectStream(
   return { events, result: await eventStream.result() }
 }
 
-describe('agy 1.5.8 identity through Pi stream', () => {
-  for (const [modelId, captureOffset] of [
-    ['antigravity-gemini-4-neon-low', 0],
-    ['antigravity-claude-sonnet-5-5-low', 2],
+describe('agy 1.5.23 identity through Pi stream', () => {
+  for (const [modelId, first, toolReply] of [
+    ['antigravity-gemini-4-neon-high', '034', '050'],
+    ['antigravity-claude-sonnet-5-5-low', '087', '094'],
   ] as const) {
     it(`${modelId}: first request, tool continuation and second user turn`, async () => {
       const model = fakeModel(modelId)
@@ -983,7 +983,7 @@ describe('agy 1.5.8 identity through Pi stream', () => {
                               args: {},
                               id: 'call',
                             },
-                            ...(captureOffset === 0
+                            ...(first === '034'
                               ? { thoughtSignature: signature }
                               : {}),
                           },
@@ -999,7 +999,7 @@ describe('agy 1.5.8 identity through Pi stream', () => {
         const { result } = await collectStream(
           streamCortexKitAntigravity(model, context, {
             apiKey: 'test-token',
-            sessionId: `agy-158-${modelId}`,
+            sessionId: `agy-1523-${modelId}`,
           }),
         )
         const envelope = JSON.parse(
@@ -1012,20 +1012,7 @@ describe('agy 1.5.8 identity through Pi stream', () => {
         )
         assertIdentity(
           envelope,
-          {
-            ...captures[captureOffset + (index === 1 ? 1 : 0)]!,
-            ...(captureOffset === 0
-              ? {
-                  generation_config: neon.native_generation_config_low,
-                  labels: {
-                    ...captures[index === 1 ? 1 : 0]!.labels,
-                    model_enum: neon.routes['gemini-4-neon-low'].model,
-                  },
-                }
-              : {}),
-            // The Google SDK instruction container uses parts without a role.
-            system_instruction_keys: ['parts'],
-          },
+          captures[index === 1 ? toolReply : first],
           index,
           previous,
         )
@@ -1409,7 +1396,7 @@ describe('resolvePiAntigravityModel', () => {
           )
           expect(Object.keys(body)).toEqual(fixture.envelope_keys)
           expect(new Headers(call?.[1]?.headers).get('User-Agent')).toMatch(
-            /^antigravity\/cli\/1\.5\.8 .*cl=1020628950;/,
+            /^antigravity\/cli\/1\.5\.23 .*cl=1035033525;/,
           )
         }
         fetchWithAgyCliTransportMock.mockImplementationOnce(async () =>
@@ -1617,7 +1604,7 @@ describe('finalizePiAntigravityRequest', () => {
         session: {
           conversationId: 'conversation-id',
           trajectoryId: 'trajectory-id',
-          numericSessionId: '-3750763034362895579',
+          numericSessionId: '-407232759133396124',
         },
         timestamp: 1_784_285_195_116,
       },
@@ -1634,11 +1621,12 @@ describe('finalizePiAntigravityRequest', () => {
       request_id: 'trajectory-id-0',
       root_cascade_id: 'conversation-id',
       trajectory_id: 'trajectory-id',
+      trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI',
       used_claude: 'false',
       used_claude_conservative: 'false',
       used_non_gemini_model: 'false',
     })
-    expect(request.sessionId).toBe('-3750763034362895579')
+    expect(request.sessionId).toBe('-407232759133396124')
     expect(Object.keys(request)).toEqual([
       'contents',
       'systemInstruction',
@@ -1685,7 +1673,7 @@ describe('finalizePiAntigravityRequest', () => {
         session: {
           conversationId: 'conversation-id',
           trajectoryId: 'trajectory-id',
-          numericSessionId: '-3750763034362895579',
+          numericSessionId: '-407232759133396124',
         },
         timestamp: 1_784_285_195_116,
       },
@@ -1970,7 +1958,7 @@ describe('streamCortexKitAntigravity', () => {
       neon.routes['gemini-4-neon-high'].model,
     )
     expect(new Headers(call?.[1]?.headers).get('User-Agent')).toContain(
-      'antigravity/cli/1.5.8',
+      'antigravity/cli/1.5.23',
     )
   })
 
@@ -2017,19 +2005,15 @@ describe('streamCortexKitAntigravity', () => {
       'requestType',
     ])
     expect(body.request.systemInstruction).toEqual({
-      // The SDK separates instructions from role-bearing conversation contents.
+      role: 'user',
       parts: [{ text: 'be terse\n\nanswer in English' }],
     })
     expect(body.request.contents).toEqual([
       { role: 'user', parts: [{ text: 'hi' }] },
     ])
     expect(body.request).not.toHaveProperty('toolConfig')
-    expect(body.request.tools).toHaveLength(2)
-    for (const tool of body.request.tools)
-      expect(tool.functionDeclarations).toHaveLength(1)
-    const declarations = body.request.tools.flatMap(
-      (tool: any) => tool.functionDeclarations,
-    )
+    expect(body.request.tools).toHaveLength(1)
+    const declarations = body.request.tools[0].functionDeclarations
     expect(declarations.map((decl: { name: string }) => decl.name)).toEqual([
       'read',
       'grep',

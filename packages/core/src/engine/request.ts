@@ -3,6 +3,7 @@ import {
   type AgyRequestSessionContext,
   appendAgyContinuation,
   buildAgyAgentRequestMetadata,
+  createAgyRequestSessionContext,
   orderAgyRequestPayloadInPlace,
 } from '../agy-request-metadata.ts'
 import {
@@ -633,13 +634,20 @@ function configureAntigravityToolCalling(
 ): void {
   delete payload.toolConfig
   if (Array.isArray(payload.tools)) {
-    payload.tools = payload.tools.flatMap((tool) =>
-      Array.isArray(tool?.functionDeclarations)
-        ? tool.functionDeclarations.map((declaration: unknown) => ({
-            functionDeclarations: [declaration],
-          }))
-        : [tool],
-    )
+    const tools: unknown[] = []
+    const functionDeclarations: unknown[] = []
+    for (const tool of payload.tools) {
+      const declarations = tool?.functionDeclarations
+      if (!Array.isArray(declarations)) {
+        tools.push(tool)
+      } else if (declarations.length > 0) {
+        if (functionDeclarations.length === 0)
+          tools.push({ functionDeclarations })
+        for (const declaration of declarations)
+          functionDeclarations.push(declaration)
+      }
+    }
+    payload.tools = tools
   }
 }
 
@@ -851,6 +859,12 @@ function sanitizeRequestPayloadForAntigravity(
       anyPayload.systemInstruction,
     )
   const systemInstruction = anyPayload.systemInstruction
+  if (typeof systemInstruction === 'string' && systemInstruction.trim()) {
+    anyPayload.systemInstruction = {
+      role: 'user',
+      parts: [{ text: systemInstruction }],
+    }
+  }
   if (
     systemInstruction &&
     typeof systemInstruction === 'object' &&
@@ -877,7 +891,12 @@ function sanitizeRequestPayloadForAntigravity(
           p.text !== '.',
       )
       if (hasRealContent) {
-        sys.parts = sanitizedSystemParts
+        const { role: _role, ...instruction } = sys
+        anyPayload.systemInstruction = {
+          role: 'user',
+          ...instruction,
+          parts: sanitizedSystemParts,
+        }
       } else {
         delete anyPayload.systemInstruction
       }
@@ -2029,11 +2048,7 @@ function prepareAntigravityRequestIn(
 
             const finalTools: any[] = []
             if (functionDeclarations.length > 0) {
-              finalTools.push(
-                ...functionDeclarations.map((declaration) => ({
-                  functionDeclarations: [declaration],
-                })),
-              )
+              finalTools.push({ functionDeclarations })
             }
             requestPayload.tools = finalTools.concat(passthroughTools)
           } else {
@@ -2428,7 +2443,6 @@ function prepareAntigravityRequestIn(
 }
 
 function buildThinkingWarmupBody(
-  defaultSession: AgyRequestSessionContext,
   bodyText: string | undefined,
   isClaudeThinking: boolean,
 ): string | null {
@@ -2486,15 +2500,10 @@ function buildThinkingWarmupBody(
 
   const wireRequest = requestObjects.at(-1)
   if (wireRequest) {
-    const numericSessionId =
-      typeof wireRequest.sessionId === 'string'
-        ? wireRequest.sessionId
-        : defaultSession.numericSessionId
-    const warmupSession: AgyRequestSessionContext = {
+    const warmupSession = createAgyRequestSessionContext({
       conversationId: crypto.randomUUID(),
       trajectoryId: crypto.randomUUID(),
-      numericSessionId,
-    }
+    })
     const metadata = buildAgyAgentRequestMetadata(
       warmupSession,
       wireRequest,
@@ -2905,12 +2914,7 @@ export function createRequestWire(
       prepareAntigravityRequestIn(location, effects, ...args),
     transformResponse: (...args) =>
       transformAntigravityResponseIn(location, effects, ...args),
-    buildThinkingWarmupBody: (bodyText, isClaudeThinking) =>
-      buildThinkingWarmupBody(
-        effects.defaultSession,
-        bodyText,
-        isClaudeThinking,
-      ),
+    buildThinkingWarmupBody,
     getLastCacheStats: () => location.cacheStats.last,
   }
 }

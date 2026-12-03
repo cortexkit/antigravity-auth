@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import * as net from 'node:net'
 import * as tls from 'node:tls'
-import identityProjection from '../../../test-fixtures/agy-cli-1.5.8/identity-projection.json'
+import identityProjection from '../../../test-fixtures/agy-cli-1.5.23/identity-projection.json'
 
 import {
   type AgyResponseFraming,
@@ -200,7 +200,7 @@ describe('agy transport', () => {
     expect(DEFAULT_AGY_IDLE_TIMEOUT_MS).toBe(180_000)
   })
 
-  it('preserves the agy 1.5.8 generation header order', () => {
+  it('preserves the agy 1.5.23 generation header order', () => {
     expect(
       buildAgyCliHeaderPairs(
         'https://cloudcode-pa.googleapis.com/v1internal:streamGenerateContent',
@@ -209,10 +209,11 @@ describe('agy transport', () => {
           body: '{}',
         },
       ).map(([name]) => name),
-    ).toEqual(identityProjection.runs.r2[0]!.header_order)
+    ).toEqual(identityProjection.header_order)
   })
 
-  it('serializes the captured agy CLI 1.1.24 stream header contract', () => {
+  it('retains the captured agy CLI 1.1.24 stream headers except for body framing', () => {
+    const body = JSON.stringify({ request: { contents: [] } })
     const pairs = buildAgyCliHeaderPairs(
       AGY_1_1_24_WIRE_FIXTURE.capture.endpoint,
       {
@@ -226,7 +227,7 @@ describe('agy transport', () => {
           'x-opencode-session-id': 'synthetic-child',
           'x-opencode-parent-session-id': 'synthetic-parent',
         },
-        body: JSON.stringify({ request: { contents: [] } }),
+        body,
       },
     ).map(([name, value]) => [
       name,
@@ -237,7 +238,13 @@ describe('agy transport', () => {
       version: '1.1.24',
       httpVersion: 'HTTP/1.1',
     })
-    expect(pairs).toEqual(AGY_1_1_24_WIRE_FIXTURE.headers)
+    expect(pairs).toEqual(
+      AGY_1_1_24_WIRE_FIXTURE.headers.map(([key, value]) =>
+        key === 'Transfer-Encoding'
+          ? ['Content-Length', String(Buffer.byteLength(body))]
+          : [key, value],
+      ),
+    )
   })
 
   it('rejects immediately when the signal is already aborted', async () => {
@@ -269,9 +276,9 @@ describe('agy transport', () => {
       controller.abort()
       await expect(request).rejects.toThrow(/aborted/i)
       await probe.peerClosed
-      // agy 1.5.8 offers only HTTP/1.1, even when the peer supports HTTP/2.
+      // agy only offers HTTP/1.1, even when the peer supports HTTP/2.
       expect(connect.mock.calls[0]?.[0]).toMatchObject({
-        ALPNProtocols: identityProjection.runs.r2[0]!.client_alpn_offered,
+        ALPNProtocols: identityProjection.client_alpn_offered,
       })
     } finally {
       connect.mockRestore()
@@ -331,7 +338,7 @@ describe('agy transport', () => {
       await probe.peerClosed
       // The proxy tunnel must offer the same ALPN identity as a direct send.
       expect(connect.mock.calls[0]?.[0]).toMatchObject({
-        ALPNProtocols: identityProjection.runs.r2[0]!.client_alpn_offered,
+        ALPNProtocols: identityProjection.client_alpn_offered,
       })
     } finally {
       connect.mockRestore()

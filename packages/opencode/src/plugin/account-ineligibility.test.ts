@@ -5,6 +5,7 @@ import {
   extractAccountAccessErrorDetails as extractAccessBlock,
   interpretAccountAccessProbeResponse as interpretProbeResponse,
 } from './account-access'
+import { fnv1a64Signed } from './agy-request-metadata'
 
 describe('account eligibility recovery', () => {
   it('finishes a successful probe without waiting for an open SSE body', async () => {
@@ -59,7 +60,7 @@ describe('account eligibility recovery', () => {
       project: 'project-a',
       model: 'gemini-4-neon-low',
       request: {
-        sessionId: '-3750763034362895579',
+        sessionId: fnv1a64Signed(body.request.labels.cascade_id!),
         generationConfig: {
           maxOutputTokens: 1,
           temperature: 0,
@@ -68,6 +69,7 @@ describe('account eligibility recovery', () => {
         labels: {
           model_enum: 'MODEL_PLACEHOLDER_M534',
           last_step_index: String(contentsCount - 1),
+          trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI',
         },
       },
     })

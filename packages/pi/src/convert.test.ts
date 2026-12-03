@@ -541,7 +541,6 @@ function system(fields: Omit<SystemMessage, 'role'>): SystemMessage {
 }
 
 function declarationNames(request: ReturnType<typeof buildGeminiRequest>) {
-  // agy 1.5.8 carries one declaration in each tools entry.
   return request.tools?.flatMap((tool) =>
     tool.functionDeclarations.map((decl) => decl.name),
   )

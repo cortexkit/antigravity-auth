@@ -54,7 +54,10 @@ describe('agy request metadata', () => {
     expect(second.session).toBe(first.session)
     expect(second.timestamp).toBe(101)
     expect(other.session).not.toBe(first.session)
-    expect(other.session.numericSessionId).toBe(first.session.numericSessionId)
+    expect(second.session.numericSessionId).toBe(first.session.numericSessionId)
+    expect(other.session.numericSessionId).not.toBe(
+      first.session.numericSessionId,
+    )
   })
 
   it('clears all stored session contexts', () => {
@@ -110,7 +113,7 @@ describe('agy request metadata', () => {
     ).toEqual({
       conversationId: 'conversation-id',
       trajectoryId: 'trajectory-id',
-      numericSessionId: '-3750763034362895579',
+      numericSessionId: '-407232759133396124',
     })
   })
 
@@ -184,7 +187,7 @@ describe('agy request metadata', () => {
   })
 
   it('builds captured Claude request IDs, labels, and numeric session ID', () => {
-    // The agy 1.5.8 labels identify both cascade IDs and a generation counter.
+    // Both cascade labels identify the same conversation and determine sessionId.
     const session = createAgyRequestSessionContext({
       conversationId: 'conversation-id',
       trajectoryId: 'trajectory-id',
@@ -213,7 +216,7 @@ describe('agy request metadata', () => {
 
     expect(metadata).toEqual({
       requestId: 'agent/conversation-id/1784285195116/trajectory-id/3',
-      sessionId: '-3750763034362895579',
+      sessionId: '-407232759133396124',
       lastStepIndex: 2,
       labels: {
         cascade_id: 'conversation-id',
@@ -222,6 +225,7 @@ describe('agy request metadata', () => {
         request_id: 'trajectory-id-0',
         root_cascade_id: 'conversation-id',
         trajectory_id: 'trajectory-id',
+        trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI',
         used_claude: 'true',
         used_claude_conservative: 'true',
         used_non_gemini_model: 'true',

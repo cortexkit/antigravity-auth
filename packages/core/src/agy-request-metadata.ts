@@ -54,6 +54,7 @@ export interface AgyRequestLabels {
   request_id: string
   root_cascade_id: string
   trajectory_id: string
+  trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI'
   used_claude: 'true' | 'false'
   used_claude_conservative: 'true' | 'false'
   used_non_gemini_model: 'true' | 'false'
@@ -78,11 +79,11 @@ export function fnv1a64Signed(input: string): string {
 export function createAgyRequestSessionContext(
   ids: { conversationId?: string; trajectoryId?: string } = {},
 ): AgyRequestSessionContext {
+  const conversationId = ids.conversationId ?? randomUUID()
   return {
-    conversationId: ids.conversationId ?? randomUUID(),
+    conversationId,
     trajectoryId: ids.trajectoryId ?? randomUUID(),
-    // Print-mode agy uses the empty-string offset basis in every workspace.
-    numericSessionId: fnv1a64Signed(''),
+    numericSessionId: fnv1a64Signed(conversationId),
   }
 }
 
@@ -316,6 +317,7 @@ export function buildAgyAgentRequestMetadata(
     request_id: `${session.trajectoryId}-${(session.requestCount ?? 1) - 1}`,
     root_cascade_id: session.conversationId,
     trajectory_id: session.trajectoryId,
+    trajectory_source: 'CORTEX_TRAJECTORY_SOURCE_CLI',
     used_claude: session.usedClaude ? 'true' : 'false',
     used_claude_conservative: session.usedClaude ? 'true' : 'false',
     used_non_gemini_model: session.usedNonGeminiModel ? 'true' : 'false',

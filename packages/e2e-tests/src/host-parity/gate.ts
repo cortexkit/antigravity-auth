@@ -1,3 +1,4 @@
+import { projectAgyIdentity } from './agy-identity.ts'
 import {
   type Conversation,
   custodies,
@@ -123,7 +124,12 @@ export function requestReference(
   if (!oracle?.wire?.length)
     throw new Error(`Missing designated request oracle for ${input.id}`)
   const oracleInput = requestCases.find(({ id }) => id === oracleId) ?? input
-  return admittedCapture(oracleInput, input.oracle, oracle.wire, revisions[key])
+  return admittedCapture(
+    oracleInput,
+    input.oracle,
+    oracle.wire,
+    revisions[key],
+  ).map(projectAgyIdentity)
 }
 
 export async function checkCorpus() {
@@ -183,7 +189,7 @@ export async function checkCorpus() {
           subject,
           captured.wire,
           revisions[key],
-        )
+        ).map(projectAgyIdentity)
         if (revisions[key]) revised.add(key)
         if (digest(result.wire) !== digest(expected))
           errors.push(

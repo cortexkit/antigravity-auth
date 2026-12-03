@@ -49,7 +49,7 @@ describe('AgySessionRegistry', () => {
     expect(again).toBe(first)
     expect(second.conversationId).not.toBe(first.conversationId)
     expect(second.trajectoryId).not.toBe(first.trajectoryId)
-    expect(second.numericSessionId).toBe(first.numericSessionId)
+    expect(second.numericSessionId).not.toBe(first.numericSessionId)
   })
 
   it('allocates unique monotonic request timestamps without changing session identity', () => {
