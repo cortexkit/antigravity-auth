@@ -612,34 +612,36 @@ it('drops a member that becomes a zombie during ancestry revalidation', () => {
   expect(owned.signals).toEqual([])
 })
 
-it('still refuses a zombie endpoint during ancestry revalidation', () => {
-  const owned = scope()
-  const zombieLeader = { ...leader, zombie: true }
-  let endpointCheckPending = false
-  const native: PublicCommandInspector = {
+function inspectorWithRevalidatingEndpoint(
+  endpoint: PublicCommandIdentity,
+  childAfterEndpoint: PublicCommandIdentity = child,
+): PublicCommandInspector {
+  const native = inspector([child, parent, leader])
+  let endpointReads = 0
+  return {
     read(pid) {
-      if (pid === parent.pid) {
-        endpointCheckPending = true
-        return parent
-      }
-      if (pid === leader.pid && endpointCheckPending) return zombieLeader
-      return [parent, leader].find((row) => row.pid === pid)
+      // The captured parent is read at refresh, during the walk, then at revalidation.
+      if (pid === parent.pid && ++endpointReads >= 3) return endpoint
+      if (pid === child.pid && endpointReads >= 3) return childAfterEndpoint
+      return native.read(pid)
     },
-    session: () => [parent],
+    session: () => [child],
     close() {},
   }
-  const messages = captureDiagnostics(() =>
-    expectAncestryRefusal(() => inspectPublicCommandScope(owned, native)),
-  )
+}
 
-  const diagnostic = readAncestryDiagnostic(messages)
-  expect(diagnostic.expected).toEqual(serializeIdentity(leader))
-  expect(diagnostic.current).toEqual(serializeIdentity(zombieLeader))
-  expect([...owned.observed.keys()]).toEqual([leader.pid])
+it('admits a child when its captured endpoint becomes an identical zombie during revalidation', () => {
+  const owned = scope()
+  owned.observed.set(parent.pid, parent)
+  const native = inspectorWithRevalidatingEndpoint({ ...parent, zombie: true })
+
+  // The endpoint's identity is unchanged and the live child still names it.
+  expect(inspectPublicCommandScope(owned, native)).toEqual([child])
+  expect(owned.observed.get(child.pid)).toEqual(child)
   expect(owned.signals).toEqual([])
 })
 
-it('still refuses a zombie middle ancestor during ancestry revalidation', () => {
+it('admits a child when its middle ancestor becomes an identical zombie during revalidation', () => {
   const owned = scope()
   const zombieParent = { ...parent, zombie: true }
   let parentReads = 0
@@ -651,14 +653,71 @@ it('still refuses a zombie middle ancestor during ancestry revalidation', () => 
     session: () => [child],
     close() {},
   }
+  // The middle ancestor's identity is unchanged and its live child still names it.
+  expect(inspectPublicCommandScope(owned, native)).toEqual([child])
+  expect(owned.observed.get(child.pid)).toEqual(child)
+  expect(owned.signals).toEqual([])
+})
+
+it.each([
+  ['start', { start: parent.start + 1n }, 'PID birth identity changed'],
+  ['ppid', { ppid: 1 }, 'parent/birth ancestry changed'],
+  ['pgid', { pgid: child.pgid }, 'left captured session/group scope'],
+] as const)('refuses a zombie endpoint with a changed %s during revalidation', (_field, change, refusal) => {
+  const owned = scope()
+  owned.observed.set(parent.pid, parent)
+  const native = inspectorWithRevalidatingEndpoint({
+    ...parent,
+    ...change,
+    zombie: true,
+  })
+
+  expect(() => inspectPublicCommandScope(owned, native)).toThrow(refusal)
+  expect(owned.observed.has(child.pid)).toBe(false)
+  expect(owned.signals).toEqual([])
+})
+
+it.each([
+  ['init', 1],
+  ['a subreaper', 50],
+] as const)('refuses a child reparented to %s after its parent becomes a zombie', (_target, ppid) => {
+  const owned = scope()
+  owned.observed.set(parent.pid, parent)
+  const native = inspectorWithRevalidatingEndpoint(
+    { ...parent, zombie: true },
+    { ...child, ppid },
+  )
+
+  expect(() => inspectPublicCommandScope(owned, native)).toThrow(
+    'parent/birth ancestry changed',
+  )
+  expect(owned.observed.has(child.pid)).toBe(false)
+  expect(owned.signals).toEqual([])
+})
+
+it('refuses a vanished endpoint after revalidating an identical zombie middle ancestor', () => {
+  const owned = scope()
+  const native = inspector([child, parent, leader])
+  let parentReads = 0
+  let leaderReads = 0
+  const racing: PublicCommandInspector = {
+    ...native,
+    read(pid) {
+      if (pid === parent.pid && ++parentReads === 2)
+        return { ...parent, zombie: true }
+      if (pid === leader.pid && ++leaderReads === 4) return undefined
+      return native.read(pid)
+    },
+    session: () => [child],
+  }
   const messages = captureDiagnostics(() =>
-    expectAncestryRefusal(() => inspectPublicCommandScope(owned, native)),
+    expectAncestryRefusal(() => inspectPublicCommandScope(owned, racing)),
   )
 
   const diagnostic = readAncestryDiagnostic(messages)
-  expect(diagnostic.expected).toEqual(serializeIdentity(parent))
-  expect(diagnostic.current).toEqual(serializeIdentity(zombieParent))
-  expect(owned.observed.has(child.pid)).toBe(false)
+  expect(diagnostic.expected).toEqual(serializeIdentity(leader))
+  expect(diagnostic.current).toBeNull()
+  expect([...owned.observed.keys()]).toEqual([leader.pid])
   expect(owned.signals).toEqual([])
 })
 

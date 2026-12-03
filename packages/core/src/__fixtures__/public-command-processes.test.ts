@@ -601,7 +601,7 @@ function capturePublicCommandAncestry(
   // SID is a discovery boundary, not ownership proof. Capture only a fresh
   // parent/birth chain to the leader or an already verified descendant.
   let candidateExited = false
-  for (const expected of [...chain, cursor]) {
+  for (const [index, expected] of [...chain, cursor].entries()) {
     const current = inspector.read(expected.pid)
     // A gone or zombie candidate has already exited, so it cannot be signalled.
     // Keep its ancestry verified, then omit it from this live-process result.
@@ -612,7 +612,7 @@ function capturePublicCommandAncestry(
       candidateExited = true
       continue
     }
-    if (!current || current.zombie) {
+    if (!current) {
       if (expected === member) {
         candidateExited = true
         continue
@@ -620,14 +620,28 @@ function capturePublicCommandAncestry(
       recordRefusal(() => ({
         phase: 'revalidation',
         expected: serialize(expected),
-        current: current ? serialize(current) : null,
+        current: null,
         endpoint: serialize(cursor),
       }))
       throw new Error('owned process parent/birth ancestry unavailable')
     }
     assertPublicCommandIdentity(expected, current, scope.leader)
-    if (expected !== cursor && current.ppid !== expected.ppid)
+    if (
+      (expected !== cursor || current.zombie) &&
+      current.ppid !== expected.ppid
+    )
       throw new Error('owned process parent/birth ancestry changed')
+    if (current.zombie) {
+      // An unreaped zombie's PID cannot be reused. Re-read its child after
+      // verifying the zombie's identity to check that the child wasn't reparented.
+      const below = chain[index - 1]
+      const currentBelow = below && inspector.read(below.pid)
+      if (!below || !currentBelow || currentBelow.zombie)
+        throw new Error('owned process parent/birth ancestry unavailable')
+      assertPublicCommandIdentity(below, currentBelow, scope.leader)
+      if (currentBelow.ppid !== current.pid)
+        throw new Error('owned process parent/birth ancestry changed')
+    }
   }
   if (candidateExited) return false
   for (const captured of chain) scope.observed.set(captured.pid, captured)
