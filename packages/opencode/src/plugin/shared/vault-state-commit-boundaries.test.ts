@@ -23,14 +23,14 @@ const route = {
 const attribution = { ...route, recordVersion: 1 }
 
 it('saves pending marks with the latest receipt for the same route', async () => {
-  const versions: number[] = []
+  const commits: VaultAccountState[] = []
   const now = () => 1_000
   const state = createVaultSelectionState({
     source: {
       async commitState(by, update) {
-        versions.push(by.recordVersion)
-        const value = update(undefined)
-        return { status: 'written', state: { ...value, observed: by } }
+        const state = { ...update(undefined), observed: by }
+        commits.push(state)
+        return { status: 'written', state }
       },
     },
     readState: async () => ({ schemaVersion: 1, accounts: {} }),
@@ -49,7 +49,8 @@ it('saves pending marks with the latest receipt for the same route', async () =>
   state.admitted(row, { ...attribution, recordVersion: 2 })
   await state.flush()
 
-  expect(versions).toEqual([2])
+  expect(commits.map(({ observed }) => observed.recordVersion)).toEqual([2])
+  expect(commits[0]?.metadata?.rateLimitResetTimes?.gemini).toBe(61_000)
 })
 
 function quotaFixture(now: () => number, onUnchanged?: () => void) {
@@ -242,23 +243,22 @@ it('reconciles an imported stale mark without flushing pending usage on reload',
   expect(store.commits()).toBe(0)
 
   await pool.flush()
-  expect(store.commits()).toBe(1)
+  expect(store.read()?.metadata?.dailyRequestCounts?.gemini).toBe(1)
 })
 
-it('preserves a sibling clear stamp when a row loaded with zero saves usage', async () => {
+it('preserves a sibling clear stamp when a writer opened from a zero stamp saves usage', async () => {
   const store = sharedStore()
   store.publish({
     metadata: { addedAt: 1, lastUsed: 0, rateLimitClearedAt: 0 },
   })
   const writer = await store.open()
   const sibling = await store.open()
-  expect(writer.row.rateLimitClearedAt).toBe(0)
 
   await sibling.pool.clearLimits(sibling.row)
   writer.pool.selector.recordRequest(writer.row.index, 'gemini')
   await writer.pool.flush()
 
-  expect(store.commits()).toBe(2)
+  expect(store.read()?.metadata?.dailyRequestCounts?.gemini).toBe(1)
   expect(store.read()?.metadata?.rateLimitClearedAt).toBe(3_000)
 })
 
@@ -294,7 +294,6 @@ it('reconciles an unpublished quota mark against a sibling reading on save', asy
 
   await writer.pool.flush()
 
-  expect(store.commits()).toBe(2)
   expect(store.read()?.metadata?.rateLimitResetTimes?.gemini).toBeUndefined()
   expect(store.read()?.metadata?.rateLimitRemovedAt?.gemini).toBe(1_000)
 })

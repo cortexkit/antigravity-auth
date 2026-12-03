@@ -14,18 +14,37 @@ it('retries a forbidden project without the project and aggregates only reported
     endpoints: ['https://quota.invalid'],
     userAgent: 'test',
     fetchVia: async (_url, options) => {
-      bodies.push(options.body)
-      return options.body === '{}'
-        ? Response.json({ models })
-        : new Response('forbidden', { status: 403 })
+      const body = JSON.parse(String(options.body))
+      bodies.push(body)
+      return 'project' in body
+        ? new Response('forbidden', { status: 403 })
+        : Response.json({ models })
     },
-  }).catch(() => undefined)
+  })
 
-  expect(bodies).toEqual(['{"project":"fixture-project"}', '{}'])
-  expect(result?.models).toEqual(models)
-  expect(aggregateQuota(result?.models).groups.gemini).toEqual({
+  expect(bodies).toEqual([{ project: 'fixture-project' }, {}])
+  expect(result.models).toEqual(models)
+  expect(aggregateQuota(result.models).groups.gemini).toEqual({
     remainingFraction: 0.5,
     resetTime,
     modelCount: 2,
   })
+})
+
+it('does not retry without a project after a model-list 500', async () => {
+  const bodies: unknown[] = []
+  await expect(
+    fetchAvailableModels({
+      accessToken: 'fixture',
+      projectId: 'fixture-project',
+      endpoints: ['https://quota.invalid'],
+      userAgent: 'test',
+      fetchVia: async (_url, options) => {
+        bodies.push(JSON.parse(String(options.body)))
+        return new Response('server error', { status: 500 })
+      },
+    }),
+  ).rejects.toThrow('fetchAvailableModels 500')
+
+  expect(bodies).toEqual([{ project: 'fixture-project' }])
 })

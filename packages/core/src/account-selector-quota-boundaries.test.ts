@@ -49,6 +49,7 @@ it('uses a Claude reading through its TTL, with distinct soft cap and proactive 
 })
 
 it('skips a rate-limited Argon reporter for both sticky selection and proactive rotation', () => {
+  // Argon routes are retired; this case covers historical selector behavior.
   const model = 'gemini-4-argon-medium'
   const selector = new AccountSelector<SelectableAccount>({ now: () => start })
   const other = row(0, { gemini: { modelCount: 1, remainingFraction: 0.5 } })

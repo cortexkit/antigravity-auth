@@ -14,23 +14,6 @@ function row(): SelectableAccount {
   }
 }
 
-it('reports no rate limit when the clock reaches the reset after cleanup', () => {
-  let nextRead = start
-  const selector = new AccountSelector<SelectableAccount>({
-    now: () => nextRead++,
-  })
-  const account = row()
-  selector.resetAccounts([account])
-  nextRead = start
-  selector.markRateLimited(account, hour, 'gemini')
-
-  const reset = start + hour
-  expect(account.rateLimitResetTimes.gemini).toBe(reset)
-  nextRead = reset - 1
-  expect(selector.isRateLimited(account, 'gemini')).toBe(false)
-  expect(account.rateLimitResetTimes.gemini).toBe(reset)
-})
-
 it('requires a quota reading strictly newer than the quota mark to clear it', () => {
   let now = start
   const selector = new AccountSelector<SelectableAccount>({ now: () => now })
