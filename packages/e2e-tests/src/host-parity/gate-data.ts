@@ -278,8 +278,10 @@ export function wireFields(
       ),
     }
   const headers = wire.map((item, index) => {
-    // The cited SDK differences omit IDs or change the body layout. Use the
-    // exact length from the projected same-host capture, not the live request.
+    // For cases where OpenCode 1's bundled Google library drops tool ids or
+    // signatures, or lays out attachments differently (the host limits this
+    // corpus records), the body differs from the reference, so its length can't
+    // match. Use the exact length from the projected same-host capture instead.
     const sameHost = bodies && limits?.reference && limits.sameHostWire?.[index]
     if (!sameHost) return item.headers
     const length = sameHost.headers.find(([key]) => key === 'Content-Length')
