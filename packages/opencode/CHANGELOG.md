@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.10] - 2026-12-03
 
 - Requests now match the current Antigravity CLI, agy 1.5.23 (#127): its user agent, a single tool list, a system instruction role, the new trajectory label, and a session id per conversation. Each existing conversation rebuilds Google's prompt cache once after the update.
 - Pi 1.7 and later no longer resend a request after Antigravity finishes without any reply text; the plugin's own single retry is unchanged.
