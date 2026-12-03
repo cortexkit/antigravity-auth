@@ -1,0 +1,86 @@
+{
+  "agy_version": "1.5.23",
+  "changelist": "1035033525",
+  "target": "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse",
+  "http_version": "HTTP/1.1",
+  "client_alpn_offered": ["http/1.1"],
+  "header_order": ["Host", "User-Agent", "Content-Length", "Authorization", "Content-Type", "Accept-Encoding"],
+  "user_agent": "antigravity/cli/1.5.23 (aidev_client; os_type=darwin; arch=arm64; cl=1035033525; auth_method=consumer)",
+  "content_type": "application/json",
+  "accept_encoding": "gzip",
+  "envelope_keys": ["project", "requestId", "request", "model", "userAgent", "requestType"],
+  "envelope_user_agent": "antigravity",
+  "request_type": "agent",
+  "request_keys": ["contents", "systemInstruction", "tools", "labels", "generationConfig", "sessionId"],
+  "label_keys": ["cascade_id", "last_step_index", "model_enum", "request_id", "root_cascade_id", "trajectory_id", "trajectory_source", "used_claude", "used_claude_conservative", "used_non_gemini_model"],
+  "continued_label_keys": ["cascade_id", "last_execution_id", "last_step_index", "model_enum", "request_id", "root_cascade_id", "trajectory_id", "trajectory_source", "used_claude", "used_claude_conservative", "used_non_gemini_model"],
+  "trajectory_source": "CORTEX_TRAJECTORY_SOURCE_CLI",
+  "session_id_matches": ["cascade_id", "root_cascade_id"],
+  "system_instruction": { "keys": ["role", "parts"], "role": "user", "part_count": 1 },
+  "tools_shape": [{ "keys": ["functionDeclarations"], "declarations": 15, "declaration_keys": ["name", "description", "parameters"] }],
+  "runs": {
+    "034": {
+      "model": "gemini-4-neon-high",
+      "model_enum": "MODEL_PLACEHOLDER_M532",
+      "generation_config": { "maxOutputTokens": 262144, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "HIGH" } },
+      "roles": ["user"],
+      "last_step_index": "0",
+      "request_index": 0,
+      "schema_root_type": "OBJECT"
+    },
+    "050": {
+      "model": "gemini-4-neon-high",
+      "model_enum": "MODEL_PLACEHOLDER_M532",
+      "generation_config": { "maxOutputTokens": 262144, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "HIGH" } },
+      "roles": ["user", "model", "model"],
+      "last_step_index": "2",
+      "request_index": 1,
+      "schema_root_type": "OBJECT"
+    },
+    "087": {
+      "model": "claude-sonnet-5-5-low",
+      "model_enum": "MODEL_PLACEHOLDER_M403",
+      "generation_config": { "maxOutputTokens": 128000, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "LOW" } },
+      "roles": ["user"],
+      "last_step_index": "0",
+      "request_index": 0,
+      "schema_root_type": "OBJECT"
+    },
+    "094": {
+      "model": "claude-sonnet-5-5-low",
+      "model_enum": "MODEL_PLACEHOLDER_M403",
+      "generation_config": { "maxOutputTokens": 128000, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "LOW" } },
+      "roles": ["user", "model", "user"],
+      "last_step_index": "2",
+      "request_index": 1,
+      "schema_root_type": "OBJECT"
+    },
+    "127": {
+      "model": "gemini-4-neon-xhigh",
+      "model_enum": "MODEL_PLACEHOLDER_M535",
+      "generation_config": { "maxOutputTokens": 262144, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": 100 } },
+      "roles": ["user"],
+      "last_step_index": "0",
+      "request_index": 0,
+      "schema_root_type": 6
+    },
+    "r2-030": {
+      "model": "gemini-4-neon-low",
+      "model_enum": "MODEL_PLACEHOLDER_M534",
+      "generation_config": { "maxOutputTokens": 262144, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "LOW" } },
+      "roles": ["user"],
+      "last_step_index": "0",
+      "request_index": 0,
+      "schema_root_type": "OBJECT"
+    },
+    "r2-106": {
+      "model": "gemini-4-neon-low",
+      "model_enum": "MODEL_PLACEHOLDER_M534",
+      "generation_config": { "maxOutputTokens": 262144, "thinkingConfig": { "includeThoughts": true, "thinkingLevel": "LOW" } },
+      "roles": ["user", "model", "user", "user"],
+      "last_step_index": "3",
+      "request_index": 1,
+      "schema_root_type": "OBJECT"
+    }
+  }
+}
