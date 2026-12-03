@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { Buffer } from 'node:buffer'
 import { requestCases, subjects } from './cases.ts'
 import { bodyOf, epoch } from './fixtures.ts'
 import { admittedCapture, type CaptureRevision, checkCorpus } from './gate.ts'
@@ -89,6 +90,34 @@ test('the gate rejects a stale or changed known failure by exact field', () => {
     `${name} passes now: remove the known failure`,
   ])
   expect(check({ terminal: [['failure:deadline']] })[0]).toContain(name)
+})
+
+test('cited cross-host payload differences still require exact HTTP body lengths', () => {
+  const wireFor = (text: string) => {
+    const body = Buffer.from(
+      JSON.stringify({ request: { systemInstruction: text } }),
+    )
+    return {
+      target: 'https://captured.test',
+      headers: [
+        ['Host', 'captured.test'],
+        ['Content-Length', String(body.length)],
+      ] as [string, string][],
+      bodyBase64: body.toString('base64'),
+    }
+  }
+  const original = wireFor('Short')
+  const other = wireFor('A host with an additional Claude instruction')
+  const toolReply = requestCases.find(({ id }) =>
+    id.startsWith('Claude tool reply ending the history'),
+  )!
+  expect(wireFields([original], toolReply)).toEqual(
+    wireFields([other], toolReply),
+  )
+  expect(wireFields([original])['wire.headers']).toEqual([original.headers])
+  expect(() =>
+    wireFields([{ ...other, headers: original.headers }], toolReply),
+  ).toThrow('Content-Length must match the captured request body bytes')
 })
 
 test('the retirement revision cannot change a request target', async () => {

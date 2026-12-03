@@ -52,10 +52,6 @@ function compareRequest(
   expect(wireFields(actual.wire, input, { host: subject })).toEqual(
     wireFields(reference, input, { host: subject, reference: true }),
   )
-  if (input.id.startsWith('Claude tool reply ending the history'))
-    expect(actual.wire.map(({ headers }) => headers)).toEqual(
-      reference.map(({ headers }) => headers),
-    )
   if (input.replayText) {
     const signed = requestOracles[caseKey(input.id, 'opencode2', 'local')]!
     expect(replaySignatures(actual.turns)).toEqual(signed.replaySignatures!)

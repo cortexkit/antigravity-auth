@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import type { Conversation, Custody, Subject } from './cases.ts'
 import { excepts } from './exceptions.ts'
 import { bodyOf, credential, type Wire } from './fixtures.ts'
@@ -219,6 +220,17 @@ function limitedBodies(
   })
 }
 
+function headersForDifferentPayloadLengths({ headers, bodyBase64 }: Wire) {
+  const expected = String(Buffer.from(bodyBase64, 'base64').length)
+  const lengths = headers.filter(([key]) => key === 'Content-Length')
+  if (lengths.length !== 1 || lengths[0]?.[1] !== expected)
+    throw new Error('Content-Length must match the captured request body bytes')
+  return headers.map(([key, value]) => [
+    key,
+    key === 'Content-Length' ? '<verified body length>' : value,
+  ])
+}
+
 /**
  * The request fields compared across hosts.
  *
@@ -230,7 +242,9 @@ function limitedBodies(
  *   signature on replayed text parts. OpenCode 1's ai library drops that
  *   signature (see exceptions.ts), so its frozen capture can't be the
  *   reference for it. The gate checks the signature separately against
- *   OpenCode 2 as `replay.textSignature`. Every other byte still has to match.
+ *   OpenCode 2 as `replay.textSignature`.
+ * - For those cases only, check Content-Length against each actual body size
+ *   instead of requiring different bodies to declare the same length.
  */
 export function wireFields(
   wire: Wire[],
@@ -244,6 +258,7 @@ export function wireFields(
   if (caseId?.startsWith('Claude tool reply ending the history'))
     return {
       'wire.target': wire.map(({ target }) => target),
+      'wire.headers': wire.map(headersForDifferentPayloadLengths),
       'wire.contents': bodies
         ? bodies.map((body) => contentsOf(body) ?? null)
         : wire.map((w) => inner(w).contents ?? null),
@@ -251,7 +266,7 @@ export function wireFields(
   if (input?.replayText)
     return {
       'wire.target': wire.map(({ target }) => target),
-      'wire.headers': wire.map(({ headers }) => headers),
+      'wire.headers': wire.map(headersForDifferentPayloadLengths),
       'wire.bodyWithoutTextSignature': (bodies ?? wire.map(bodyOf)).map(
         (body) => {
           for (const content of contentsOf(body) ?? [])

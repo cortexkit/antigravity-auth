@@ -1423,7 +1423,6 @@ describe('transform/gemini', () => {
     })
 
     it('uses uppercase placeholder schemas and default names for schema-less tools', () => {
-      // The captured agy CLI 1.5.8 shape changes wrappers, not placeholder schemas.
       const payload: RequestPayload = {
         contents: [],
         tools: [
@@ -1435,9 +1434,9 @@ describe('transform/gemini', () => {
       }
       applyGeminiTransforms(payload, { model: 'gemini-2.5-flash' })
       expect(payload.tools).toEqual([
-        ...['tool1', 'tool2', 'tool-2'].map((name) => ({
+        {
           functionDeclarations: [
-            {
+            ...['tool1', 'tool2', 'tool-2'].map((name) => ({
               name,
               description: '',
               parameters: {
@@ -1450,11 +1449,7 @@ describe('transform/gemini', () => {
                 },
                 required: ['_placeholder'],
               },
-            },
-          ],
-        })),
-        {
-          functionDeclarations: [
+            })),
             { name: 'tool3', description: '', parameters: { type: 'OBJECT' } },
           ],
         },

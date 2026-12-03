@@ -1382,7 +1382,7 @@ describe('resolvePiAntigravityModel', () => {
           expect(body.model).toBe(fixture.model.replace(/-low$/, `-${level}`))
           expect(body.request.generationConfig).toEqual(
             level === 'low'
-              ? captures[2]!.generation_config
+              ? captures['087'].generation_config
               : {
                   maxOutputTokens: 128000,
                   thinkingConfig: {
@@ -1420,7 +1420,7 @@ describe('resolvePiAntigravityModel', () => {
           String(fetchWithAgyCliTransportMock.mock.calls.at(-1)?.[1]?.body),
         )
         expect(body.request.generationConfig).toEqual({
-          ...captures[2]!.generation_config,
+          ...captures['087'].generation_config,
           maxOutputTokens: 2048,
         })
       }
