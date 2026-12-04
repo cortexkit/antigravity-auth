@@ -368,6 +368,17 @@ function flattenClaudeUnion(
   return result
 }
 
+// JSON Schema allows a list where Gemini takes one schema: a draft-07 tuple
+// `items`, or a property schema sent as a list. Gemini rejects the whole request
+// with "Proto field is not repeating, cannot start list", so a list becomes one
+// schema: its only element, or a union of its elements. An empty tuple list
+// constrains no element, so it becomes an untyped schema, which Gemini accepts.
+function singleSchema(value: unknown): unknown {
+  if (!Array.isArray(value)) return value
+  if (value.length === 0) return {}
+  return value.length === 1 ? value[0] : { anyOf: value }
+}
+
 export function toGeminiSchema(
   schema: unknown,
   options: GeminiSchemaOptions = {},
@@ -487,12 +498,12 @@ export function toGeminiSchema(
       for (const [propName, propSchema] of Object.entries(
         value as Record<string, unknown>,
       )) {
-        props[propName] = toGeminiSchema(propSchema, options)
+        props[propName] = toGeminiSchema(singleSchema(propSchema), options)
       }
       result[key] = props
     } else if (key === 'items' && typeof value === 'object') {
       // Transform array items schema
-      result[key] = toGeminiSchema(value, options)
+      result[key] = toGeminiSchema(singleSchema(value), options)
     } else if (key === 'anyOf' && Array.isArray(value)) {
       // Transform union type schemas
       result[key] = value.map((item) => toGeminiSchema(item, options))

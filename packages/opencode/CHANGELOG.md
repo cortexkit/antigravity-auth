@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Gemini models no longer refuse every request when a tool's schema writes a list where one schema belongs, such as a draft-07 tuple `items` list. The list becomes one schema: its only element, or a union of its elements (#128).
+
 ## [3.2.10] - 2026-12-03
 
 - Requests now match the current Antigravity CLI, agy 1.5.23 (#127): its user agent, a single tool list, a system instruction role, the new trajectory label, and a session id per conversation. Each existing conversation rebuilds Google's prompt cache once after the update.
