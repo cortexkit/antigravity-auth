@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.63.2.tgz'
-export const producerVersion = '0.63.2'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.64.0.tgz'
+export const producerVersion = '0.64.0'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 541281,
-  shasum: 'c10d9dccfe49f90c2a7cc300d23b3fea6274031e',
-  sha256: '793ec18aead1930ea527b4569b979cfec1aeaffc2726cf466a2f852ae314cf6a',
-  sri: 'sha512-w/KHddBNqzkcbbjw/hiVkgOq9yUp0WRjiJHvoc49BDC36SCprFZBxSt6wxqD0Fz6XwCJX43jMRWZ3Yg2yr7rkA==',
+  archiveBytes: 543625,
+  shasum: '99efee2069d8ee7e585202d1cf2190a7923aa600',
+  sha256: '78960744f16809e7c3b4fe38e453d89432828b8bdad01087b0f6dfde17c62578',
+  sri: 'sha512-7otk1lamb56rdKTvOa6svDonkgI9Ct7drTvsH+9LXxDsenpNCRonmvFYQQWILdsIF09gzl0I2r+n4Gs19XSzJg==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -233,23 +233,23 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/consumer.d.ts',
-    16006,
-    '240247d17eaa7b18340f167940be9e5c4f85b79fae852813f0667022719f2b8b',
+    16437,
+    '4405356dd43bbf1c14fc2c0a4ea907624379315c41e4b53f6a8bd75a356a9e5b',
   ],
   [
     'claustrum/consumer.js',
-    45701,
-    '80e699a6c32d5d28bd2c755468df6032d7b7bc5328c23b9d8676c9cb686278f5',
+    45784,
+    'c5ec8ea8c1a6794c4a351934a1668a8c90597435f3919a05b05b65958586cf4c',
   ],
   [
     'claustrum/custody.d.ts',
-    20345,
-    '24322bcdb43c0d5c3effdce43f4c62b31f67341d17dd8efa58b27bb5c3af4c44',
+    20613,
+    'a2b0c97f5243672d0742300811778b5ea5e3b9fa111869aa201fccf19c92e9bf',
   ],
   [
     'claustrum/custody.js',
-    54567,
-    '239680f09e83ffaf019824fd2c17d199c66adb012faa42af5118f136ddc7b0b2',
+    55460,
+    '1a400241613e01d10ffa8e45d17de238743118cd92ccf772c8e1de6456d1103e',
   ],
   [
     'claustrum/enrollment.d.ts',
@@ -293,13 +293,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/hub.d.ts',
-    9922,
-    '8783a7cda49275669fed4337aec38061b2a34bf510be5a6a138f464d7449582f',
+    10053,
+    '661fec4bfa3cd3cb340ec70b603b560fdc3522e3a62367c9f88fa0d72ed8000c',
   ],
   [
     'claustrum/hub.js',
-    49653,
-    '761d1fa249b6c4ca34994f7ea7f60bc8f31425b82486dfeee7eb8f99f6be3abb',
+    49855,
+    '88a888daffa3cefdc037b353ee6ca05cef06ceb425a8eebc70d68eb304f87405',
   ],
   [
     'claustrum/index.d.ts',
@@ -1198,8 +1198,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/errors.d.ts',
-    3217,
-    'e2ff1c6c60043137a5dceeb0bfe8cceb7f788bd34d43c4b6842aafdab8f8024e',
+    3237,
+    'df15228ca508b2ee44b694e86533dc14d23a9fd19cdec1a210fcc3e277fe94d4',
   ],
   [
     'store/errors.js',
@@ -1248,23 +1248,23 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/mutate.d.ts',
-    9307,
-    '56903701864bf1978d5a4c1acc64b80e31443a76314ae23e9412b519eb832fa1',
+    9410,
+    'cd17c060b5b95c966ed5240a310203a6b48c84145345e0121b810ff84265223b',
   ],
   [
     'store/mutate.js',
-    21445,
-    '39ea4dbaffae9dae39103d12eba9b9234b319e646f1a4eaf93ad05bcbcd80a1b',
+    21453,
+    '8d45645c978da6c928f7317b4587cfaa0814eb2e4d867e338263943b6953daa7',
   ],
   [
     'store/pool.d.ts',
-    12771,
-    '2b9d22fe71246fe46439cfd4e365feafdbd94717c58285b61441799cc43c9eb0',
+    14312,
+    '179fcc690453eb2ab29a37df34a3043ad0be67ee9576270fa17e20c1ec53372f',
   ],
   [
     'store/pool.js',
-    6579,
-    'aa865b128b5297b95b3b0935b4f3fbbf2f270fed16a54ee4c6704468d9e87994',
+    6806,
+    '261eddb600fa4c71843ecd29e46dee8f794d0dc17666f006361e8615fb3aae5f',
   ],
   [
     'store/provider-state.d.ts',
@@ -1318,8 +1318,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/refresh.js',
-    10651,
-    '6c62f81df966e697d90f0674751de0abf34a5f1af440994bd84acad776c999ad',
+    10760,
+    '9159a762f3b582f4d67cb54a53f640d881b153c570ffb4630314e8ab31462853',
   ],
   [
     'store/reserved.js',
@@ -1328,13 +1328,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/rows.d.ts',
-    16497,
-    '1c4bed88044985e75e73e0b0054e4d660b849a97bf8d2da9cf8e10413026215e',
+    16754,
+    '94b2939cf47df73d159d0ca0fd7c1f2b8fde621d77fa66403970e53776b3e549',
   ],
   [
     'store/rows.js',
-    66168,
-    'e473a3b4d6fca9bbefa890cb5e57ba8ea03323efeb67b9b411d4d0aaa0daa3d4',
+    68946,
+    'dd429de2a29bdaa8b1a1f6c65b2ab0e5b51008ffb05db3e0d673a3312e0f9c5a',
   ],
   [
     'store/runtime.d.ts',
@@ -1348,13 +1348,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/schema.d.ts',
-    22398,
-    'af44410b50e3bfc728eb9334345ac5e1ee0f9598e96bd19a56c1dfb1657fc74f',
+    23061,
+    'eac9f272fe38e6ee7b052e74d7d6ff397052c6ee0d23b0271511e51e14381c26',
   ],
   [
     'store/schema.js',
-    31711,
-    'a9c91e1da2d0b1c8f2afd022a12af3c62d8a3f627e100af79bd7b22b4b5f0f29',
+    31382,
+    '48a703741ccd8e5e2cc549d918e3ff8d85827fff6a10237d5b8202751920a949',
   ],
   [
     'store/settings.d.ts',
@@ -1368,13 +1368,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'store/torn.d.ts',
-    3691,
-    '9627cac1b1a93891f74577f9bb6a4832e423b3302fdd18be0d191b51cb615a6a',
+    3820,
+    'ae98e668d79c5154978ebe38675aeedb9afffa2a0d40f068813fc84993535822',
   ],
   [
     'store/torn.js',
-    14708,
-    'd5a4338ef9795e4d638e221d40a25334909db74db6456e2823f5870f7c963854',
+    15777,
+    'ed9c968216a82a5367731b4dbe7a98243d99e38b1db19dcd7cb119471c8547d2',
   ],
   [
     'tui-prefs/watcher.js',
@@ -1390,6 +1390,16 @@ const canonical: readonly (readonly [string, number, string])[] = [
     'tui/index.js',
     950,
     'c9a1e381382128b64eea0b3b049beb1b210cb68e768ea04683662b8b1a73bbb1',
+  ],
+  [
+    'util/account-identity.d.ts',
+    301,
+    '99a545b419d80dedfd9df0725c2a4c476080ae7f76fc90034df253813c4c77e3',
+  ],
+  [
+    'util/account-identity.js',
+    326,
+    'd3f0eed6394bc1da000f82308057079689cd59beb28cc07eccbcb04d7446fdae',
   ],
   [
     'util/any-signal.js',
@@ -1587,9 +1597,9 @@ export function validatePublication(
   )
     throw new Error('publication: license')
   if (
-    entries.size !== 383 ||
+    entries.size !== 385 ||
     sha256(`${[...entries.keys()].sort().join('\n')}\n`) !==
-      '775f70c2bbb3e033b95e27f7851eb4a2bf65291dc78dc13d19bfc0d1af5febc4'
+      'cdd39a034af60b8370086fac9a8469ed89197cfc1e36ea0828669ab3495fb41e'
   )
     throw new Error('publication: inventory')
   for (const { source, output, bytes, hash } of canonicalEntries('opencode')) {
@@ -1599,7 +1609,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    'dd93122ed0679281b138d3daeee7107d5950fdafd09b583548e192e0a7d187c3'
+    'a58ac82df43bbbc2631f558384ffff67f0e682abc16dbe494bd44207ada4a85d'
   )
     throw new Error('publication: manifest bytes')
 }

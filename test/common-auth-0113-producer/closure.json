@@ -94,6 +94,7 @@
     "claustrum/consumer.d.ts": [
       "../quota/index.js",
       "../routing/index.js",
+      "../util/account-identity.js",
       "./availability.js",
       "./custody.js",
       "./errors.js",
@@ -119,6 +120,7 @@
       "./watch.js"
     ],
     "claustrum/custody.d.ts": [
+      "../util/account-identity.js",
       "./availability.js",
       "./errors.js",
       "./insula.js",
@@ -128,6 +130,7 @@
     ],
     "claustrum/custody.js": [
       "../logger/index.js",
+      "../util/account-identity.js",
       "../util/any-signal.js",
       "./availability.js",
       "./enrollment.js",
@@ -809,6 +812,7 @@
       "./mutate.js"
     ],
     "store/mutate.d.ts": [
+      "../util/account-identity.js",
       "./errors.js",
       "./hooks.js",
       "./refresh-lock.js",
@@ -829,6 +833,7 @@
     ],
     "store/pool.d.ts": [
       "../quota/commit-interval.js",
+      "../util/account-identity.js",
       "./attribution.js",
       "./errors.js",
       "./hooks.js",
@@ -919,6 +924,7 @@
       "./schema.js"
     ],
     "store/refresh.js": [
+      "../util/account-identity.js",
       "./errors.js",
       "./hooks.js",
       "./identity.js",
@@ -943,6 +949,7 @@
       "./torn.js"
     ],
     "store/rows.js": [
+      "../util/account-identity.js",
       "./errors.js",
       "./hooks.js",
       "./identity.js",
