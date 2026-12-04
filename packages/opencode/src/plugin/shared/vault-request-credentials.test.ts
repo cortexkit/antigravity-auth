@@ -24,6 +24,7 @@ import {
   VaultProviderStateError,
 } from '@cortexkit/antigravity-auth-core'
 
+import { vaultWaitClock } from '../../../../../test/support/vault-wait-clock.test.ts'
 import { createConfiguredAccountTrackers } from '../accounts'
 import { DEFAULT_CONFIG } from '../config'
 import { createRequestExecutor } from './request-executor'
@@ -567,6 +568,100 @@ describe('createVaultSelectionState', () => {
       },
     }
   }
+
+  function scheduledState() {
+    const clock = vaultWaitClock()
+    const file = stateFile()
+    const report = Promise.withResolvers<unknown>()
+    const state = createVaultSelectionState({
+      source: file,
+      readState: file.read,
+      now: clock.now,
+      scheduleSave: clock.schedule,
+      onError: report.resolve,
+    })
+    const [row] = vaultAccountRows([route('credential-1')])
+    if (!row) throw new Error('missing vault row')
+    state.admitted(row, attribution(1))
+    return { clock, file, report: report.promise, state, row }
+  }
+
+  it('saves a background-only vault limit clear one second after the mark', async () => {
+    const { clock, file, state, row } = scheduledState()
+    const previous = clock.now() - 10
+    file.accounts['identity-a'] = {
+      observed: attribution(1),
+      metadata: {
+        addedAt: previous,
+        rateLimitResetTimes: { gemini: previous + 60_000 },
+        rateLimitWrittenAt: { gemini: previous },
+      },
+    }
+    state.sink.rateLimit?.(row, 'gemini', 'clear')
+
+    clock.advance(999)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(0)
+    clock.advance(1)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(1)
+    expect(
+      file.accounts['identity-a']?.metadata?.rateLimitResetTimes?.gemini,
+    ).toBeUndefined()
+  })
+
+  it('saves several vault marks together one second after the last mark', async () => {
+    const { clock, file, state, row } = scheduledState()
+    const mark = () => {
+      row.lastUsed = clock.now()
+      state.sink.lastUsed?.(row, row.lastUsed)
+    }
+    mark()
+    clock.advance(400)
+    mark()
+    clock.advance(400)
+    mark()
+    clock.advance(999)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(0)
+    expect(clock.pending()).toBe(1)
+
+    clock.advance(1)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(1)
+    expect(file.accounts['identity-a']?.metadata?.lastUsed).toBe(row.lastUsed)
+  })
+
+  it('cancels the vault debounce when a request asks to save', async () => {
+    const { clock, file, state, row } = scheduledState()
+    row.lastUsed = clock.now()
+    state.sink.lastUsed?.(row, row.lastUsed)
+    clock.advance(500)
+    expect(clock.pending()).toBe(1)
+
+    state.sink.requestSave?.()
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(1)
+    expect(clock.pending()).toBe(0)
+    clock.advance(1_000)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(1)
+  })
+
+  it('reports a failed debounced vault save without scheduling a retry', async () => {
+    const { clock, file, report, state, row } = scheduledState()
+    const failure = new Error('ordinary vault write refused')
+    file.refuseNext(failure)
+    state.sink.lastUsed?.(row, clock.now())
+    clock.advance(1_000)
+    await Promise.resolve()
+    expect(file.commits).toHaveLength(1)
+
+    await expect(report).resolves.toBe(failure)
+    expect(clock.pending()).toBe(0)
+    await state.flush()
+    expect(file.commits).toHaveLength(2)
+  })
 
   it('restores state only onto the route and credential it was written for', async () => {
     const file = stateFile({

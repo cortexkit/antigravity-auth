@@ -790,6 +790,108 @@ describe('GA menu command service', () => {
 })
 
 describe('GA request pipeline pieces', () => {
+  for (const folders of [1, 15]) {
+    ownedIt(
+      folders === 1
+        ? 'cancels the vault debounce and saves once on immediate GA disposal'
+        : 'disposes fifteen GA folders together after their background vault saves',
+      async (scope) => {
+        const directory = mkdtempSync(join(tmpdir(), 'ga-vault-debounce-'))
+        scope.defer(async () =>
+          rmSync(directory, { recursive: true, force: true }),
+        )
+        const clock = vaultWaitClock()
+        const runtimes: LocationRuntime[] = []
+        const saved: (number | undefined)[] = []
+        let attempts = 0
+        let closing = false
+        const registry = createOperatorSettingsRegistry()
+        for (let folder = 0; folder < folders; folder++) {
+          const project = join(directory, `project-${folder}`)
+          mkdirSync(project)
+          const runtime = await createLocationRuntime({
+            directory: project,
+            operatorSettingsRegistry: registry,
+            quotaSnapshots: createMemoryQuotaSnapshots(),
+            fetchAccountQuota: async () => {
+              throw new Error('no quota fetch expected')
+            },
+            refreshToken: async () => undefined,
+          })
+          runtimes.push(runtime)
+          scope.defer(() => runtime.dispose().catch(() => undefined))
+          const route = {
+            routeId: 'work',
+            credentialId: 'credential-work',
+            accountIdentity: 'identity-work',
+            label: 'Work',
+          }
+          const pool = createVaultAccountPool({
+            now: clock.now,
+            schedule: clock.schedule,
+            source: {
+              routes: () => [route],
+              refresh: async () => {},
+              admit: async () => {
+                throw new Error('no request expected')
+              },
+              reportServedStatus: async () => false,
+            },
+            durable: {
+              debounceSave: true,
+              readState: async () => ({ schemaVersion: 1, accounts: {} }),
+              source: {
+                attribution: (receipt) => receipt,
+                async commitState(by, update) {
+                  attempts++
+                  // Model a shared state file that cannot confirm new writes during reload.
+                  if (closing && folders > 1)
+                    return {
+                      status: 'uncertain',
+                      error: new Error('state file busy during reload'),
+                    }
+                  const next = update(undefined)
+                  if (!next) throw new Error('missing state update')
+                  saved.push(next.metadata?.lastUsed)
+                  return { status: 'written', state: { ...next, observed: by } }
+                },
+              },
+            },
+          })
+          const pipeline = await createGaVaultRequestPipeline({
+            pool,
+            runtime,
+            overrides: {},
+            routes: createGaRouteBook(),
+          })
+          runtime.scope.add(pipeline, 'producer')
+          const [row] = pool.selector.rows
+          if (!row || !pool.state) throw new Error('missing durable vault row')
+          pool.state.admitted(row, { ...route, recordVersion: 1 })
+          row.lastUsed = clock.now() + folder
+          pool.state.sink.lastUsed?.(row, row.lastUsed)
+        }
+
+        expect(attempts).toBe(0)
+        const markedAt = clock.now()
+        if (folders === 1) expect(clock.pending()).toBe(1)
+        else clock.advance(1_000)
+        // Let the debounced callbacks enter the ordinary write queue.
+        await Promise.resolve()
+
+        closing = true
+        await Promise.all(runtimes.map((runtime) => runtime.dispose()))
+        expect(clock.pending()).toBe(0)
+        clock.advance(1_000)
+        await Promise.resolve()
+        expect(attempts).toBe(folders)
+        expect(saved).toEqual(
+          Array.from({ length: folders }, (_, folder) => markedAt + folder),
+        )
+      },
+    )
+  }
+
   ownedIt(
     'shares a shorter vault drain deadline while saving pending rows on GA shutdown',
     async (scope) => {
