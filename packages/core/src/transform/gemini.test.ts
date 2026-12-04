@@ -513,6 +513,50 @@ describe('transform/gemini', () => {
   })
 
   describe('toGeminiSchema', () => {
+    describe('a list where one schema belongs', () => {
+      it('turns a draft-07 tuple items list into one union schema', () => {
+        expect(
+          toGeminiSchema({
+            type: 'array',
+            items: [{ type: 'string' }, { type: 'integer' }],
+          }),
+        ).toEqual({
+          type: 'ARRAY',
+          items: { anyOf: [{ type: 'STRING' }, { type: 'INTEGER' }] },
+        })
+      })
+
+      it('unwraps a one-element items list and defaults an empty one', () => {
+        expect(
+          toGeminiSchema({ type: 'array', items: [{ type: 'string' }] }),
+        ).toEqual({ type: 'ARRAY', items: { type: 'STRING' } })
+        expect(toGeminiSchema({ type: 'array', items: [] })).toEqual({
+          type: 'ARRAY',
+          items: { type: 'STRING' },
+        })
+      })
+
+      it('turns a property schema given as a list into one schema', () => {
+        expect(
+          toGeminiSchema({
+            type: 'object',
+            properties: {
+              mode: [{ type: 'string' }, { type: 'boolean' }],
+              path: [{ type: 'string' }],
+            },
+            required: ['mode'],
+          }),
+        ).toEqual({
+          type: 'OBJECT',
+          properties: {
+            mode: { anyOf: [{ type: 'STRING' }, { type: 'BOOLEAN' }] },
+            path: { type: 'STRING' },
+          },
+          required: ['mode'],
+        })
+      })
+    })
+
     describe('nullable type arrays', () => {
       it.each([
         'string',
