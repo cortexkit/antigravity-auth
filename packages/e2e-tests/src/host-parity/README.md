@@ -18,6 +18,10 @@ The December 1 server model list (10:01 UTC) no longer includes `gemini-3.8-flas
 
 The `custom thinking budgets and temperature` case stays on the explicit-budget row (`request-wire:D5` in the same mapping) and moves to `claude-sonnet-5-5-low` because the Claude route honors the explicit budget. Its model enum becomes `MODEL_PLACEHOLDER_M403` and `used_claude`, `used_claude_conservative`, and `used_non_gemini_model` change to `true`. The budget (2,345), cap (8,192), temperature (0.3) and top-p (0.8) stay unchanged. No revision changes the original captures or baseline digest.
 
+### Claude tool instructions
+
+The OpenCode 1 and 2 revisions for `Claude tool with union types` and `Claude tool reply ending the history: raw` remove the two injected system parts and the `STRICT PARAMETERS` suffix. The wrapped tool-reply capture already omitted them. The Pi payload-hook hashes for the two thinking-signature scenarios also reflect the request without those additions; response hooks and retry expectations are unchanged.
+
 ## Recording
 
 The Antigravity CLI (agy) 1.5.23 identity projection applies after the case-specific changes admitted from `request-revisions.json`. The projection changes only the User-Agent and framing headers, tool grouping, system instruction role, trajectory source label and session ID hash. The same-host comparison still checks the entire ordered wire, and the original captures remain unchanged. For the existing Claude tool-reply and signature replay cases, whose payloads vary by host, the cross-host comparison checks each Content-Length against its own raw body and compares every other header directly. For the remaining cited SDK request-body differences, the cross-host comparison pins Content-Length to the projected same-host capture.

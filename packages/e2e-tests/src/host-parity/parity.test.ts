@@ -93,9 +93,19 @@ test('the gate rejects a stale or changed known failure by exact field', () => {
 })
 
 test('cited cross-host payload differences still require exact HTTP body lengths', () => {
-  const wireFor = (text: string) => {
+  const wireFor = (
+    sessionId: string,
+    text = 'Answer briefly.',
+    description = 'Look up a value.',
+  ) => {
     const body = Buffer.from(
-      JSON.stringify({ request: { systemInstruction: text } }),
+      JSON.stringify({
+        request: {
+          sessionId,
+          systemInstruction: { parts: [{ text }] },
+          tools: [{ functionDeclarations: [{ description }] }],
+        },
+      }),
     )
     return {
       target: 'https://captured.test',
@@ -107,13 +117,22 @@ test('cited cross-host payload differences still require exact HTTP body lengths
     }
   }
   const original = wireFor('Short')
-  const other = wireFor('A host with an additional Claude instruction')
+  const other = wireFor('A longer session ID')
   const toolReply = requestCases.find(({ id }) =>
     id.startsWith('Claude tool reply ending the history'),
   )!
   expect(wireFields([original], toolReply)).toEqual(
     wireFields([other], toolReply),
   )
+  expect(
+    wireFields([wireFor('Short', 'Another prompt.')], toolReply),
+  ).not.toEqual(wireFields([original], toolReply))
+  expect(
+    wireFields(
+      [wireFor('Short', 'Answer briefly.', 'Another tool.')],
+      toolReply,
+    ),
+  ).not.toEqual(wireFields([original], toolReply))
   expect(wireFields([original])['wire.headers']).toEqual([original.headers])
   expect(() =>
     wireFields([{ ...other, headers: original.headers }], toolReply),

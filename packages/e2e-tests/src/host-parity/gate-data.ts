@@ -151,6 +151,8 @@ const inner = (wire: Wire) =>
     contents?: {
       parts?: { functionCall?: { args?: Record<string, unknown> } }[]
     }[]
+    systemInstruction?: { parts?: unknown[] }
+    tools?: { functionDeclarations?: { description?: string }[] }[]
     generationConfig?: { thinkingConfig?: { thinkingLevel?: unknown } }
   }
 
@@ -234,10 +236,9 @@ function headersForDifferentPayloadLengths({ headers, bodyBase64 }: Wire) {
 /**
  * The request fields compared across hosts.
  *
- * - Claude tool-reply cases compare only the conversation turns. The raw
- *   OpenCode path and Pi add Claude tool-hardening text to the system
- *   instruction that the wrapped reference omits by design. These cases pin
- *   where the continuation turn goes; other Claude cases pin the system text.
+ * - Claude tool-reply cases compare the conversation turns (including the
+ *   continuation), system instruction parts, and function descriptions across
+ *   raw and wrapped inputs.
  * - Gemini text-reply replay cases compare the parsed body without the
  *   signature on replayed text parts. OpenCode 1's ai library drops that
  *   signature (see exceptions.ts), so its frozen capture can't be the
@@ -262,6 +263,16 @@ export function wireFields(
       'wire.contents': bodies
         ? bodies.map((body) => contentsOf(body) ?? null)
         : wire.map((w) => inner(w).contents ?? null),
+      'wire.systemParts': wire.map(
+        (w) => inner(w).systemInstruction?.parts ?? null,
+      ),
+      'wire.toolDescriptions': wire.map(
+        (w) =>
+          inner(w).tools?.flatMap(
+            ({ functionDeclarations }) =>
+              functionDeclarations?.map(({ description }) => description) ?? [],
+          ) ?? [],
+      ),
     }
   if (input?.replayText)
     return {

@@ -154,6 +154,7 @@ describe('settings before and after the one-time move', () => {
     expect(settings.config).not.toHaveProperty('claude_tool_hardening')
     expect(await readFile(f.file, 'utf8')).toBe(stored)
     expect(await settings.diagnosticsNotices()).toEqual([
+      `Settings file: ${f.file}`,
       'antigravity-auth.jsonc sets claude_tool_hardening, which is retired; it is ignored.',
     ])
   })
