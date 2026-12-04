@@ -278,7 +278,11 @@ describe('packed core common-auth bindings', () => {
       expect(JSON.parse(output.trim())).toEqual({
         plugin: 'antigravity-auth',
         frozen: true,
-        retired: ['tool_id_recovery', 'max_backoff_seconds'],
+        retired: [
+          'tool_id_recovery',
+          'max_backoff_seconds',
+          'claude_tool_hardening',
+        ],
         canonical: 'gemini-4-carbon',
         allowed: true,
         denied: false,
