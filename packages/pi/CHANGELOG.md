@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.11] - 2026-12-04
 
 - Gemini models no longer refuse every request when a tool's schema writes a list where one schema belongs, such as a draft-07 tuple `items` list. The list becomes one schema: its only element, or a union of its elements (#128).
 
