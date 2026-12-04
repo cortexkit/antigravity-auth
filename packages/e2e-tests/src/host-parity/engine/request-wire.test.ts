@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import {
   conversation,
   historySignature,
+  models,
   requestCases,
   type Subject,
 } from '../cases.ts'
@@ -13,10 +14,35 @@ function inner(wire: Wire) {
   return bodyOf(wire).request as {
     contents: { role: string; parts: Record<string, unknown>[] }[]
     labels: { cascade_id: string; trajectory_id: string }
+    systemInstruction?: { parts: unknown[] }
+    tools?: { functionDeclarations?: { name: string; description: string }[] }[]
   }
 }
 
 for (const subject of ['opencode1', 'opencode2', 'pi'] satisfies Subject[]) {
+  test(`${subject} sends only host system parts for a Claude thinking request with tools`, async () => {
+    const prompt = 'You are a neutral assistant. Answer briefly.'
+    const input = conversation('Claude with host system prompt and tools', {
+      model: models.claude,
+      prompt,
+      options: { level: 'high' },
+      tools: [
+        {
+          name: 'lookup',
+          description: 'Look up a value.',
+          schema: { type: 'object', properties: { key: { type: 'string' } } },
+        },
+      ],
+    })
+    const { wire } = await runConversation({ subject, custody: 'local', input })
+    const request = inner(wire[0]!)
+    expect(request.tools).toHaveLength(1)
+    expect(request.systemInstruction?.parts).toEqual([{ text: prompt }])
+    expect(request.tools?.[0]?.functionDeclarations).toMatchObject([
+      { name: 'lookup', description: 'Look up a value.' },
+    ])
+  })
+
   test(`${subject} preserves object-valued tool arguments named thinking`, async () => {
     const original = requestCases.find(
       ({ id }) => id === 'object tool arguments with a thinking key',

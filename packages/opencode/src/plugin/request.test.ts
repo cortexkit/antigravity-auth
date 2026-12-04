@@ -2672,7 +2672,9 @@ describe('request.ts', () => {
             (content: { role: string }) => content.role,
           ),
         ).toEqual(['user', 'model', 'user', 'model', 'user'])
-        expect(serialized).toContain('Interleaved thinking is enabled')
+        expect(wrapped.request.systemInstruction.parts).toEqual([
+          { text: 'base system' },
+        ])
         expect(serialized).toContain('[Tool execution completed.]')
         expect(serialized).toContain('[Continue]')
       })
@@ -2954,9 +2956,6 @@ describe('request.ts', () => {
           },
           'access-token',
           'tool-error-project',
-          undefined,
-          false,
-          { claudeToolHardening: false },
         )
         const debugContext = startAntigravityDebugRequest({
           originalUrl: sourceUrl,
@@ -4656,10 +4655,7 @@ describe('historical tool schema wire fixes', () => {
           functionDeclarations: [
             {
               name: 'wrapped_tool',
-              description:
-                family === 'Claude'
-                  ? '\n\n⚠️ STRICT PARAMETERS: enabled (BOOLEAN).'
-                  : '',
+              description: '',
               parameters: {
                 type: 'OBJECT',
                 properties: {

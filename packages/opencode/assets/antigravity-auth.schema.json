@@ -79,9 +79,6 @@
       "minimum": 500,
       "maximum": 10000
     },
-    "claude_tool_hardening": {
-      "type": "boolean"
-    },
     "claude_prompt_auto_caching": {
       "type": "boolean"
     },

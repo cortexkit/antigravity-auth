@@ -113,6 +113,51 @@ async function moved(runtime: AntigravitySettingsRuntime): Promise<void> {
 }
 
 describe('settings before and after the one-time move', () => {
+  it('moves an old user file without applying the retired Claude tool hardening setting', async () => {
+    const f = await fixture()
+    const legacy = JSON.stringify({
+      quiet_mode: true,
+      claude_tool_hardening: false,
+    })
+    await writeFile(f.legacyUserFile, legacy)
+    const runtime = f.runtime()
+    const settings = await f.open(runtime)
+    expect(settings.config.quiet_mode).toBe(true)
+    await moved(runtime)
+    expect(settings.mode()).toBe('shared')
+    expect(settings.config.quiet_mode).toBe(true)
+    expect(settings.config).not.toHaveProperty('claude_tool_hardening')
+    expect(await readFile(f.file, 'utf8')).not.toContain(
+      'claude_tool_hardening',
+    )
+    expect(await readFile(f.legacyUserFile, 'utf8')).toBe(legacy)
+    expect(
+      (await settings.diagnosticsNotices()).filter((line) =>
+        line.includes('claude_tool_hardening'),
+      ),
+    ).toEqual(['claude_tool_hardening is retired and was not moved.'])
+  })
+
+  it('loads a shared user file and warns once about retired Claude tool hardening', async () => {
+    const f = await fixture()
+    await mkdir(join(f.root, 'cortexkit'))
+    const stored = JSON.stringify({
+      schema_version: 1,
+      quiet_mode: true,
+      claude_tool_hardening: false,
+    })
+    await writeFile(f.file, stored)
+    const settings = await f.open(f.runtime())
+    await settings.refresh()
+    expect(settings.mode()).toBe('shared')
+    expect(settings.config.quiet_mode).toBe(true)
+    expect(settings.config).not.toHaveProperty('claude_tool_hardening')
+    expect(await readFile(f.file, 'utf8')).toBe(stored)
+    expect(await settings.diagnosticsNotices()).toEqual([
+      'antigravity-auth.jsonc sets claude_tool_hardening, which is retired; it is ignored.',
+    ])
+  })
+
   it('applies each old value the same way before and after the move', async () => {
     const f = await fixture()
     const legacy = `${JSON.stringify({

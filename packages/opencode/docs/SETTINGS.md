@@ -25,7 +25,6 @@ This table covers plugin-owned Antigravity requests. OpenCode 2 requests using n
 | `signature_cache` | user-only | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | `empty_response_max_attempts` | user-only | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — |
 | `empty_response_retry_delay_ms` | user-only | Yes | Yes | Yes | Yes | Yes | Yes | — | — | — |
-| `claude_tool_hardening` | project | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | `claude_prompt_auto_caching` | project | — | — | — | — | — | — | — | — | — |
 | `proactive_token_refresh` | user-only | Yes | — | — | Yes | — | — | — | — | — |
 | `proactive_refresh_buffer_seconds` | user-only | Yes | — | — | Yes | — | — | — | — | — |

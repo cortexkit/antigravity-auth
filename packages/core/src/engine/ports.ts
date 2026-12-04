@@ -15,7 +15,6 @@ export interface RequestConfig {
   pid_offset_enabled: boolean
   cache_warmup_on_switch: boolean
   thinking_warmup: boolean
-  claude_tool_hardening: boolean
   request_jitter_max_ms: number
   default_retry_after_seconds?: number
   max_backoff_seconds?: number

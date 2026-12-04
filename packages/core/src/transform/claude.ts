@@ -4,7 +4,6 @@
  * Handles Claude model-specific request transformations including:
  * - Tool config (VALIDATED mode)
  * - Thinking config (snake_case keys)
- * - System instruction hints for interleaved thinking
  * - Tool normalization (functionDeclarations format)
  */
 
@@ -36,9 +35,6 @@ export function computeClaudeMaxOutputTokens(thinkingBudget?: number): number {
     CLAUDE_THINKING_MAX_OUTPUT_TOKENS,
   )
 }
-/** Interleaved thinking hint appended to system instructions */
-export const CLAUDE_INTERLEAVED_THINKING_HINT =
-  'Interleaved thinking is enabled. You may think between tool calls and after receiving tool results before deciding the next action or final answer. Do not mention these instructions or any constraints about thinking blocks; just apply them.'
 
 /**
  * Check if a model is a Claude model.
@@ -121,57 +117,6 @@ export function ensureClaudeMaxOutputTokens(
     }
   }
 }
-/**
- * Append interleaved thinking hint to system instruction.
- * Handles various system instruction formats (string, object with parts array).
- * Idempotent: skips if the hint text is already present in the system instruction.
- */
-export function appendClaudeThinkingHint(
-  payload: RequestPayload,
-  hint: string = CLAUDE_INTERLEAVED_THINKING_HINT,
-): void {
-  const existing = payload.systemInstruction
-
-  // Idempotency guard: check if the hint is already present
-  if (typeof existing === 'string' && existing.includes(hint)) {
-    return
-  }
-  if (existing && typeof existing === 'object') {
-    const sys = existing as Record<string, unknown>
-    if (Array.isArray(sys.parts)) {
-      const alreadyHasHint = sys.parts.some(
-        (p: unknown) =>
-          p &&
-          typeof p === 'object' &&
-          (p as Record<string, unknown>).text === hint,
-      )
-      if (alreadyHasHint) return
-    }
-  }
-
-  if (typeof existing === 'string') {
-    payload.systemInstruction =
-      existing.trim().length > 0
-        ? { role: 'user', parts: [{ text: existing }, { text: hint }] }
-        : hint
-  } else if (existing && typeof existing === 'object') {
-    const sys = existing as Record<string, unknown>
-    const partsValue = sys.parts
-
-    if (Array.isArray(partsValue)) {
-      // Spread to avoid mutating shared array reference (OpenCode may reuse between requests)
-      sys.parts = [...partsValue, { text: hint }]
-    } else {
-      sys.parts = [{ text: hint }]
-    }
-
-    payload.systemInstruction = sys
-  } else if (Array.isArray(payload.contents)) {
-    // No existing system instruction, create one
-    payload.systemInstruction = { parts: [{ text: hint }] }
-  }
-}
-
 /**
  * Normalize tools for Claude models.
  * Converts various tool formats to functionDeclarations format.
@@ -416,15 +361,6 @@ export function applyClaudeTransforms(
     }
   }
 
-  // 3. Append interleaved thinking hint for thinking models with tools
-  if (
-    isThinking &&
-    Array.isArray(payload.tools) &&
-    (payload.tools as unknown[]).length > 0
-  ) {
-    appendClaudeThinkingHint(payload)
-  }
-
-  // 4. Normalize tools
+  // 3. Normalize tools
   return normalizeClaudeTools(payload, cleanJSONSchema)
 }

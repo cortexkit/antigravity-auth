@@ -118,11 +118,6 @@
       "type": "boolean",
       "description": "Enable tool ID orphan recovery. Matches mismatched tool responses by function name or creates placeholders."
     },
-    "claude_tool_hardening": {
-      "default": true,
-      "type": "boolean",
-      "description": "Enable tool hallucination prevention for Claude models. Injects parameter signatures and strict usage rules."
-    },
     "claude_prompt_auto_caching": {
       "default": false,
       "type": "boolean",

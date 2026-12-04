@@ -169,8 +169,6 @@ const localRefresh = (oc1: Proof, oc2: Proof) =>
   )
 
 const jitter = 'applies request jitter before the first physical send'
-const hardening =
-  'disables the Claude tool instruction without removing the tool'
 const buffered = applied(
   `${e2e}settings/buffered-settings.test.ts`,
   'buffered empty replies use the configured attempt count and delay',
@@ -190,7 +188,7 @@ const ocNotices = executorProof(
   `${ocExecutor}; ${oc}fetch-interceptor.ts:269; ${ga}:1722`,
 )
 const oc1Thinking = executorProof(
-  'the OpenCode 1 wire obeys thinking warmup and Claude tool hardening settings',
+  'the OpenCode 1 wire obeys the thinking warmup settings for Claude tools',
   oc1Wire,
 )
 const warmup =
@@ -341,11 +339,6 @@ const matrix = {
   ),
   empty_response_max_attempts: each(buffered, buffered, piStreamOnly),
   empty_response_retry_delay_ms: each(buffered, buffered, piStreamOnly),
-  claude_tool_hardening: each(
-    oc1Thinking,
-    requestSettings('opencode2', hardening, ocWire),
-    requestSettings('pi', hardening, piWire),
-  ),
   claude_prompt_auto_caching: each(noOp, noOp, noOp),
   proactive_token_refresh: localRefresh(
     applied(

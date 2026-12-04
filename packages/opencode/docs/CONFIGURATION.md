@@ -73,7 +73,7 @@ Most settings have sensible defaults — only configure what you need. The [sett
 
 The [settings-by-host table](SETTINGS.md) shows which settings take effect for each credential source. The examples below are for OpenCode; Pi reads only its supported settings from the user file. OpenCode 2 leaves session recovery and plugin updating to the host.
 
-- **Project file.** `<project>/.cortexkit/antigravity-auth.jsonc` can set only `quiet_mode`, `toast_scope`, `session_recovery`, `claude_tool_hardening` and `claude_prompt_auto_caching`. Every other setting sends traffic, writes files, chooses accounts or protects quota, so only the user file can set it. The plugin never writes a project file. While a project has no `.cortexkit/antigravity-auth.jsonc`, its old `.opencode/antigravity.json` is read the same way. In either file, a user-only setting (including the killswitch, its per-account floors and the log level) is ignored, and `/antigravity` Diagnostics names it.
+- **Project file.** `<project>/.cortexkit/antigravity-auth.jsonc` can set only `quiet_mode`, `toast_scope`, `session_recovery` and `claude_prompt_auto_caching`. Every other setting sends traffic, writes files, chooses accounts or protects quota, so only the user file can set it. The plugin never writes a project file. While a project has no `.cortexkit/antigravity-auth.jsonc`, its old `.opencode/antigravity.json` is read the same way. In either file, a user-only setting (including the killswitch, its per-account floors and the log level) is ignored, and `/antigravity` Diagnostics names it.
 - **Invalid values are skipped.** A value outside its bounds or of the wrong type is skipped and its default applies; `/antigravity` Diagnostics names it. Earlier versions clamped some out-of-range values instead. A file that can't be parsed keeps its last readable values while OpenCode runs, and the menu refuses to write it.
 - **Protection settings never widen.** The per-account floors (`killswitch.accounts`) and `account_models` never fall back to "no restriction". If the file can't supply them, the last applied values stay in force; at start the plugin uses the values it last applied, kept in `~/.local/state/cortexkit/antigravity-auth/settings-protection.json`. With nothing kept, every account uses the global floor, and no account with a model list serves.
 - **Per-account floors** in `killswitch.accounts` are keyed by an internal account id that the Limits menu writes for you. Set them from the menu rather than by hand.
@@ -260,7 +260,6 @@ These settings are `false` by default:
 |--------|---------|-------------|
 | `empty_response_max_attempts` | `2` | Retries for empty non-streaming API responses |
 | `empty_response_retry_delay_ms` | `2000` | Delay between non-streaming empty-response retries |
-| `claude_tool_hardening` | `true` | Prevent tool parameter hallucination |
 | `max_rate_limit_wait_seconds` | `300` | Cumulative wait budget while no account is eligible, shared by rate limits and soft quota; resets on eligible selection (0=unlimited) |
 
 </details>

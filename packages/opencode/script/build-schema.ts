@@ -33,8 +33,6 @@ const optionDescriptions: Record<string, string> = {
     'Delay in milliseconds between empty response retries.',
   tool_id_recovery:
     'Enable tool ID orphan recovery. Matches mismatched tool responses by function name or creates placeholders.',
-  claude_tool_hardening:
-    'Enable tool hallucination prevention for Claude models. Injects parameter signatures and strict usage rules.',
   claude_prompt_auto_caching:
     'Enable Claude prompt auto-caching by adding top-level cache_control when absent.',
   proactive_token_refresh:

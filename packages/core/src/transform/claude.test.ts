@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import {
-  appendClaudeThinkingHint,
   applyClaudeTransforms,
   buildClaudeThinkingConfig,
-  CLAUDE_INTERLEAVED_THINKING_HINT,
   CLAUDE_THINKING_MAX_OUTPUT_TOKENS,
   computeClaudeMaxOutputTokens,
   configureClaudeToolConfig,
@@ -264,174 +262,6 @@ describe('ensureClaudeMaxOutputTokens', () => {
     ensureClaudeMaxOutputTokens(config, 8192)
 
     expect(config.maxOutputTokens).toBe(100000)
-  })
-})
-
-describe('appendClaudeThinkingHint', () => {
-  describe('with string systemInstruction', () => {
-    it('preserves existing string instruction and appends hint as separate part', () => {
-      const payload: RequestPayload = {
-        systemInstruction: 'You are a helpful assistant.',
-      }
-      appendClaudeThinkingHint(payload)
-
-      expect(payload.systemInstruction).toEqual({
-        role: 'user',
-        parts: [
-          { text: 'You are a helpful assistant.' },
-          { text: CLAUDE_INTERLEAVED_THINKING_HINT },
-        ],
-      })
-    })
-
-    it('uses hint alone when existing instruction is empty', () => {
-      const payload: RequestPayload = {
-        systemInstruction: '',
-      }
-      appendClaudeThinkingHint(payload)
-
-      expect(payload.systemInstruction).toBe(CLAUDE_INTERLEAVED_THINKING_HINT)
-    })
-
-    it('uses hint alone when existing instruction is whitespace', () => {
-      const payload: RequestPayload = {
-        systemInstruction: '   ',
-      }
-      appendClaudeThinkingHint(payload)
-
-      expect(payload.systemInstruction).toBe(CLAUDE_INTERLEAVED_THINKING_HINT)
-    })
-
-    it('accepts custom hint', () => {
-      const payload: RequestPayload = {
-        systemInstruction: 'Base instruction.',
-      }
-      appendClaudeThinkingHint(payload, 'Custom hint.')
-
-      expect(payload.systemInstruction).toEqual({
-        role: 'user',
-        parts: [{ text: 'Base instruction.' }, { text: 'Custom hint.' }],
-      })
-    })
-  })
-
-  describe('with object systemInstruction (parts array)', () => {
-    it('preserves existing text parts and appends hint as separate part', () => {
-      const payload: RequestPayload = {
-        systemInstruction: {
-          parts: [{ text: 'First part.' }, { text: 'Last part.' }],
-        },
-      }
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      expect(sys.parts[0].text).toBe('First part.')
-      expect(sys.parts[1].text).toBe('Last part.')
-      expect(sys.parts[2].text).toBe(CLAUDE_INTERLEAVED_THINKING_HINT)
-    })
-
-    it('preserves single text part and appends hint as separate part', () => {
-      const payload: RequestPayload = {
-        systemInstruction: {
-          parts: [{ text: 'Only part.' }],
-        },
-      }
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      expect(sys.parts[0].text).toBe('Only part.')
-      expect(sys.parts[1].text).toBe(CLAUDE_INTERLEAVED_THINKING_HINT)
-    })
-
-    it('creates new text part when no text parts exist', () => {
-      const payload: RequestPayload = {
-        systemInstruction: {
-          parts: [{ image: 'base64data' }],
-        },
-      }
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      expect(sys.parts).toHaveLength(2)
-      expect(sys.parts[1].text).toBe(CLAUDE_INTERLEAVED_THINKING_HINT)
-    })
-
-    it('creates parts array when not present', () => {
-      const payload: RequestPayload = {
-        systemInstruction: { role: 'system' },
-      }
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      expect(sys.parts).toEqual([{ text: CLAUDE_INTERLEAVED_THINKING_HINT }])
-    })
-  })
-
-  describe('with no systemInstruction', () => {
-    it('creates systemInstruction when contents array exists', () => {
-      const payload: RequestPayload = {
-        contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
-      }
-      appendClaudeThinkingHint(payload)
-
-      expect(payload.systemInstruction).toEqual({
-        parts: [{ text: CLAUDE_INTERLEAVED_THINKING_HINT }],
-      })
-    })
-
-    it('does not create systemInstruction when no contents', () => {
-      const payload: RequestPayload = {}
-      appendClaudeThinkingHint(payload)
-
-      expect(payload.systemInstruction).toBeUndefined()
-    })
-  })
-
-  describe('idempotency', () => {
-    it('does not duplicate hint when called twice on object systemInstruction', () => {
-      const payload: RequestPayload = {
-        systemInstruction: {
-          parts: [{ text: 'You are a helpful assistant.' }],
-        },
-      }
-      appendClaudeThinkingHint(payload)
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      const hintParts = sys.parts.filter(
-        (p: any) => p.text === CLAUDE_INTERLEAVED_THINKING_HINT,
-      )
-      expect(hintParts).toHaveLength(1)
-      expect(sys.parts).toHaveLength(2)
-    })
-
-    it('does not duplicate hint when called twice on string systemInstruction', () => {
-      const payload: RequestPayload = {
-        systemInstruction: 'Base instruction.',
-      }
-      appendClaudeThinkingHint(payload)
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      const hintParts = sys.parts.filter(
-        (p: any) => p.text === CLAUDE_INTERLEAVED_THINKING_HINT,
-      )
-      expect(hintParts).toHaveLength(1)
-    })
-
-    it('does not duplicate hint when called twice with no initial systemInstruction', () => {
-      const payload: RequestPayload = {
-        contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
-      }
-      appendClaudeThinkingHint(payload)
-      appendClaudeThinkingHint(payload)
-
-      const sys = payload.systemInstruction as any
-      const hintParts = sys.parts.filter(
-        (p: any) => p.text === CLAUDE_INTERLEAVED_THINKING_HINT,
-      )
-      expect(hintParts).toHaveLength(1)
-    })
   })
 })
 
@@ -874,74 +704,6 @@ describe('applyClaudeTransforms', () => {
     expect(genConfig?.thinkingConfig).toBeUndefined()
   })
 
-  it('appends thinking hint for thinking models with tools', () => {
-    const payload: RequestPayload = {
-      systemInstruction: 'You are helpful.',
-      tools: [
-        {
-          function: {
-            name: 'test',
-            parameters: {
-              type: 'object',
-              properties: { x: { type: 'string' } },
-            },
-          },
-        },
-      ],
-    }
-
-    applyClaudeTransforms(payload, {
-      model: 'claude-opus-4-6-thinking',
-      cleanJSONSchema: mockCleanJSONSchema,
-    })
-
-    const sys = payload.systemInstruction as { parts: Array<{ text?: string }> }
-    expect(sys.parts.map((part) => part.text)).toContain(
-      CLAUDE_INTERLEAVED_THINKING_HINT,
-    )
-  })
-
-  it('does not append thinking hint for thinking models without tools', () => {
-    const payload: RequestPayload = {
-      systemInstruction: 'You are helpful.',
-    }
-
-    applyClaudeTransforms(payload, {
-      model: 'claude-opus-4-6-thinking',
-      cleanJSONSchema: mockCleanJSONSchema,
-    })
-
-    expect(payload.systemInstruction as string).not.toContain(
-      CLAUDE_INTERLEAVED_THINKING_HINT,
-    )
-  })
-
-  it('does not append thinking hint for non-thinking models with tools', () => {
-    const payload: RequestPayload = {
-      systemInstruction: 'You are helpful.',
-      tools: [
-        {
-          function: {
-            name: 'test',
-            parameters: {
-              type: 'object',
-              properties: { x: { type: 'string' } },
-            },
-          },
-        },
-      ],
-    }
-
-    applyClaudeTransforms(payload, {
-      model: 'claude-sonnet-4-5',
-      cleanJSONSchema: mockCleanJSONSchema,
-    })
-
-    expect(payload.systemInstruction as string).not.toContain(
-      CLAUDE_INTERLEAVED_THINKING_HINT,
-    )
-  })
-
   it('normalizes schema-less tools into wire declarations', () => {
     const payload: RequestPayload = {
       tools: [{ function: { name: 'my_tool' } }],
@@ -992,11 +754,5 @@ describe('applyClaudeTransforms', () => {
 describe('constants', () => {
   it('exports CLAUDE_THINKING_MAX_OUTPUT_TOKENS', () => {
     expect(CLAUDE_THINKING_MAX_OUTPUT_TOKENS).toBe(64_000)
-  })
-
-  it('exports CLAUDE_INTERLEAVED_THINKING_HINT', () => {
-    expect(CLAUDE_INTERLEAVED_THINKING_HINT).toContain(
-      'Interleaved thinking is enabled',
-    )
   })
 })

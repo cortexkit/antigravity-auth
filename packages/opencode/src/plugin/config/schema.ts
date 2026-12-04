@@ -232,23 +232,6 @@ export const AntigravityConfigSchema = z.object({
    */
   tool_id_recovery: z.boolean().default(true),
 
-  // =========================================================================
-  // Tool Hallucination Prevention (ported from LLM-API-Key-Proxy)
-  // =========================================================================
-
-  /**
-   * Enable tool hallucination prevention for Claude models.
-   * When enabled, injects:
-   * - Parameter signatures into tool descriptions
-   * - System instruction with strict tool usage rules
-   *
-   * This helps prevent Claude from using parameter names from its training
-   * data instead of the actual schema.
-   *
-   * @default true
-   */
-  claude_tool_hardening: z.boolean().default(true),
-
   /**
    * Enable Claude prompt auto-caching by adding top-level cache_control when absent.
    *
@@ -563,7 +546,6 @@ export const DEFAULT_CONFIG: AntigravityConfig = {
   empty_response_max_attempts: 2,
   empty_response_retry_delay_ms: 2000,
   tool_id_recovery: true,
-  claude_tool_hardening: true,
   claude_prompt_auto_caching: false,
   proactive_token_refresh: true,
   proactive_refresh_buffer_seconds: 1800,

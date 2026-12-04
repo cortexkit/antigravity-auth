@@ -3044,7 +3044,6 @@ export function createRequestExecutor<A extends RequestAccountRow>(
 
                 forceThinkingRecovery,
                 options: {
-                  claudeToolHardening: config.claude_tool_hardening,
                   fingerprint: account.fingerprint,
                   agySession: agyRequestSession,
                   agyRequestTimestamp: agyRequestScope.timestamp,

@@ -30,13 +30,12 @@ const hosts = {
 }
 
 type RequestSettings = Partial<{
-  claude_tool_hardening: boolean
   request_jitter_max_ms: number
   keep_thinking: boolean
   thinking_warmup: boolean
 }>
 
-const claude = conversation('Claude tool hardening', {
+const claude = conversation('Claude tool request', {
   model: models.claude,
   tools: [
     {
@@ -332,24 +331,6 @@ test('Pi quiet mode suppresses the rate-limit notice without changing the refusa
 })
 
 for (const host of ['opencode2', 'pi'] as const) {
-  test(`${host} disables the Claude tool instruction without removing the tool`, async () => {
-    for (const enabled of [true, false]) {
-      await withSettings(
-        host,
-        { claude_tool_hardening: enabled },
-        async (env, adapter) => {
-          await adapter.run(claude, 'hardening')
-          expect(env.wires).toHaveLength(1)
-          const request = JSON.stringify(bodyOf(env.wires[0]!).request)
-          expect(request).toContain('"name":"lookup"')
-          expect(request.includes('CRITICAL TOOL USAGE INSTRUCTIONS:')).toBe(
-            enabled,
-          )
-        },
-      )
-    }
-  })
-
   test(`${host} applies request jitter before the first physical send`, async () => {
     for (const max of [0, 200]) {
       await withSettings(

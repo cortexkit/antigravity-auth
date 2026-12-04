@@ -8,10 +8,8 @@ export * from './agy-generation.ts'
 export type { ClaudeTransformOptions, ClaudeTransformResult } from './claude.ts'
 // Claude transforms
 export {
-  appendClaudeThinkingHint,
   applyClaudeTransforms,
   buildClaudeThinkingConfig,
-  CLAUDE_INTERLEAVED_THINKING_HINT,
   CLAUDE_THINKING_MAX_OUTPUT_TOKENS,
   computeClaudeMaxOutputTokens,
   configureClaudeToolConfig,

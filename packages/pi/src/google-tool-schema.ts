@@ -19,7 +19,7 @@ type Schema =
     }
 
 // Match the ordered OpenAPI subset emitted by @ai-sdk/google 3.0.73's
-// convert-json-schema-to-openapi-schema.ts. Claude hardening runs after this.
+// convert-json-schema-to-openapi-schema.ts.
 export function googleToolParameters(input: unknown, root = true): unknown {
   const schema = input as Schema | undefined
   if (schema == null) return undefined

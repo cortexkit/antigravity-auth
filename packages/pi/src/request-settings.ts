@@ -15,7 +15,6 @@ const keys = [
   'keep_thinking',
   'thinking_warmup',
   'signature_cache',
-  'claude_tool_hardening',
   'max_rate_limit_wait_seconds',
   'default_retry_after_seconds',
   'request_jitter_max_ms',
@@ -74,9 +73,6 @@ export function piEngineConfig(
     },
     get thinking_warmup() {
       return settings().thinking_warmup
-    },
-    get claude_tool_hardening() {
-      return settings().claude_tool_hardening
     },
     get max_rate_limit_wait_seconds() {
       return settings().max_rate_limit_wait_seconds

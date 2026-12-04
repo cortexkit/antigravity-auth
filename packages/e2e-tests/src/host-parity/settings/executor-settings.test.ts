@@ -213,17 +213,16 @@ test('quiet mode and root-only scope suppress shared engine notices', async () =
   }
 })
 
-test('the OpenCode 1 wire obeys thinking warmup and Claude tool hardening settings', async () => {
-  for (const [keepThinking, warmup, hardening, sends] of [
-    [false, true, true, 1],
-    [true, false, false, 1],
-    [true, true, true, 2],
+test('the OpenCode 1 wire obeys the thinking warmup settings for Claude tools', async () => {
+  for (const [keepThinking, warmup, sends] of [
+    [false, true, 1],
+    [true, false, 1],
+    [true, true, 2],
   ] as const) {
     const h = harness({
       config: {
         keep_thinking: keepThinking,
         thinking_warmup: warmup,
-        claude_tool_hardening: hardening,
       },
       respond: async () => okJson(),
     })
@@ -269,7 +268,6 @@ test('the OpenCode 1 wire obeys thinking warmup and Claude tool hardening settin
       ).toEqual(sends === 2 ? [true, false] : [false])
       const body = String(h.calls.at(-1)?.init?.body)
       expect(body).toContain('"name":"lookup"')
-      expect(body.includes('CRITICAL TOOL USAGE INSTRUCTIONS:')).toBe(hardening)
     } finally {
       await executor.dispose()
       await disposePools()

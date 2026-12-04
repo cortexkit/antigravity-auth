@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Claude requests that declare tools no longer carry the plugin's extra Claude instructions (the tool-usage block, the interleaved-thinking hint and the `STRICT PARAMETERS` note in tool descriptions), and the `claude_tool_hardening` setting is retired. Since about 1 December, Google refuses Claude tool requests that carry them (#130). OpenCode's default agent text can still be refused; that is a known issue.
+
 ## [3.2.11] - 2026-12-04
 
 - Gemini models no longer refuse every request when a tool's schema writes a list where one schema belongs, such as a draft-07 tuple `items` list. The list becomes one schema: its only element, or a union of its elements (#128).

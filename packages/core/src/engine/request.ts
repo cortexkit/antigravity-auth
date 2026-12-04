@@ -9,8 +9,6 @@ import {
 import {
   ANTIGRAVITY_DEFAULT_PROJECT_ID,
   ANTIGRAVITY_ENDPOINT,
-  CLAUDE_DESCRIPTION_PROMPT,
-  CLAUDE_TOOL_SYSTEM_INSTRUCTION,
   EMPTY_SCHEMA_PLACEHOLDER_DESCRIPTION,
   EMPTY_SCHEMA_PLACEHOLDER_NAME,
   getRandomizedHeaders,
@@ -34,7 +32,6 @@ import {
 import { parseRateLimitReason } from '../rotation.ts'
 import { sanitizeCrossModelPayloadInPlace } from '../transform/cross-model-sanitizer.ts'
 import {
-  appendClaudeThinkingHint,
   applyGeminiTransforms,
   computeClaudeMaxOutputTokens,
   isClaudeModel,
@@ -65,8 +62,6 @@ import {
   extractUsageMetadata,
   extractVariantThinkingConfig,
   fixToolResponseGrouping,
-  injectParameterSignatures,
-  injectToolHardeningInstruction,
   isThinkingCapableModel,
   normalizeThinkingConfig,
   parseAntigravityApiBody,
@@ -1384,8 +1379,6 @@ export function isGenerativeLanguageRequest(input: RequestInfo | URL): boolean {
  * Options for request preparation.
  */
 export interface PrepareRequestOptions {
-  /** Enable Claude tool hardening (parameter signatures + system instruction). Default: true */
-  claudeToolHardening?: boolean
   /** Per-account fingerprint for rate limit mitigation. Falls back to session fingerprint if not provided. */
   fingerprint?: Fingerprint
   /** Stable AGY wire identity scoped to the exact host session. */
@@ -2062,40 +2055,6 @@ function prepareAntigravityRequestIn(
 
             toolDebugMissing = geminiResult.toolDebugMissing
             toolDebugSummaries.push(...geminiResult.toolDebugSummaries)
-          }
-
-          // Apply Claude tool hardening (ported from LLM-API-Key-Proxy)
-          // Injects parameter signatures into descriptions and adds system instruction
-          // Can be disabled via config.claude_tool_hardening = false to reduce context size
-          const enableToolHardening = options?.claudeToolHardening ?? true
-          if (
-            enableToolHardening &&
-            isClaude &&
-            Array.isArray(requestPayload.tools) &&
-            requestPayload.tools.length > 0
-          ) {
-            // Inject parameter signatures into tool descriptions
-            requestPayload.tools = injectParameterSignatures(
-              requestPayload.tools,
-              CLAUDE_DESCRIPTION_PROMPT,
-            )
-
-            // Inject tool hardening system instruction
-            injectToolHardeningInstruction(
-              requestPayload as Record<string, unknown>,
-              CLAUDE_TOOL_SYSTEM_INSTRUCTION,
-            )
-          }
-
-          // Append interleaved thinking hint for Claude thinking models with tools.
-          // Must come AFTER tool hardening so it is the last system instruction part,
-          // preserving the stable prefix for prompt cache matching.
-          if (
-            isClaudeThinking &&
-            Array.isArray(requestPayload.tools) &&
-            (requestPayload.tools as unknown[]).length > 0
-          ) {
-            appendClaudeThinkingHint(requestPayload as Record<string, unknown>)
           }
         }
         const conversationKey = resolveConversationKey(requestPayload)

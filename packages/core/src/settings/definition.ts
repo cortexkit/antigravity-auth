@@ -11,10 +11,11 @@ import {
   type ValueOf,
 } from '../common-auth-embedded/settings/index.js'
 
-/** The legacy settings migration must report these keys as unmapped, `retired`. */
+/** Report these keys as retired in migration and live settings diagnostics. */
 export const RETIRED_SETTINGS = [
   'tool_id_recovery',
   'max_backoff_seconds',
+  'claude_tool_hardening',
 ] as const
 
 function oc<const D extends ValueDescriptor>(
@@ -88,12 +89,6 @@ export const ANTIGRAVITY_SETTINGS = defineSettings({
       500,
       10000,
       2000,
-    ),
-    claude_tool_hardening: oc(
-      'claude_tool_hardening',
-      boolean(),
-      true,
-      'allowed',
     ),
     claude_prompt_auto_caching: oc(
       'claude_prompt_auto_caching',
