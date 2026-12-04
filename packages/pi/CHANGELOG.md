@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Under Thalamus, Pi requests honour the run's output cap from routing, using the lesser of it and Pi's own limit.
+
 ## [3.2.12] - 2026-12-04
 
 - Claude requests that declare tools no longer carry the plugin's extra Claude instructions (the tool-usage block, the interleaved-thinking hint and the `STRICT PARAMETERS` note in tool descriptions), and the `claude_tool_hardening` setting is retired. Since about 1 December, Google refuses Claude tool requests that carry them (#130). OpenCode's default agent text can still be refused; that is a known issue.

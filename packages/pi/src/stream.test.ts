@@ -1750,6 +1750,91 @@ describe('convertGeminiToolCallPart', () => {
 })
 
 describe('streamCortexKitAntigravity', () => {
+  describe('routing output cap', () => {
+    const nativeMax = 262_144
+    const routingKey = Symbol.for('cortexkit.routing')
+    const handle = (cap: unknown) => () => ({ max_output_tokens: () => cap })
+    const throws = (): never => {
+      throw new Error('routing unavailable')
+    }
+
+    const cases: [
+      description: string,
+      resolveHandle: (() => unknown) | undefined,
+      maxTokens: number | undefined,
+      expected: number,
+    ][] = [
+      ['the routing cap is lower', handle(256), 512, 256],
+      ['Pi maxTokens is lower', handle(512), 256, 256],
+      ['only the routing cap is set', handle(256), undefined, 256],
+      [
+        'the cap exceeds the native maximum',
+        handle(400_000),
+        undefined,
+        nativeMax,
+      ],
+      ['there is no accessor', undefined, undefined, nativeMax],
+      ['the accessor throws', throws, 512, 512],
+      ['there is no handle for the session', () => undefined, 512, 512],
+      ['the handle lacks a cap method', () => ({}), 512, 512],
+      [
+        'the cap method throws',
+        () => ({ max_output_tokens: throws }),
+        512,
+        512,
+      ],
+      ['the cap is null', handle(null), 512, 512],
+      ['the cap is non-numeric', handle('256'), 512, 512],
+      ['the cap is non-finite', handle(Infinity), 512, 512],
+      ['the cap is non-positive', handle(0), 512, 512],
+      [
+        'the cap method returns a rejected promise',
+        () => ({ max_output_tokens: async () => throws() }),
+        512,
+        512,
+      ],
+    ]
+
+    it.each(
+      cases,
+    )('sets the wire output limit when %s', async (_case, resolveHandle, maxTokens, expected) => {
+      const sessionId = 'output-limit-session'
+      const previous = Object.getOwnPropertyDescriptor(globalThis, routingKey)
+      try {
+        if (resolveHandle) {
+          Object.defineProperty(globalThis, routingKey, {
+            configurable: true,
+            value: (id: string) =>
+              id === sessionId ? resolveHandle() : undefined,
+          })
+        } else {
+          Reflect.deleteProperty(globalThis, routingKey)
+        }
+
+        fetchWithAgyCliTransportMock.mockImplementationOnce(async () =>
+          terminalTextResponse(),
+        )
+        const result = await streamCortexKitAntigravity(
+          fakeModel(),
+          userContext(),
+          {
+            apiKey: 'test-token',
+            sessionId,
+            maxTokens,
+          },
+        ).result()
+        expect(result.stopReason).toBe('stop')
+        expect(fetchWithAgyCliTransportMock).toHaveBeenCalledTimes(1)
+        const call = fetchWithAgyCliTransportMock.mock.calls[0]
+        const body = JSON.parse(String(call?.[1]?.body))
+        expect(body.request.generationConfig.maxOutputTokens).toBe(expected)
+      } finally {
+        if (previous) Object.defineProperty(globalThis, routingKey, previous)
+        else Reflect.deleteProperty(globalThis, routingKey)
+      }
+    })
+  })
+
   it('works without AbortSignal.any with a caller signal', async () => {
     const descriptor = Object.getOwnPropertyDescriptor(AbortSignal, 'any')!
     Object.defineProperty(AbortSignal, 'any', {

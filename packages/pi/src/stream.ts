@@ -1,5 +1,6 @@
 import {
   forwardAbort,
+  getAgyNativeModel,
   HostRefusalError,
   hostFailure,
   isGeminiArgonModel,
@@ -34,6 +35,7 @@ import {
 } from './request-engine.ts'
 
 type PiGenerationOptions = SimpleStreamOptions & { topP?: number }
+const routingKey = Symbol.for('cortexkit.routing')
 
 export function resolvePiAntigravityModel(
   model: Model<Api>,
@@ -63,6 +65,37 @@ export function resolvePiAntigravityModel(
   return resolveAntigravityModel(`${baseModel}-${tier}`)
 }
 
+function readRunOutputCap(sessionId?: string): number | null {
+  if (!sessionId) return null
+  try {
+    const routing: unknown = Reflect.get(globalThis, routingKey)
+    if (typeof routing !== 'function') return null
+    const handle: unknown = routing(sessionId)
+    if (typeof handle !== 'object' || handle === null) return null
+    const read: unknown = Reflect.get(handle, 'max_output_tokens')
+    if (typeof read !== 'function') return null
+    const cap: unknown = Reflect.apply(read, handle, [])
+    if (typeof cap === 'number' && Number.isSafeInteger(cap) && cap > 0)
+      return cap
+    // Ignore an asynchronous result without leaking a rejected promise.
+    if (cap !== null && (typeof cap === 'object' || typeof cap === 'function'))
+      void Promise.resolve(cap).catch(() => {})
+  } catch {
+    // Routing is optional; a failed lookup must not stop the request.
+  }
+  return null
+}
+
+function maxOutputTokens(model: Model<Api>, options?: PiGenerationOptions) {
+  const cap = readRunOutputCap(options?.sessionId)
+  if (cap === null) return options?.maxTokens
+
+  // The request transform uses the native default only when no explicit limit is sent.
+  const { actualModel } = resolvePiAntigravityModel(model, options?.reasoning)
+  const nativeMax = getAgyNativeModel(actualModel)?.maxOutputTokens
+  return Math.min(cap, options?.maxTokens ?? Infinity, nativeMax ?? Infinity)
+}
+
 function googleRequest(
   model: Model<Api>,
   context: Context,
@@ -77,7 +110,7 @@ function googleRequest(
     model: model.id,
     provider: model.provider,
     generationConfig: {
-      maxOutputTokens: options?.maxTokens,
+      maxOutputTokens: maxOutputTokens(model, options),
       temperature: options?.temperature,
       topP: options?.topP,
       thinkingConfig:
