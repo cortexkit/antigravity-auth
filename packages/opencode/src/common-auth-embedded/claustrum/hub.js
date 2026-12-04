@@ -245,6 +245,7 @@ export class ClaustrumDiscoveryHub {
             'pollIntervalMs',
             'routePrefix',
             'mapAccount',
+            'sameAccount',
         ])
             if (owned in options)
                 throw new ClaustrumConsumerError('wrong-consumer', `Claustrum hub members cannot take ${owned}`);
@@ -277,6 +278,9 @@ export class ClaustrumDiscoveryHub {
                 routePrefix: this.#options.routePrefix,
             }),
             ...(this.#options.mapAccount && { mapAccount: this.#options.mapAccount }),
+            ...(this.#options.sameAccount && {
+                sameAccount: this.#options.sameAccount,
+            }),
             ...(options.onRoster && { onRoster: options.onRoster }),
             ...(options.onDiscovery && { onDiscovery: options.onDiscovery }),
             ...(options.onError && { onError: options.onError }),
@@ -414,6 +418,7 @@ export class ClaustrumDiscoveryHub {
                 family: this.#options.family,
                 tokenPath: this.#options.tokenPath,
                 parseIdentity: this.#options.parseIdentity,
+                sameAccount: this.#options.sameAccount,
                 requireAssertion: this.#options.requireAssertion,
                 onTransportLost: (info) => {
                     for (const entry of this.#open())

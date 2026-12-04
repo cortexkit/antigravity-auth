@@ -2,6 +2,8 @@ import { type RowEditor } from './identity.js';
 import { type CredentialBinding, type CredentialStamp, type PoolRow, type ProviderStateCodec, type QuotaCodec } from './schema.js';
 /** Key, inside a credential stamp, of an attributed enable or disable. */
 export declare const TRANSITION_STAMP_KEY = "transition";
+/** Exact prior config identity, recorded only by an explicit restamp. */
+export declare const RESTAMP_FROM_KEY = "restampFrom";
 /**
  * Key, inside a per-row config entry, of the mark of the last transition the
  * config carries out. Older readers ignore it.

@@ -359,6 +359,17 @@ export declare function boundProviderStateDigest(account: unknown, credential: P
 export declare function isCredentialEpoch(value: unknown): value is number;
 /** A well-formed stamp, or undefined for anything else (which is ignored). */
 export declare function parseStamp(raw: unknown): CredentialStamp | undefined;
+/**
+ * Whether the binding of a stamp is the row's: the identity it names (or its
+ * naming none) must be exactly the row's recorded identity, and an endpoint
+ * it names must be the one the row sends its API key to.
+ *
+ * Every write that gives a row an identity (`add`, `replace`, `rotate` or a
+ * refresh that learns one, `recordIdentity`) or restamps a bound identity
+ * writes the stamp before the config. `loadRows` projects a matching torn
+ * write forward (see `torn.ts`); other binding differences are mismatches.
+ */
+export declare function bindingAgrees(binding: CredentialBinding, credential: StoredCredential, identity: string | undefined): boolean;
 /** A parsed file, or the reason it could not be parsed. */
 export type FileRead = {
     exists: false;

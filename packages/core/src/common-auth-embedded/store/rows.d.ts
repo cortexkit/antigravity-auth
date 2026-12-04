@@ -323,4 +323,11 @@ export declare function recordRowIdentity(rt: StoreRuntime, id: string, identity
     id: string;
     disabled: string[];
 }>;
+export declare function restampRowIdentity(rt: StoreRuntime, id: string, change: {
+    from: string;
+    to: string;
+}, attribution: Pick<Attribution, 'credentialEpoch'>, options?: RowOperationOptions): Promise<{
+    id: string;
+    disabled: string[];
+}>;
 export {};

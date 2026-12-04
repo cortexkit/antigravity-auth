@@ -294,16 +294,11 @@ export function parseStamp(raw) {
  * it names must be the one the row sends its API key to.
  *
  * Every write that gives a row an identity (`add`, `replace`, `rotate` or a
- * refresh that learns one, `recordIdentity`) writes the stamp naming it
- * before the config, so this store never leaves a config identity beside a
- * stamp that names none or another: that is another writer's doing and is
- * `mismatched`. The reverse, a stamp naming an identity beside a config that
- * has none, is such a write stopped between its two writes: the row as
- * `buildRawRows` reads it from the files is `mismatched`, but `loadRows`,
- * which every reader goes through, shows it with the identity recorded (see
- * `torn.ts`), where it is `bound`.
+ * refresh that learns one, `recordIdentity`) or restamps a bound identity
+ * writes the stamp before the config. `loadRows` projects a matching torn
+ * write forward (see `torn.ts`); other binding differences are mismatches.
  */
-function bindingAgrees(binding, credential, identity) {
+export function bindingAgrees(binding, credential, identity) {
     if (binding.identity !== identity)
         return false;
     if (binding.baseURL !== undefined &&

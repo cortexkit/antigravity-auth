@@ -68,6 +68,8 @@ export interface ClaustrumDiscoveryHubOptions {
      */
     isCustodyActive?: () => boolean | Promise<boolean>;
     parseIdentity?: IdentityParser;
+    /** As `ClaustrumConsumerOptions.sameAccount`, for every member. */
+    sameAccount?: ClaustrumConsumerOptions['sameAccount'];
     /** As `ClaustrumConsumerOptions.requireAssertion`, for every member. */
     requireAssertion?: boolean;
     /**

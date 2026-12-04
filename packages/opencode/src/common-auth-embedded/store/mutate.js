@@ -207,7 +207,7 @@ export class Transaction {
     }
     /**
      * Writes the config of every row torn between the writes of a replace, or
-     * of a write giving it its first identity, as that write would have left it
+     * of a write recording or restamping its identity, as that write would have left it
      * (see `completeTornRows`), in one config
      * write ahead of the operation's own. The write is counted apart from the
      * operation's: it is setup, like a pull giving a row its entry, so a later

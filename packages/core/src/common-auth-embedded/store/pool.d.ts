@@ -1,4 +1,5 @@
 import type { QuotaCommitTimer } from '../quota/commit-interval.js';
+import type { SameAccount } from '../util/account-identity.js';
 import { type Attribution } from './attribution.js';
 import type { PoolOperationError } from './errors.js';
 import type { PoolLogger } from './hooks.js';
@@ -18,6 +19,16 @@ export interface OpenPoolStoreOptions {
     configPath: string;
     statePath: string;
     quota: QuotaCodec;
+    /**
+     * Whether two unequal identity strings name the same account. Synchronous
+     * and pure, with no I/O: this runs under the store locks. Equal strings
+     * always match without calling the hook. An exception refuses the operation.
+     * Used for refresh, rotate, re-adding a credential, completing an ordinary
+     * credential-less row, recordIdentity and restampIdentity. Matching an
+     * observation keeps the recorded identity. Attribution, duplicate detection
+     * and routing pins still compare identity strings exactly.
+     */
+    sameAccount?: SameAccount;
     /**
      * Opt in to detached, coalesced quota publication, with any `quota` codec.
      * Each accepted observation is queued whole for its row and binding, and
@@ -48,7 +59,7 @@ export interface OpenPoolStoreOptions {
      * When true, a row whose `stamp` is not `bound` loads `unbound` and is no
      * candidate, and every operation that would use or keep its credential or
      * what was observed about it (`refresh`, quota pulls, `recordQuota`,
-     * `recordIdentity`, `rotate`, and an `add` of the same secret or onto the
+     * `recordIdentity`, `restampIdentity`, `rotate`, and an `add` of the same secret or onto the
      * same credential-less row) refuses with `unbound-credential` before any
      * provider call or write, checked again under the locks and at commit.
      * Nothing makes such a row bound except `replace`, which starts a new
@@ -211,6 +222,23 @@ export interface PoolStore {
      * (`identity-mismatch`).
      */
     recordIdentity(id: string, identity: string, attribution: Pick<Attribution, 'credentialEpoch'>, options?: RowOperationOptions): Promise<{
+        id: string;
+        disabled: string[];
+    }>;
+    /**
+     * Change a known identity in place without replacing its credential or
+     * clearing its quota or provider state. The epoch and recorded identity
+     * must exactly match `credentialEpoch` and `from` (otherwise retryable
+     * `attribution`); the non-empty, distinct identities must be accepted by
+     * `sameAccount` (otherwise `identity-mismatch`). Bound credentials are
+     * stamped first for crash recovery. Outside strict mode, an unbound or
+     * missing credential is left untouched and only the config changes. The
+     * usual exact duplicate pass applies to `to` and returns the ids disabled.
+     */
+    restampIdentity(id: string, change: {
+        from: string;
+        to: string;
+    }, attribution: Pick<Attribution, 'credentialEpoch'>, options?: RowOperationOptions): Promise<{
         id: string;
         disabled: string[];
     }>;

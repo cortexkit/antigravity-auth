@@ -1,6 +1,7 @@
 import type { ClaustrumReporterSource } from '@cortexkit/claustrum-client';
 import type { QuotaObservation } from '../quota/index.js';
 import type { RoutingRow } from '../routing/index.js';
+import type { SameAccount } from '../util/account-identity.js';
 import { type ClaustrumTransportCallbacks } from './availability.js';
 import { type ClaustrumFamily, type ClaustrumScopedAttempt, type ClaustrumScopedClient, type IdentityParser, type KeptReceiptState, type VaultConditionOutcome, type VaultConditionReason, type VaultGrantReach } from './custody.js';
 import { type ClaustrumLogger } from './errors.js';
@@ -43,6 +44,13 @@ export interface ClaustrumConsumerOptions<Q = QuotaObservation> extends Claustru
     routePrefix?: string;
     mapAccount?: AccountMapper;
     parseIdentity?: IdentityParser;
+    /**
+     * Synchronous, pure, and no I/O. Compares unequal identities for a fresh
+     * authorization and a scoped 401 retry. Equal strings always match without
+     * calling the hook. A match keeps the roster identity; an exception refuses
+     * the comparison. Kept receipts and usage ownership still use exact checks.
+     */
+    sameAccount?: SameAccount;
     /**
      * Issue a receipt only when the vault's served reply itself names the
      * credential id and the roster's account identity (see

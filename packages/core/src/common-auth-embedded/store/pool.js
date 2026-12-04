@@ -7,7 +7,7 @@ import { PullScheduler } from './pull.js';
 import { PoolQuotaWriter } from './quota-writer.js';
 import { refreshRow, } from './refresh.js';
 import { POOL_LOCK_DEFAULTS, } from './refresh-lock.js';
-import { addRow, disableRow, enableRow, recordRowIdentity, removeRow, reorderRows, replaceRow, rotateRow, } from './rows.js';
+import { addRow, disableRow, enableRow, recordRowIdentity, removeRow, reorderRows, replaceRow, restampRowIdentity, rotateRow, } from './rows.js';
 import { POOL_SCHEMA_VERSION, } from './schema.js';
 import { readPoolSettings, updatePoolSettings, } from './settings.js';
 /**
@@ -52,6 +52,7 @@ export function openPoolStore(options) {
         statePath: options.statePath,
         codec: options.quota,
         ...(options.providerState ? { providerState: options.providerState } : {}),
+        ...(options.sameAccount ? { sameAccount: options.sameAccount } : {}),
         now: options.now ?? Date.now,
         storeLocks: options.storeLocks ?? [
             { name: 'save', path: options.configPath },
@@ -129,6 +130,7 @@ export function openPoolStore(options) {
         updateSettings: (mutator, callOptions) => updatePoolSettings(rt, mutator, callOptions),
         updateLimitsNamespace: (mutator, options) => updatePoolLimitsNamespace(rt, mutator, options),
         recordIdentity: (id, identity, attribution, callOptions) => recordRowIdentity(rt, id, identity, attribution, callOptions),
+        restampIdentity: (id, change, attribution, callOptions) => restampRowIdentity(rt, id, change, attribution, callOptions),
         refresh: (id, provider, callOptions) => refreshRow(rt, id, provider, callOptions),
         recordQuota: record,
         close: () => quotaWriter?.close() ?? Promise.resolve(),

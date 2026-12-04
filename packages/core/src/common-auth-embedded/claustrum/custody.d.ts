@@ -1,4 +1,5 @@
 import { type ClaustrumClient, type ClaustrumReporterSource, type EnrollmentTokenFile, type ScopedInventoryRow } from '@cortexkit/claustrum-client';
+import { type SameAccount } from '../util/account-identity.js';
 import { type ClaustrumTransportCallbacks } from './availability.js';
 import { type ClaustrumLogger } from './errors.js';
 import type { InsulaUsageTransport } from './insula.js';
@@ -267,7 +268,7 @@ export interface ClaustrumRosterWatch {
 /** Reads the provider identity a served token executes under, when the plugin can tell. */
 export type IdentityParser = (accessToken: string) => string | undefined;
 /** Only a new version of the same account may replace an in-flight 401. */
-export declare function isScopedCredentialRotation(served: ClaustrumScopedAttempt, current: ClaustrumScopedAttempt | undefined): current is ClaustrumScopedAttempt;
+export declare function isScopedCredentialRotation(served: ClaustrumScopedAttempt, current: ClaustrumScopedAttempt | undefined, sameAccount?: SameAccount): current is ClaustrumScopedAttempt;
 /** Why a scoped 401 did or did not retry. Never carries credential material. */
 export type ScopedRetryReason = 'rotated' | 'reauthorize-failed' | 'credential-changed' | 'account-changed' | 'version-unchanged';
 /**
@@ -276,7 +277,7 @@ export type ScopedRetryReason = 'rotated' | 'reauthorize-failed' | 'credential-c
  * credential between the send and the 401; the log line lets that refresh be
  * matched against the consumer's retry. `site` names the kind of request.
  */
-export declare function decideScopedRetryAfter401(site: string, served: ClaustrumScopedAttempt, current: ClaustrumScopedAttempt | undefined, logger?: ClaustrumLogger): current is ClaustrumScopedAttempt;
+export declare function decideScopedRetryAfter401(site: string, served: ClaustrumScopedAttempt, current: ClaustrumScopedAttempt | undefined, logger?: ClaustrumLogger, sameAccount?: SameAccount): current is ClaustrumScopedAttempt;
 /**
  * How long a served OAuth token must stay valid after the vault hands it out,
  * so it cannot expire while a long request is still using it.
@@ -307,6 +308,8 @@ export declare class ClaustrumScopedCustody {
         tokenPath?: string;
         readToken?: () => Promise<EnrollmentTokenFile>;
         parseIdentity?: IdentityParser;
+        /** Synchronous and pure, with no I/O. Only compares unequal account identities on fresh authorization. */
+        sameAccount?: SameAccount;
         /**
          * Issue a receipt only when the vault's served reply itself names the
          * requested credential id and the roster's (known) account identity. For

@@ -171,6 +171,7 @@ export class ClaustrumConsumer {
                 family: this.#options.family,
                 tokenPath: this.#options.tokenPath,
                 parseIdentity: this.#options.parseIdentity,
+                sameAccount: this.#options.sameAccount,
                 requireAssertion: this.#options.requireAssertion,
                 onTransportLost: this.#options.onTransportLost,
                 onReachable: this.#options.onReachable,
@@ -922,7 +923,7 @@ export class ClaustrumConsumer {
                 // Re-authorization failed: keep this 401 and report it against the
                 // receipt (served record version) this request was sent with.
             }
-            if (decideScopedRetryAfter401(options.site, served, current, this.#logger)) {
+            if (decideScopedRetryAfter401(options.site, served, current, this.#logger, this.#options.sameAccount)) {
                 await response.body?.cancel().catch(() => { });
                 served = current;
                 response = await dispatch(current, signal);

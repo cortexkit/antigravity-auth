@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { accountIdentityMatches } from '../util/account-identity.js';
 import { PoolOperationError } from './errors.js';
 import { assertNotInsideHook, runInsideHook } from './hooks.js';
 import { IDENTITY_CONTRADICTED_REASON_PREFIX, recordIdentityIn, } from './identity.js';
@@ -143,7 +144,7 @@ export async function refreshRow(rt, id, provider, options = {}) {
             };
             const contradiction = current.identity !== undefined &&
                 result.identity !== undefined &&
-                current.identity !== result.identity
+                !accountIdentityMatches(current.identity, result.identity, ctx.sameAccount)
                 ? {
                     expectedIdentity: current.identity,
                     returnedIdentity: result.identity,
