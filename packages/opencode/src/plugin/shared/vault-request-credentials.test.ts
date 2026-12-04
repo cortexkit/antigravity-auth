@@ -593,6 +593,7 @@ describe('createVaultSelectionState', () => {
       observed: attribution(1),
       metadata: {
         addedAt: previous,
+        lastUsed: previous,
         rateLimitResetTimes: { gemini: previous + 60_000 },
         rateLimitWrittenAt: { gemini: previous },
       },
