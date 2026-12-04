@@ -2021,6 +2021,7 @@ async function createGaVaultLocationServices(input: {
         ...createConfiguredAccountTrackers(location.config.config),
         durable: {
           source,
+          debounceSave: true,
           readState: () => custody.readState(),
           ...(custody.paths ? { stateFile: custody.paths.stateFile } : {}),
           onReadFailure: () => vaultLogger.debug('vault-state-read-skipped'),

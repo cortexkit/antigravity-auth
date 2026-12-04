@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- OpenCode 2 vault mode saves account changes that don't come from a request, such as a cleared rate limit, about a second after they happen instead of at the next request or at shutdown. An in-place plugin reload no longer reports a failed cleanup because such a change was still waiting (#131).
+
 ## [3.2.12] - 2026-12-04
 
 - Claude requests that declare tools no longer carry the plugin's extra Claude instructions (the tool-usage block, the interleaved-thinking hint and the `STRICT PARAMETERS` note in tool descriptions), and the `claude_tool_hardening` setting is retired. Since about 1 December, Google refuses Claude tool requests that carry them (#130). OpenCode's default agent text can still be refused; that is a known issue.

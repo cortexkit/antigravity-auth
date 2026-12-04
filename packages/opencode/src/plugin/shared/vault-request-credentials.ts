@@ -441,6 +441,8 @@ export interface VaultSelectionStateOptions {
   /** Reads the provider-state file the source commits to. */
   readonly readState: () => Promise<VaultProviderStateFile>
   readonly now?: () => number
+  /** Enables debounced saves using cancellable scheduling. */
+  readonly scheduleSave?: (callback: () => void, delayMs: number) => () => void
   /** Receives a refused or failed write; the observation is then dropped. */
   readonly onError?: (error: unknown) => void
 }
@@ -500,6 +502,7 @@ type LegacyLimitStamps = Record<string, { reset: number; writtenAt: number }>
 
 // A stalled vault verification must release the roster and state locks even if the caller never aborts.
 const VAULT_STATE_COMMIT_DEADLINE_MS = 30_000
+const VAULT_SELECTION_SAVE_DEBOUNCE_MS = 1_000
 
 async function withVaultStateCommitDeadline<T>(
   commit: (signal: AbortSignal) => Promise<T>,
@@ -666,8 +669,20 @@ export function createVaultSelectionState(
   let writing: Promise<void> = Promise.resolve()
   let ordinaryWrite: AbortController | undefined
   let shutdownFlush: Promise<void> | undefined
+  let cancelPendingSave: (() => void) | undefined
+  const cancelDebouncedSave = () => {
+    cancelPendingSave?.()
+    cancelPendingSave = undefined
+  }
   const mark = (row: VaultAccountRow) => {
     changed.add(row)
+    if (!options.scheduleSave || shutdownFlush) return
+    // Let a request save its marks as a batch, but don't wait for another request.
+    cancelDebouncedSave()
+    cancelPendingSave = options.scheduleSave(() => {
+      cancelPendingSave = undefined
+      void flush().catch(report)
+    }, VAULT_SELECTION_SAVE_DEBOUNCE_MS)
   }
   const report = (error: unknown) => {
     try {
@@ -828,6 +843,7 @@ export function createVaultSelectionState(
   }
 
   const flush = (deadline?: AbortSignal): Promise<void> => {
+    cancelDebouncedSave()
     if (shutdownFlush) return deadline ? shutdownFlush : writing
     if (deadline) {
       const unsaved = new Error(
@@ -1008,6 +1024,8 @@ export interface VaultAccountPoolOptions {
   readonly durable?: {
     readonly source: VaultStateSource
     readonly readState: () => Promise<VaultProviderStateFile>
+    /** Saves marked rows even if no request asks to save them. */
+    readonly debounceSave?: boolean
     /** The file read by readState; without its path, kept rows cannot skip reads. */
     readonly stateFile?: string
     /** Reports a failed kept-row read without any error or file details. */
@@ -1098,10 +1116,18 @@ export function createVaultAccountPool(
   options: VaultAccountPoolOptions,
 ): VaultAccountPool {
   const { source, durable } = options
+  const schedule =
+    options.schedule ??
+    ((callback: () => void, delayMs: number) => {
+      const timer = setTimeout(callback, delayMs)
+      timer.unref?.()
+      return () => clearTimeout(timer)
+    })
   const state = durable
     ? createVaultSelectionState({
         source: durable.source,
         readState: durable.readState,
+        ...(durable.debounceSave ? { scheduleSave: schedule } : {}),
         ...(options.now ? { now: options.now } : {}),
         ...(durable.onError ? { onError: durable.onError } : {}),
       })
@@ -1227,13 +1253,6 @@ export function createVaultAccountPool(
   const replace = async () => install(await rowsFromSource())
 
   let firstRead: Promise<void> | null = null
-  const schedule =
-    options.schedule ??
-    ((callback: () => void, delayMs: number) => {
-      const timer = setTimeout(callback, delayMs)
-      timer.unref?.()
-      return () => clearTimeout(timer)
-    })
   // Numbers each first read, so one abandoned at the stall bound cannot touch
   // the state of the read that superseded it.
   let readGeneration = 0
