@@ -1952,6 +1952,9 @@ export function toGaModelInfo(
     id: id as Model.ID,
     modelID: id as Model.ID,
     providerID: GA_PROVIDER_ID as Model.Info['providerID'],
+    // Without a package, OpenCode 2.4.4 can send these models to Interactions,
+    // which the bridge cannot serve. Leave native Google models untouched.
+    package: '@opencode/ai/providers/google',
     name: definition.name,
     capabilities: {
       tools: definition.tool_call,

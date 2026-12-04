@@ -2365,11 +2365,35 @@ describe('model registration', () => {
     expect(variantIDs).toEqual(['low'])
   })
 
+  it('pins every registered Antigravity model to the Google generateContent package', () => {
+    let written: readonly import('@opencode/plugin').Model.Info[] = []
+    server.registerGaModels(
+      {
+        get: () => ({ models: new Map() }),
+        models: {
+          set: (_providerID, models) => {
+            written = models
+          },
+        },
+      },
+      catalog,
+    )
+    expect(written.map<string>((model) => model.id).sort()).toEqual(
+      RELEASE_MODEL_IDS,
+    )
+    for (const model of written) {
+      expect(model.package).toBe('@opencode/ai/providers/google')
+    }
+  })
+
   it('keeps the provider’s other models and replaces only catalog ids', () => {
-    const other = server.toGaModelInfo('gemini-2.5-pro', {
-      ...[...Object.values(realCore.getPublicModelDefinitions())][0]!,
-      name: 'Stock model',
-    })
+    const other = {
+      ...server.toGaModelInfo('gemini-2.5-pro', {
+        ...[...Object.values(realCore.getPublicModelDefinitions())][0]!,
+        name: 'Stock model',
+      }),
+      package: '@opencode/ai/providers/google/interactions',
+    }
     const firstCatalogId = [...catalog.keys()][0] ?? ''
     const stale = server.toGaModelInfo(firstCatalogId, {
       ...realCore.getPublicModelDefinitions()[firstCatalogId]!,
@@ -2396,7 +2420,7 @@ describe('model registration', () => {
       },
       catalog,
     )
-    expect(written.map((model) => model.name)).toContain('Stock model')
+    expect(written).toContainEqual(other)
     expect(written.map((model) => model.name)).not.toContain('stale copy')
     expect(written).toHaveLength(catalog.size + 1)
     const serializedModels = JSON.parse(JSON.stringify(written)) as Array<{

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- OpenCode 2.4.4 and later no longer refuse every Antigravity turn. 2.4.4 sends Google turns to a new API by default, and the plugin's models now name the Google package that keeps them on the API the plugin serves (#129).
 - Gemini models no longer refuse every request when a tool's schema writes a list where one schema belongs, such as a draft-07 tuple `items` list. The list becomes one schema: its only element, or a union of its elements (#128).
 
 ## [3.2.10] - 2026-12-03

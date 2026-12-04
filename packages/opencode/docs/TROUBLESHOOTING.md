@@ -46,6 +46,9 @@ See [pool browser login](OPENCODE-2.md#pool-browser-login).
 ### The Google sign-in list has no antigravity-auth methods
 From OpenCode 2.3, OpenCode lists Google before plugins finish loading. If you pick Google in the connect dialog in the first moment after OpenCode starts, that sign-in shows only Google's own API-key option. Go back and pick Google again, or reopen the dialog: the plugin's methods (pool browser login, paste redirect URL and the approved vault) are there once it has loaded. `opencode auth login` waits for plugins, so it always shows them.
 
+### OpenCode 2.4.4 refuses a Google request
+If every Antigravity turn fails with “This Google request isn't a model reply that Antigravity can serve,” update the plugin. OpenCode 2.4.4 can send Google requests to the Interactions API. The plugin now pins its own models to the Google API it serves, but it does not change native Google models. If OpenCode first tries a native Google model for a conversation title through the Antigravity connection and that request fails, OpenCode can still generate the title with the conversation's Antigravity model.
+
 ### "This version of Antigravity is no longer supported"
 This almost always means an outdated Antigravity `User-Agent` is still being used.
 
