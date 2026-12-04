@@ -2072,26 +2072,6 @@ describe('createNativeGoogleErrorResponse', () => {
       },
     })
   })
-
-  it('returns native UNAVAILABLE for exhausted empty-response attempts', async () => {
-    const response = createNativeGoogleErrorResponse({
-      status: 502,
-      reason: 'empty_response',
-    })
-    expect(response.status).toBe(502)
-    expect(response.ok).toBe(false)
-    expect([...response.headers]).toEqual([
-      ['content-type', 'application/json'],
-    ])
-    expect(await response.json()).toEqual({
-      error: {
-        code: 502,
-        status: 'UNAVAILABLE',
-        message:
-          'Antigravity returned an empty response after the internal retry attempts.',
-      },
-    })
-  })
 })
 
 describe('extractVariantThinkingConfig', () => {

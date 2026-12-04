@@ -32,7 +32,6 @@ export type NativeGoogleErrorOptions =
       resetAfterMs?: never
     }
   | { status: 401; reason: 'missing_access_token' }
-  | { status: 502; reason: 'empty_response' }
 
 const nativeGoogleErrorMessages = (authCommand: string) =>
   ({
@@ -45,8 +44,6 @@ const nativeGoogleErrorMessages = (authCommand: string) =>
       'The requested Antigravity model is not available to the configured accounts. Choose another model.',
     routing_refused: ROUTING_REFUSED_MESSAGE,
     missing_access_token: `Missing access token. Run \`${authCommand}\` to reauthenticate.`,
-    empty_response:
-      'Antigravity returned an empty response after the internal retry attempts.',
   }) satisfies Record<NativeGoogleErrorOptions['reason'], string>
 
 /** One clause naming the setting behind a refusal; free of status digits. */
