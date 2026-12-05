@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## [3.2.13] - 2026-12-05
 
 - Under Thalamus, Pi requests honour the run's output cap from routing, using the lesser of it and Pi's own limit.
+- Updated the shared library to common-auth 0.64.0. Nothing changes for users: its new account-matching option is not used.
 
 ## [3.2.12] - 2026-12-04
 

@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## [3.2.13] - 2026-12-05
 
 - OpenCode 2 vault mode saves account changes that don't come from a request, such as a cleared rate limit, about a second after they happen instead of at the next request or at shutdown. An in-place plugin reload no longer reports a failed cleanup because such a change was still waiting (#131).
+- Updated the shared library to common-auth 0.64.0. Nothing changes for users: its new account-matching option is not used.
 
 ## [3.2.12] - 2026-12-04
 
