@@ -4500,6 +4500,11 @@
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
           "model": "gemini-4-neon-medium",
           "route": "parity-project"
+        },
+        {
+          "endpoint": "https://daily-cloudcode-pa.googleapis.com",
+          "model": "gemini-4-neon-medium",
+          "route": "parity-project"
         }
       ],
       "delays": [],
@@ -4507,7 +4512,7 @@
       "cancellations": [],
       "reports": [],
       "text": [""],
-      "thinking": ["Count twice."],
+      "thinking": ["Count twice.Still thinking."],
       "signatures": [[]],
       "calls": [[]],
       "usage": [
@@ -4533,6 +4538,16 @@
         "headers": {
           "content-type": "text/event-stream",
           "content-length": "418"
+        }
+      },
+      {
+        "payload": "99e1f5a865d00e0efd4d46d8fc17e389ac68caf09950e8558a1e681ddd047200"
+      },
+      {
+        "response": 200,
+        "headers": {
+          "content-length": "421",
+          "content-type": "text/event-stream"
         }
       }
     ]
@@ -4544,75 +4559,7 @@
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
           "model": "gemini-4-neon-medium",
           "route": "parity-project"
-        }
-      ],
-      "delays": [],
-      "aborts": [],
-      "cancellations": [],
-      "reports": [
-        {
-          "sessionId": "parity-session",
-          "report": {
-            "kind": "billing",
-            "attempt_id": "00000000-0000-4000-8000-000000002712",
-            "request_kind": "primary",
-            "credential_id": "parity-credential",
-            "provider": "antigravity",
-            "model": "gemini-4-neon-medium",
-            "outcome": "completed",
-            "account_id": "parity-identity",
-            "status": 200,
-            "attempt": 1,
-            "charge_basis": "subscription_included",
-            "cache": {
-              "implicit": true
-            }
-          }
         },
-        {
-          "sessionId": "parity-session",
-          "report": {
-            "account_id": "parity-identity",
-            "credential_id": "parity-credential",
-            "outcome": "served",
-            "headers": {}
-          }
-        }
-      ],
-      "text": [""],
-      "thinking": ["Count twice."],
-      "signatures": [[]],
-      "calls": [[]],
-      "usage": [
-        {
-          "input": 0,
-          "output": 0,
-          "cacheRead": 0,
-          "reasoning": 0,
-          "total": 0
-        }
-      ],
-      "terminal": [["failure:empty"]],
-      "notices": [],
-      "compaction": false,
-      "hooks": []
-    },
-    "piHooks": [
-      {
-        "payload": "2fe3f09964b441028b5f00f4ea926331552e5a3af08854bb17f0529425e800c5"
-      },
-      {
-        "response": 200,
-        "headers": {
-          "content-type": "text/event-stream",
-          "content-length": "418"
-        }
-      }
-    ]
-  },
-  "[\"thinking-only then STOP\",\"host\"]": {
-    "record": {
-      "physicalSends": [
         {
           "endpoint": "https://daily-cloudcode-pa.googleapis.com",
           "model": "gemini-4-neon-medium",
@@ -4650,10 +4597,38 @@
             "outcome": "served",
             "headers": {}
           }
+        },
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "kind": "billing",
+            "attempt_id": "00000000-0000-4000-8000-000000002713",
+            "request_kind": "primary",
+            "credential_id": "parity-credential",
+            "provider": "antigravity",
+            "model": "gemini-4-neon-medium",
+            "outcome": "completed",
+            "account_id": "parity-identity",
+            "status": 200,
+            "attempt": 2,
+            "charge_basis": "subscription_included",
+            "cache": {
+              "implicit": true
+            }
+          }
+        },
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "account_id": "parity-identity",
+            "credential_id": "parity-credential",
+            "outcome": "served",
+            "headers": {}
+          }
         }
       ],
       "text": [""],
-      "thinking": ["Count twice."],
+      "thinking": ["Count twice.Still thinking."],
       "signatures": [[]],
       "calls": [[]],
       "usage": [
@@ -4679,6 +4654,132 @@
         "headers": {
           "content-type": "text/event-stream",
           "content-length": "418"
+        }
+      },
+      {
+        "payload": "99e1f5a865d00e0efd4d46d8fc17e389ac68caf09950e8558a1e681ddd047200"
+      },
+      {
+        "response": 200,
+        "headers": {
+          "content-length": "421",
+          "content-type": "text/event-stream"
+        }
+      }
+    ]
+  },
+  "[\"thinking-only then STOP\",\"host\"]": {
+    "record": {
+      "physicalSends": [
+        {
+          "endpoint": "https://daily-cloudcode-pa.googleapis.com",
+          "model": "gemini-4-neon-medium",
+          "route": "parity-project"
+        },
+        {
+          "endpoint": "https://daily-cloudcode-pa.googleapis.com",
+          "model": "gemini-4-neon-medium",
+          "route": "parity-project"
+        }
+      ],
+      "delays": [],
+      "aborts": [],
+      "cancellations": [],
+      "reports": [
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "kind": "billing",
+            "attempt_id": "00000000-0000-4000-8000-000000002712",
+            "request_kind": "primary",
+            "credential_id": "parity-credential",
+            "provider": "antigravity",
+            "model": "gemini-4-neon-medium",
+            "outcome": "completed",
+            "account_id": "parity-identity",
+            "status": 200,
+            "attempt": 1,
+            "charge_basis": "subscription_included",
+            "cache": {
+              "implicit": true
+            }
+          }
+        },
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "account_id": "parity-identity",
+            "credential_id": "parity-credential",
+            "outcome": "served",
+            "headers": {}
+          }
+        },
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "kind": "billing",
+            "attempt_id": "00000000-0000-4000-8000-000000002713",
+            "request_kind": "primary",
+            "credential_id": "parity-credential",
+            "provider": "antigravity",
+            "model": "gemini-4-neon-medium",
+            "outcome": "completed",
+            "account_id": "parity-identity",
+            "status": 200,
+            "attempt": 2,
+            "charge_basis": "subscription_included",
+            "cache": {
+              "implicit": true
+            }
+          }
+        },
+        {
+          "sessionId": "parity-session",
+          "report": {
+            "account_id": "parity-identity",
+            "credential_id": "parity-credential",
+            "outcome": "served",
+            "headers": {}
+          }
+        }
+      ],
+      "text": [""],
+      "thinking": ["Count twice.Still thinking."],
+      "signatures": [[]],
+      "calls": [[]],
+      "usage": [
+        {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "reasoning": 0,
+          "total": 0
+        }
+      ],
+      "terminal": [["failure:empty"]],
+      "notices": [],
+      "compaction": false,
+      "hooks": []
+    },
+    "piHooks": [
+      {
+        "payload": "2fe3f09964b441028b5f00f4ea926331552e5a3af08854bb17f0529425e800c5"
+      },
+      {
+        "response": 200,
+        "headers": {
+          "content-type": "text/event-stream",
+          "content-length": "418"
+        }
+      },
+      {
+        "payload": "99e1f5a865d00e0efd4d46d8fc17e389ac68caf09950e8558a1e681ddd047200"
+      },
+      {
+        "response": 200,
+        "headers": {
+          "content-length": "421",
+          "content-type": "text/event-stream"
         }
       }
     ]
