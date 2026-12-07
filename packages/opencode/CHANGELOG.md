@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## [3.2.14] - 2026-12-07
 
 - When a Gemini model ends a step with thinking only and no answer or tool call, the plugin sends that request once more with a short instruction to answer, instead of ending the session with 'Antigravity finished without any reply text'. If the second attempt also ends empty, the error is reported as before (#132).
+- Updated the shared library to common-auth 0.66.0. Nothing changes for users.
 
 ## [3.2.13] - 2026-12-05
 
