@@ -183,7 +183,7 @@ async function verify(stage) {
       .digest('hex')
   }
   const expectedArchive =
-    '78960744f16809e7c3b4fe38e453d89432828b8bdad01087b0f6dfde17c62578'
+    '0f8bfcb92e93adc7f93e759d53a312a1efc96fccb5d4129a9e07ac4e109362b2'
   for (const receiptPath of [
     'packages/core/dist/common-auth-embedded/source-output.json',
     'packages/opencode/dist/src/common-auth-embedded/source-output.json',

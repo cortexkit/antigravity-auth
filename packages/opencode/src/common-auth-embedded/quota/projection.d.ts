@@ -80,5 +80,7 @@ export declare function parseResetAt(value: string): number;
 export declare function budgetExhaustedResetAt(quota: Pick<ProjectedQuota, 'budget'> | null | undefined, now: number): ExhaustionReset | undefined;
 /** True for a reading at or beyond its whole window. */
 export declare function readsExhausted(limit: ProjectedLimit): boolean;
+/** A full subscription window could be followed by prepaid usage. */
+export declare function hasPrepaidBilling(quota: ProjectedQuota): boolean;
 /** The reset time of a limit when it parses and lies after `now`. */
 export declare function futureResetAt(limit: ProjectedLimit, now: number): number | undefined;

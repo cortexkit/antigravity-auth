@@ -162,8 +162,12 @@
       "node:path"
     ],
     "claustrum/host-slot.js": ["./errors.js"],
-    "claustrum/host.d.ts": ["./custody.js"],
-    "claustrum/host.js": ["./availability.js", "@cortexkit/claustrum-client"],
+    "claustrum/host.d.ts": ["../util/vault-host.js", "./custody.js"],
+    "claustrum/host.js": [
+      "../util/vault-host.js",
+      "./availability.js",
+      "@cortexkit/claustrum-client"
+    ],
     "claustrum/hub.d.ts": [
       "../quota/index.js",
       "./availability.js",
@@ -408,14 +412,17 @@
       "./errors.js",
       "./install.js",
       "./integration.js",
-      "./sse.js"
+      "./sse.js",
+      "./types.js"
     ],
     "opencode2/install.d.ts": ["../limits/hold-bounds.js", "./types.js"],
     "opencode2/install.js": [
       "../limits/hold-bounds.js",
+      "../util/vault-host.js",
       "./errors.js",
       "./integration.js",
-      "./sse.js"
+      "./sse.js",
+      "./types.js"
     ],
     "opencode2/integration.d.ts": [
       "@opencode/plugin",

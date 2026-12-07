@@ -1,7 +1,9 @@
 import { MAX_TERMINAL_HOLD_MS } from '../limits/hold-bounds.js';
+import { hasVaultHost } from '../util/vault-host.js';
 import { OpenCode2AuthError } from './errors.js';
 import { placeholderSecret } from './integration.js';
 import { watchServerSentEvents } from './sse.js';
+import { LOCAL_RATE_LIMIT_MESSAGE } from './types.js';
 export const DEFAULT_MAX_RECORDS = 512;
 // OpenCode waits for disposal before loading a replacement. Leave room within
 // the five seconds plugins budget for each disposal step.
@@ -9,6 +11,16 @@ const DISPOSE_GRACE_MS = 2_000;
 /** Cache-bound holds allow a one-hour cache lifetime plus maximum session jitter. */
 export const MAX_RETRY_HOLD_MS = 3_621_000;
 export { MAX_TERMINAL_HOLD_MS };
+/** Formats a local 429 message using epoch milliseconds for the reset and clock. */
+export function formatLocalRateLimitMessage(resetAt, now) {
+    if (resetAt === undefined ||
+        !Number.isFinite(resetAt) ||
+        !(resetAt > now && resetAt - now <= MAX_TERMINAL_HOLD_MS))
+        return LOCAL_RATE_LIMIT_MESSAGE;
+    const minute = new Date(Math.ceil(resetAt / 60_000) * 60_000);
+    const utc = minute.toISOString().slice(0, 16).replace('T', ' ');
+    return `No account can serve this request until ${utc} UTC, when the earliest limit resets.`;
+}
 /**
  * The request header `model.request` sets to the attempt it started. The
  * host builds the HTTP request and the WebSocket handshake from the headers
@@ -261,7 +273,7 @@ async function installAuth(ctx, adapter, options, registrations) {
     };
     const exclusions = (request) => request.excluded.size === 0 ? {} : { excluded: [...request.excluded] };
     const rejectsExcluded = (accountId, input, request) => {
-        if (!options.enforceRequestExclusion ||
+        if ((!options.enforceRequestExclusion && !input.localLimit) ||
             accountId === undefined ||
             !request.excluded.has(accountId))
             return false;
@@ -388,8 +400,15 @@ async function installAuth(ctx, adapter, options, registrations) {
     };
     /** Ends an attempt once; later calls for the same attempt do nothing. */
     const finish = (rec, error, disposing = false) => {
-        if ((disposal && !disposing) || rec.ended || !rec.attempt)
+        if ((disposal && !disposing) || rec.ended)
             return;
+        if (!rec.attempt) {
+            if (rec.local) {
+                rec.endOrder = ++attemptOrder;
+                rec.ended = Promise.resolve();
+            }
+            return;
+        }
         const outcome = {
             ...(rec.status === undefined ? {} : { status: rec.status }),
             outputStarted: rec.outputStarted,
@@ -555,7 +574,7 @@ async function installAuth(ctx, adapter, options, registrations) {
      */
     const supersede = (key) => {
         for (const rec of attemptsOf(key)) {
-            if (rec.ended || !rec.attempt) {
+            if (rec.ended || (!rec.attempt && !rec.local)) {
                 drop(rec);
             }
             else if (rec.transport === 'ws' || rec.judged) {
@@ -566,7 +585,7 @@ async function installAuth(ctx, adapter, options, registrations) {
     };
     const select = async (scope, hook, assertActive, transport, signal = abort.signal) => {
         const key = keyOf(scope.sessionID, scope.kind);
-        const { input, accountId, sameAccountRetry, request, handoff } = await afterChoiceWork(scope.sessionID, async () => {
+        const { input, accountId, local, sameAccountRetry, request, handoff } = await afterChoiceWork(scope.sessionID, async () => {
             assertActive();
             const retried = pendingRetries.get(key);
             const fallback = fallbackGuards.get(key);
@@ -584,7 +603,9 @@ async function installAuth(ctx, adapter, options, registrations) {
             pendingRetries.delete(key);
             const others = attemptsOf(key);
             if (retried &&
-                others.some((rec) => rec.id !== retried.attemptId && rec.attempt && !rec.ended))
+                others.some((rec) => rec.id !== retried.attemptId &&
+                    (rec.attempt || rec.local) &&
+                    !rec.ended))
                 warn('opencode2 auth bound a pending retry to an ambiguous concurrent request; keeping its exclusions', {
                     sessionID: scope.sessionID,
                     kind: scope.kind,
@@ -593,7 +614,7 @@ async function installAuth(ctx, adapter, options, registrations) {
                 // A failed attempt that the host never retried must not seed the next
                 // logical request. Live attempts keep their own independent tokens.
                 const live = new Set(others
-                    .filter((rec) => rec.attempt && !rec.ended)
+                    .filter((rec) => (rec.attempt || rec.local) && !rec.ended)
                     .map((rec) => rec.request));
                 for (const rec of others)
                     if (!live.has(rec.request))
@@ -662,6 +683,14 @@ async function installAuth(ctx, adapter, options, registrations) {
             }
             if (disposal)
                 assertActive();
+            const local = choice &&
+                typeof choice === 'object' &&
+                'rateLimited' in choice &&
+                Number.isFinite(choice.rateLimited.retryAfterMs) &&
+                choice.rateLimited.retryAfterMs > 0 &&
+                !hasVaultHost()
+                ? choice.rateLimited
+                : undefined;
             let accountId = typeof choice === 'string' ? choice : undefined;
             if ((outputRoute &&
                 (accountId !== outputRoute.accountId || mixed(scope.sessionID))) ||
@@ -680,6 +709,7 @@ async function installAuth(ctx, adapter, options, registrations) {
             return {
                 input,
                 accountId,
+                local,
                 sameAccountRetry: sameRoute || fallback?.sameAccountRetry === true,
                 request,
                 handoff,
@@ -735,6 +765,7 @@ async function installAuth(ctx, adapter, options, registrations) {
                     transport,
                     data,
                 },
+            ...(local === undefined ? {} : { local }),
             ...(transport === undefined ? {} : { transport }),
             outputStarted: false,
             sameAccountRetry,
@@ -948,7 +979,8 @@ async function installAuth(ctx, adapter, options, registrations) {
         return withSelection(scopeOf(draft), async (assertActive) => {
             const rec = await select(scopeOf(draft), 'model.request', assertActive);
             assertActive();
-            if (rec.accountId === undefined)
+            // Only the transport hook knows whether the host can use a local reply.
+            if (rec.accountId === undefined && !rec.local)
                 throw noAccount(rec.scope);
             applyHeaderEdits(draft.headers, {
                 ...rec.headers,
@@ -971,10 +1003,48 @@ async function installAuth(ctx, adapter, options, registrations) {
                 ? await select(scopeOf(draft), 'http.request', assertActive, 'http', signal)
                 : await bind(scopeOf(draft), 'http.request', 'http', mark, assertActive, signal);
             assertActive();
+            if (rec.local && Object.hasOwn(draft, 'response')) {
+                const delay = Math.min(900_000, Math.max(1_000, rec.local.retryAfterMs));
+                const response = Response.json({
+                    type: 'error',
+                    error: {
+                        type: 'rate_limit_error',
+                        message: formatLocalRateLimitMessage(rec.local.resetAt, Date.now()),
+                    },
+                }, {
+                    status: 429,
+                    headers: {
+                        'content-type': 'application/json',
+                        'retry-after-ms': String(delay),
+                        'retry-after': String(Math.ceil(delay / 1_000)),
+                    },
+                });
+                // Older plugin typings do not declare the response field.
+                const reply = draft;
+                if (mark !== undefined) {
+                    const headers = new Headers(draft.request.headers);
+                    headers.delete(ATTEMPT_HEADER);
+                    draft.request = new Request(draft.request, { headers });
+                }
+                rec.status = response.status;
+                byRequest.set(draft.request, rec);
+                reply.response = response;
+                try {
+                    logger?.info?.('opencode2 auth local rate limit reply', {
+                        sessionID: rec.scope.sessionID,
+                        transport: 'http',
+                        reason: rec.local.reason,
+                    });
+                }
+                catch { }
+                return;
+            }
             const account = accountOf(rec);
             const attempt = rec.attempt;
-            if (!account || !attempt)
+            if (!account || !attempt) {
+                finish(rec);
                 throw noAccount(rec.scope);
+            }
             await preparing(rec, async () => {
                 let request = draft.request;
                 if (adapter.rewriteRequest) {
@@ -1020,6 +1090,11 @@ async function installAuth(ctx, adapter, options, registrations) {
                 warnedUnprovenResponse = true;
                 warn('opencode2 auth dropped an http.response whose request it did not produce', { sessionID: draft.sessionID, kind: draft.kind });
             }
+            return;
+        }
+        // A local reply did not use an account or a provider response body.
+        if (rec.local) {
+            finish(rec);
             return;
         }
         const signal = rec.signal;
@@ -1180,8 +1255,10 @@ async function installAuth(ctx, adapter, options, registrations) {
             assertActive();
             const account = accountOf(rec);
             const attempt = rec.attempt;
-            if (!account || !attempt)
+            if (!account || !attempt) {
+                finish(rec);
                 throw noAccount(rec.scope);
+            }
             await preparing(rec, async () => {
                 if (!ownership?.refuseMisplaced)
                     applyHeaderEdits(draft.headers, rec.headers);
@@ -1507,7 +1584,9 @@ async function installAuth(ctx, adapter, options, registrations) {
                 let rerouteFrom;
                 let next;
                 let wake;
-                if (rec.accountId === undefined || !attempt) {
+                // A chooser result is not a local reply until the HTTP hook has answered.
+                const local = rec.status === undefined ? undefined : rec.local;
+                if (!local && (rec.accountId === undefined || !attempt)) {
                     decision = { retry: false };
                     reason = 'no-account';
                 }
@@ -1524,17 +1603,16 @@ async function installAuth(ctx, adapter, options, registrations) {
                     reason = 'adapter-veto';
                 }
                 else {
-                    if (rec.limit) {
-                        const refused = {
-                            accountId: rec.accountId,
-                            limit: rec.limit.signal,
-                        };
-                        // Ask the adapter now, with the same input the next attempt
-                        // would give it, which account serves that attempt. Rerouting
-                        // is right only when that is another account: otherwise the
-                        // next attempt would find no account (a `no-account` refusal
-                        // the host treats as a defect and does not retry) or go back
-                        // at once to the account that just refused.
+                    if (rec.limit || local) {
+                        const refused = rec.limit && rec.accountId !== undefined
+                            ? { accountId: rec.accountId, limit: rec.limit.signal }
+                            : undefined;
+                        const hostReason = local
+                            ? 'local-limit-host-decides'
+                            : 'host-decides-last-account';
+                        // Ask before the next request so the host can skip its wait
+                        // when an eligible account is ready. An account that just
+                        // refused still needs the host's delay or an explicit hold.
                         let choice;
                         const input = {
                             ...rec.scope,
@@ -1542,8 +1620,12 @@ async function installAuth(ctx, adapter, options, registrations) {
                             phase: 'retry',
                             ...exclusions(rec.request),
                             hostAttempt: draft.attempt,
-                            previousAccountId: rec.accountId,
-                            rerouteFrom: refused,
+                            ...(local
+                                ? { localLimit: local }
+                                : {
+                                    previousAccountId: refused?.accountId,
+                                    rerouteFrom: refused,
+                                }),
                         };
                         try {
                             choice = await trackAdapterWork(() => adapter.chooseAccount(input));
@@ -1553,7 +1635,9 @@ async function installAuth(ctx, adapter, options, registrations) {
                                 checkRetryActive();
                             // Treated as no other account: the host's own decision
                             // stands, and the next attempt asks the adapter again.
-                            warn('opencode2 auth chooseAccount threw while the retry hook looked for another account; the host decides the retry', {
+                            warn(local
+                                ? 'opencode2 auth chooseAccount threw after a local rate limit reply; the host decides the retry'
+                                : 'opencode2 auth chooseAccount threw while the retry hook looked for another account; the host decides the retry', {
                                 sessionID: rec.scope.sessionID,
                                 error: describe(error),
                             });
@@ -1562,7 +1646,10 @@ async function installAuth(ctx, adapter, options, registrations) {
                             checkRetryActive();
                         const chosenAccount = typeof choice === 'string'
                             ? choice
-                            : typeof choice === 'object' && 'hold' in choice
+                            : !local &&
+                                choice &&
+                                typeof choice === 'object' &&
+                                'hold' in choice
                                 ? rec.accountId
                                 : undefined;
                         if (rejectsExcluded(chosenAccount, input, rec.request)) {
@@ -1570,13 +1657,20 @@ async function installAuth(ctx, adapter, options, registrations) {
                                 await releaseChoice({ accountId: chosenAccount, input });
                             choice = undefined;
                         }
-                        const hold = typeof choice === 'object' && 'hold' in choice
+                        const hold = !local &&
+                            choice &&
+                            typeof choice === 'object' &&
+                            'hold' in choice
                             ? choice.hold
                             : undefined;
-                        const wait = typeof choice === 'object' && 'waitThenReselect' in choice
+                        const wait = choice &&
+                            typeof choice === 'object' &&
+                            'waitThenReselect' in choice
                             ? choice.waitThenReselect
                             : undefined;
-                        const disposition = typeof choice === 'object' && 'hostRetry' in choice
+                        const disposition = choice &&
+                            typeof choice === 'object' &&
+                            'hostRetry' in choice
                             ? choice.hostRetry
                             : undefined;
                         const accountId = typeof choice === 'string'
@@ -1619,14 +1713,15 @@ async function installAuth(ctx, adapter, options, registrations) {
                             next = undefined;
                             if (pinned)
                                 decision = { retry: false };
-                            reason = pinned
-                                ? 'output-started'
-                                : 'host-decides-last-account';
+                            reason = pinned ? 'output-started' : hostReason;
                         }
                         else if (wait &&
                             Number.isFinite(wait.delayMs) &&
                             wait.delayMs >= 0 &&
-                            wait.delayMs <= MAX_RETRY_HOLD_MS) {
+                            wait.delayMs <=
+                                (local && wait.kind === 'terminal'
+                                    ? MAX_TERMINAL_HOLD_MS
+                                    : MAX_RETRY_HOLD_MS)) {
                             // Only the failed attempt's context is kept. No next choice
                             // exists to dispatch or release when the host wakes or cancels.
                             decision = { retry: true, delay: Math.ceil(wait.delayMs) };
@@ -1665,8 +1760,10 @@ async function installAuth(ctx, adapter, options, registrations) {
                             accountId !== undefined &&
                             accountId !== rec.accountId) {
                             rec.rerouted = true;
-                            rec.request.excluded.add(rec.accountId);
-                            rerouteFrom = refused;
+                            if (refused) {
+                                rec.request.excluded.add(refused.accountId);
+                                rerouteFrom = refused;
+                            }
                             // The next attempt takes this choice rather than asking
                             // again, so an account limited between here and the host's
                             // retry costs one refused send, which this hook judges
@@ -1682,9 +1779,9 @@ async function installAuth(ctx, adapter, options, registrations) {
                                 await releaseChoice(next);
                                 next = undefined;
                             }
-                            // The refused account keeps the host's wait and serves the
-                            // retry. Undefined or a throw commits nothing: choose later.
-                            reason = 'host-decides-last-account';
+                            // A refused account can serve after the host's wait.
+                            // Without a choice, the next request chooses afresh.
+                            reason = hostReason;
                         }
                     }
                     else {
@@ -1698,7 +1795,7 @@ async function installAuth(ctx, adapter, options, registrations) {
                 // session and kind; that next attempt, and no other attempt of the
                 // session, is told what this one ended with.
                 if (decision.retry &&
-                    rec.accountId !== undefined &&
+                    (rec.accountId !== undefined || local) &&
                     attempts.has(rec.id)) {
                     pendingRetries.set(rec.key, {
                         request: rec.request,

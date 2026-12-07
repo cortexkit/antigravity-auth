@@ -1,4 +1,5 @@
 import { ClaustrumCredentialError } from '@cortexkit/claustrum-client';
+import { hasVaultHost } from '../util/vault-host.js';
 import { ClaustrumUnreachableError, classifyVaultFailure, } from './availability.js';
 export const VAULT_HOST_STATUS = 'Served by Thalamus';
 export const VAULT_HOST_CONNECT_REFUSAL = "This host gets its vault accounts from Thalamus, so it can't connect to the vault itself.";
@@ -7,10 +8,7 @@ const hostClients = new WeakSet();
 export function isVaultHostClient(client) {
     return hostClients.has(client);
 }
-/** The spawn marker, not a global installed by another plugin, selects authority. */
-export function hasVaultHost() {
-    return process.env.CORTEXKIT_VAULT_HOST === 'thalamus';
-}
+export { hasVaultHost } from '../util/vault-host.js';
 function hostError(error) {
     if (typeof error !== 'object' || error === null)
         return error;

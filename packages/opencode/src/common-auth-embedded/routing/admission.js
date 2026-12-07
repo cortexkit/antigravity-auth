@@ -12,10 +12,11 @@
 //   2. an OAuth row whose projection resolves no entry for the scope needs a
 //      first reading: refused, pull requested;
 //   3. a required label with no entry is unknown: refused, pull requested;
-//   4. a reading at or beyond 100% whose reset is missing, unparsable or not
-//      after `now` cannot confirm the exhaustion, so the window is unknown:
-//      refused unless lifted for this wake dispatch; either way, pull requested;
-//   5. a reading at or beyond 100% with a future reset is exhausted: refused.
+//   4. a full-window reading without a valid future reset leaves the window
+//      unknown: refused unless `liftedWindows` lists it, which a caller does
+//      for the first dispatch after a reset wait; either way, pull requested;
+//   5. a full-window reading with a future reset refuses a row with usable
+//      prepaid credits or a recorded spending cap, to protect paid usage.
 // Gates 4 and 5 look at every projected limit, not only the required labels.
 // Stage 2 judges the credit budget across the stage-1 survivors: a row whose
 // budget is known spent (reached, with a parsable future reset) is refused
@@ -23,7 +24,7 @@
 // admitted as the last path. Every missing, malformed or passed budget reset
 // fails open. Stage-1 refusals have no last-path exception.
 import { ALL_SCOPE, DEFAULT_REQUIRED_LABELS, } from '../quota/map.js';
-import { budgetExhaustedResetAt, futureResetAt, projectQuota, readsExhausted, } from '../quota/projection.js';
+import { budgetExhaustedResetAt, futureResetAt, hasPrepaidBilling, projectQuota, readsExhausted, } from '../quota/projection.js';
 /** The exclusion that applies to `id` at `now`, if any. */
 export function exclusionFor(id, inputs, now) {
     const markedUntil = inputs.rateLimitMarks?.get(id);
@@ -58,8 +59,12 @@ function judgeStageOne(id, projection, requiredLabels, now, liftedWindows) {
             };
         }
     }
-    const exhausted = projection.limits.filter(readsExhausted);
-    for (const limit of exhausted) {
+    const fullWindows = projection.limits.filter(readsExhausted);
+    // Keep the unknown-reset refusal even without prepaid credits: a full
+    // reading with a missing or passed reset does not tell us when the window
+    // renews. A pull is needed; percent alone cannot establish that the account
+    // can serve in the current window.
+    for (const limit of fullWindows) {
         if (futureResetAt(limit, now) === undefined &&
             !liftedWindows.some((window) => window.scope === limit.scope && window.label === limit.label)) {
             return {
@@ -72,7 +77,9 @@ function judgeStageOne(id, projection, requiredLabels, now, liftedWindows) {
             };
         }
     }
-    for (const limit of exhausted) {
+    if (!hasPrepaidBilling(projection))
+        return undefined;
+    for (const limit of fullWindows) {
         const resetAtMs = futureResetAt(limit, now);
         if (resetAtMs !== undefined && typeof limit.resetsAt === 'string') {
             return {

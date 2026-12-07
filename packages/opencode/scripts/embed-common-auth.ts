@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.64.0.tgz'
-export const producerVersion = '0.64.0'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.66.0.tgz'
+export const producerVersion = '0.66.0'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 543625,
-  shasum: '99efee2069d8ee7e585202d1cf2190a7923aa600',
-  sha256: '78960744f16809e7c3b4fe38e453d89432828b8bdad01087b0f6dfde17c62578',
-  sri: 'sha512-7otk1lamb56rdKTvOa6svDonkgI9Ct7drTvsH+9LXxDsenpNCRonmvFYQQWILdsIF09gzl0I2r+n4Gs19XSzJg==',
+  archiveBytes: 545881,
+  shasum: '3f513acda55de425bac31d4ddae1ef14b3a08c6f',
+  sha256: '0f8bfcb92e93adc7f93e759d53a312a1efc96fccb5d4129a9e07ac4e109362b2',
+  sri: 'sha512-4ktczXWPwvUlokJamDHtj7sg7Rzb9bfyVTpcFVLA8ueKLPVz1tNVarIeiZr5ds3nogxblHZ1AJAZbSS6aXkaPA==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -283,13 +283,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/host.d.ts',
-    652,
-    'a15498005feb59a231b9419736a10dd764ec3bcc67d7f427197845aa91105b8e',
+    571,
+    'd427d1fef429aca0f593c91fb4e287e0710ce2abcd63ba213a61c074e4316256',
   ],
   [
     'claustrum/host.js',
-    4993,
-    'd2e197db15bfe75de41a892709f4d7d69248293bd80bb5a720b9035e961ec6d7',
+    4920,
+    '89c3208bc94996c536a91492b1272aa7a724d658f8359f14d2f471adc873ae09',
   ],
   [
     'claustrum/hub.d.ts',
@@ -648,23 +648,23 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'opencode2/index.d.ts',
-    1325,
-    '03baf6a3ea7b26545ec20a03588ac7f30830c84e15f4bbde51d268218ff3e284',
+    1427,
+    'f4dbd3a12f118e71930544dd5be726b83bfcae10ee1af09b7f5e9c9887bccc1e',
   ],
   [
     'opencode2/index.js',
-    485,
-    '0a68a5e9af890954e96172fd475ea20e6e137ad20feb0c5ad014d4ea33dfd198',
+    569,
+    '460509142922d2c5fa3da41fe024f68b75b584241cd5aa8edacd3975897ba44f',
   ],
   [
     'opencode2/install.d.ts',
-    4142,
-    '2c7a014edae3b5a706eb279c05356cdc721ea9f9c440ce26277dbd00590f3438',
+    4330,
+    'f79c5cc56cc63cbdc958ddf414905ccdc308791c79b82465d3fd4577c6860ed7',
   ],
   [
     'opencode2/install.js',
-    84430,
-    '4e8e53fe39fdcbebcbb16fa78ec0ba107175515f75f8323b2dafa3e849b5dfc5',
+    88783,
+    '7e7cd2d0785f728dd9b059d09163ebbc6e3941a04c1bbcfc218e2538805586bc',
   ],
   [
     'opencode2/integration.d.ts',
@@ -688,8 +688,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'opencode2/types.d.ts',
-    34397,
-    '464f8eb05779619a272f428c5a17203de9adeecd3f8d977ce801b2126846114f',
+    36412,
+    '1feb1d9eff2b41d0577c5a767fbc439c0f8253c5acb711152f065a74097a42cb',
+  ],
+  [
+    'opencode2/types.js',
+    187,
+    '7fb83ebb823b1049aeced3c0c6e191fb8366d532233111dfbab84a3a8b4d425e',
   ],
   [
     'pi-slot/index.d.ts',
@@ -783,13 +788,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'quota/projection.d.ts',
-    3722,
-    '31f46345361dc077774da69472d838df543c48484484f8b0feec0d824a8d02cf',
+    3867,
+    'cb389a4cbb53835834378c357e024138156ef3be309644b8ae7b93400491f9d9',
   ],
   [
     'quota/projection.js',
-    6414,
-    '4b99b9ce6d9caa8cab24d6987d1420bb8ae87f96374cc3caf404a0af3f3cf510',
+    6661,
+    '3fbbf68f8dbd6f9093eecf02aefd88c8042ef7f67cc4dd002320c700cb1d2bd0',
   ],
   [
     'routing/admission.d.ts',
@@ -798,8 +803,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'routing/admission.js',
-    6790,
-    '40777dfbc1c02cf1faa6a182f8ec5f9b354ab050a7e775c9849a3420c58c3b2b',
+    7225,
+    '8302e1fe51e44026c6ab6f611bb698d47f2fa05178ab75c257d8f15eda9e42f2',
   ],
   [
     'routing/index.d.ts',
@@ -838,8 +843,8 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'routing/sticky.js',
-    15117,
-    'de9b9944ece945b321842eed401ff60052b6b69aed02bd8c6eba4f60ef942540',
+    15227,
+    'c5bb36051f8a43542de7981f9d1dd0073cc49f5f2b0c07f009b1ab2c9783c590',
   ],
   [
     'rpc/client.d.ts',
@@ -1406,6 +1411,16 @@ const canonical: readonly (readonly [string, number, string])[] = [
     1508,
     '454adc21f90c42f5caa2c6b8374c1a7532623a1b954fe06a030afbc9248c10fe',
   ],
+  [
+    'util/vault-host.d.ts',
+    135,
+    'd7900572b7d6ba2764f90d53d9b0b226ace27414c2a44477f40ee31fb30109fc',
+  ],
+  [
+    'util/vault-host.js',
+    271,
+    'b9d7abf9e59850c09eca839fd6aeee26f5fd181433af63650f78bb27c160e7ab',
+  ],
 ]
 
 type CanonicalEntry = {
@@ -1597,9 +1612,9 @@ export function validatePublication(
   )
     throw new Error('publication: license')
   if (
-    entries.size !== 385 ||
+    entries.size !== 387 ||
     sha256(`${[...entries.keys()].sort().join('\n')}\n`) !==
-      'cdd39a034af60b8370086fac9a8469ed89197cfc1e36ea0828669ab3495fb41e'
+      '883f7df1c2f9a0d10e23fc4f41fe871a5e2e8b8fd4c1f65ec0547a736b24d983'
   )
     throw new Error('publication: inventory')
   for (const { source, output, bytes, hash } of canonicalEntries('opencode')) {
@@ -1609,7 +1624,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    'a58ac82df43bbbc2631f558384ffff67f0e682abc16dbe494bd44207ada4a85d'
+    'fc3e53b252b9194a968ba85b5350432c51ce9e34ff17d5865c0b73b2918e3634'
   )
     throw new Error('publication: manifest bytes')
 }

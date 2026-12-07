@@ -138,6 +138,12 @@ export function readsExhausted(limit) {
         Number.isFinite(limit.usedPercent) &&
         limit.usedPercent >= 100);
 }
+/** A full subscription window could be followed by prepaid usage. */
+export function hasPrepaidBilling(quota) {
+    return (quota.budget !== undefined ||
+        quota.credits?.hasCredits === true ||
+        quota.credits?.unlimited === true);
+}
 /** The reset time of a limit when it parses and lies after `now`. */
 export function futureResetAt(limit, now) {
     if (typeof limit.resetsAt !== 'string')

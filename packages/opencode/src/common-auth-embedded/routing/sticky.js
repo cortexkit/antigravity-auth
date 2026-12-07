@@ -1,7 +1,7 @@
 // `sticky-balanced` routing: openai-auth's quota-weighted session placement
 // and pin-break classification, judged over the quota projection rather than
 // openai-auth's fixed primary/secondary snapshot.
-import { budgetExhaustedResetAt, parseResetAt, projectQuota, } from '../quota/projection.js';
+import { budgetExhaustedResetAt, hasPrepaidBilling, parseResetAt, projectQuota, } from '../quota/projection.js';
 import { admitForRouting, } from './admission.js';
 import { isPinValid } from './pins.js';
 export const QUOTA_STALENESS_MS = 15 * 60_000;
@@ -75,7 +75,10 @@ export function decideStickyBreak(input) {
     if (input.killswitchPasses === false) {
         return { action: 'migrate', reason: 'killswitch' };
     }
-    for (const limit of windowReadings(input.quota)) {
+    const paidWindows = hasPrepaidBilling(input.quota)
+        ? windowReadings(input.quota)
+        : [];
+    for (const limit of paidWindows) {
         // Once the reset passes, the old reading cannot confirm exhaustion.
         // Keep checking the other windows before deciding whether to move the pin.
         if (typeof limit.resetsAt === 'string' &&

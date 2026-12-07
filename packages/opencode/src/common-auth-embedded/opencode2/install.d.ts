@@ -4,6 +4,8 @@ export declare const DEFAULT_MAX_RECORDS = 512;
 /** Cache-bound holds allow a one-hour cache lifetime plus maximum session jitter. */
 export declare const MAX_RETRY_HOLD_MS = 3621000;
 export { MAX_TERMINAL_HOLD_MS };
+/** Formats a local 429 message using epoch milliseconds for the reset and clock. */
+export declare function formatLocalRateLimitMessage(resetAt: number | undefined, now: number): string;
 /**
  * The request header `model.request` sets to the attempt it started. The
  * host builds the HTTP request and the WebSocket handshake from the headers
