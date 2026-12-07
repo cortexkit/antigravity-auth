@@ -1,12 +1,35 @@
 import { expect, test } from 'bun:test'
 import { ENGINE_REFUSALS } from '@cortexkit/antigravity-auth-core/engine'
 import { type Custody, conversation, type Subject } from '../cases.ts'
-import { candidate, type Reply, sse } from '../fixtures.ts'
+import { bodyOf, candidate, type Reply, sse } from '../fixtures.ts'
 import { runConversation } from '../runner.ts'
+import { openCode1WouldRetry } from './vendor/opencode1-retry.ts'
+import { isRetryableAssistantError as pi152WouldRetry } from './vendor/pi-1.5.2-retry.ts'
+import { isRetryableAssistantError as pi160WouldRetry } from './vendor/pi-1.6.0-retry.ts'
+import { isRetryableAssistantError as pi170WouldRetry } from './vendor/pi-1.7.0-retry.ts'
+import { isRetryableAssistantError as pi180WouldRetry } from './vendor/pi-1.8.0-retry.ts'
 
 const invalid = candidate([{ text: '' }], 'MALFORMED_FUNCTION_CALL')
 const secondText = candidate([{ text: 'Recovered reply.' }], 'STOP')
 const rejected = 'failure:stopped_by_google'
+const instruction =
+  'Your previous attempt ended without a final answer or a tool call. Continue with a final answer for the user or the next tool call.'
+
+test('the thinking-only resend instruction cannot induce a host resend', () => {
+  expect(instruction).not.toMatch(
+    /too_many_requests|exhausted|unavailable|429|5\d\d/i,
+  )
+  expect(openCode1WouldRetry({ message: instruction })).toBe(false)
+  const pi = { stopReason: 'error', errorMessage: instruction }
+  for (const wouldRetry of [
+    pi152WouldRetry,
+    pi160WouldRetry,
+    pi170WouldRetry,
+    pi180WouldRetry,
+  ]) {
+    expect(wouldRetry(pi)).toBe(false)
+  }
+})
 
 for (const subject of ['opencode1', 'opencode2', 'pi'] satisfies Subject[]) {
   test(`${subject} treats an unstructured 403 on the invalid-output resend as final`, async () => {
@@ -84,6 +107,27 @@ const cases = [
     text: 'Recovered reply.',
   },
   {
+    name: 'resends a thinking-only STOP with one instruction and publishes the answer',
+    replies: [
+      {
+        body: sse(
+          candidate([{ thought: true, text: 'First thought. ' }]),
+          candidate([], 'STOP'),
+        ),
+      },
+      {
+        body: sse(
+          candidate([{ thought: true, text: 'Second thought.' }]),
+          secondText,
+        ),
+      },
+    ],
+    terminal: 'stop',
+    text: 'Recovered reply.',
+    thinking: 'First thought. Second thought.',
+    addsInstruction: true,
+  },
+  {
     name: 'classifies a quota refusal on the resend without a third send',
     replies: [
       { body: sse(invalid) },
@@ -102,6 +146,7 @@ const cases = [
   text?: string
   thinking?: string
   code?: string
+  addsInstruction?: boolean
 }[]
 
 for (const subject of ['opencode1', 'opencode2', 'pi'] satisfies Subject[]) {
@@ -119,7 +164,18 @@ for (const subject of ['opencode1', 'opencode2', 'pi'] satisfies Subject[]) {
         expect(result.physicalSends).toHaveLength(scenario.replies.length)
         if (scenario.replies.length === 2) {
           expect(result.physicalSends[1]).toEqual(result.physicalSends[0])
-          expect(result.wire[1]?.bodyBase64).toBe(result.wire[0]?.bodyBase64)
+          if (scenario.addsInstruction) {
+            const first = bodyOf(result.wire[0]!)
+            const request = first.request as {
+              contents: { role: string; parts: object[] }[]
+            }
+            const last = request.contents.at(-1)!
+            expect(last.role).toBe('user')
+            last.parts.push({ text: instruction })
+            expect(bodyOf(result.wire[1]!)).toEqual(first)
+          } else {
+            expect(result.wire[1]?.bodyBase64).toBe(result.wire[0]?.bodyBase64)
+          }
         }
         if (scenario.terminal === 'failure:quota_wait_exhausted')
           expect(turn.errors).toEqual([
