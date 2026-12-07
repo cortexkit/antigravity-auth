@@ -311,10 +311,19 @@ export const responseScenarios: readonly Scenario[] = [
     refusal('incomplete', 'Four.'),
   ),
   stream('empty response', [], refusal('empty')),
-  stream('thinking-only then STOP', [candidate([thought]), stop], {
-    ...refusal('empty'),
-    thinking: ['Count twice.'],
-  }),
+  scenario(
+    'thinking-only then STOP',
+    'response-errors:D5',
+    [
+      { body: sse(candidate([thought]), stop) },
+      { body: sse(candidate([{ ...thought, text: 'Still thinking.' }]), stop) },
+    ],
+    {
+      ...refusal('empty'),
+      sends: 2,
+      thinking: ['Count twice.Still thinking.'],
+    },
+  ),
   scenario(
     'split usage',
     'response-errors:D4',

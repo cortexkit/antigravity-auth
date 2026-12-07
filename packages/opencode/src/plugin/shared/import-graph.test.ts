@@ -235,7 +235,11 @@ describe('shared request engine import graph', () => {
         'type RequestSessions',
       ],
       './request.ts': ['type PrepareRequestOptions', 'type RequestWire'],
-      './streaming/invalid-output-resend.ts': ['forwardInvalidOutputResend'],
+      './streaming/invalid-output-resend.ts': [
+        'appendThinkingOnlyResendInstruction',
+        'forwardInvalidOutputResend',
+      ],
+      './streaming/refusal-stream.ts': ['type ResendableInvalidOutput'],
       './refusals.ts': [
         'EngineRefusalError',
         'engineRefusalResponse',

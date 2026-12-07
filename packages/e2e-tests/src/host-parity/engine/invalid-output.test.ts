@@ -13,7 +13,7 @@ const invalid = candidate([{ text: '' }], 'MALFORMED_FUNCTION_CALL')
 const secondText = candidate([{ text: 'Recovered reply.' }], 'STOP')
 const rejected = 'failure:stopped_by_google'
 const instruction =
-  'Your previous attempt ended without a final answer or a tool call. Continue with a final answer for the user or the next tool call.'
+  'Your previous attempt did not produce a final answer or a tool call. Continue with a final answer for the user or the next tool call.'
 
 test('the thinking-only resend instruction cannot induce a host resend', () => {
   expect(instruction).not.toMatch(

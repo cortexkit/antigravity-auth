@@ -3,7 +3,7 @@ import { getResponseCleanup } from '../request-cancellation.ts'
 import { ResendableInvalidOutput } from './refusal-stream.ts'
 
 const answerInstruction = {
-  text: 'Your previous attempt ended without a final answer or a tool call. Continue with a final answer for the user or the next tool call.',
+  text: 'Your previous attempt did not produce a final answer or a tool call. Continue with a final answer for the user or the next tool call.',
 }
 
 type ResendPayload = {

@@ -12,7 +12,7 @@ import {
 } from './request-services-harness.test'
 
 const instruction = {
-  text: 'Your previous attempt ended without a final answer or a tool call. Continue with a final answer for the user or the next tool call.',
+  text: 'Your previous attempt did not produce a final answer or a tool call. Continue with a final answer for the user or the next tool call.',
 }
 const emptyMessage = 'Antigravity finished without any reply text.'
 const neon = modelUrl('gemini-4-neon')
@@ -82,8 +82,19 @@ for (const { name, contents, role, part, separate } of [
       })
       const text = await response.text()
       expect(h.calls).toHaveLength(2)
-      expect(text.match(/First thought\./g)).toEqual(['First thought.'])
-      expect(text.match(/Recovered answer\./g)).toEqual(['Recovered answer.'])
+      const parts = text
+        .split('\n')
+        .filter((line) => line.startsWith('data: '))
+        .flatMap(
+          (line) =>
+            JSON.parse(line.slice(6)).candidates[0]?.content?.parts ?? [],
+        )
+      expect(
+        parts.filter((part) => part.thought).map((part) => part.text),
+      ).toEqual(['First thought.'])
+      expect(
+        parts.filter((part) => !part.thought).map((part) => part.text),
+      ).toEqual(['Recovered answer.'])
 
       const first = String(h.calls[0]?.init?.body)
       const retry = String(h.calls[1]?.init?.body)
