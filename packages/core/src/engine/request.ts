@@ -37,6 +37,7 @@ import {
   isClaudeModel,
   isClaudeThinkingModel,
   isGemini3Model,
+  isGeminiModel,
   resolveAntigravityModel,
   type ThinkingTier,
 } from '../transform/index.ts'
@@ -2587,6 +2588,7 @@ async function transformAntigravityResponseIn(
         log: (diagnostic) => wire.logger.debug(redactDiagnostic(diagnostic)),
         transformLine,
         allowEmpty: allowThinkingOnly,
+        resendThinkingOnly: !!effectiveModel && isGeminiModel(effectiveModel),
         onUsage(usage) {
           if (!effectiveModel) return
           const count = (key: string) =>

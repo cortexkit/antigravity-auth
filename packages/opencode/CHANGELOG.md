@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When a Gemini model ends a step with thinking only and no answer or tool call, the plugin sends that request once more with a short instruction to answer, instead of ending the session with 'Antigravity finished without any reply text'. If the second attempt also ends empty, the error is reported as before (#132).
+
 ## [3.2.13] - 2026-12-05
 
 - OpenCode 2 vault mode saves account changes that don't come from a request, such as a cleared rate limit, about a second after they happen instead of at the next request or at shutdown. An in-place plugin reload no longer reports a failed cleanup because such a change was still waiting (#131).

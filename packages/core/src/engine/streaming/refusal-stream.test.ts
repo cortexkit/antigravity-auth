@@ -96,3 +96,17 @@ it('reports an incomplete reply instead of a deadline when the stream stalls aft
   expect(decoder.decode(first.value)).toBe(partialText)
   await expect(reader.read()).rejects.toMatchObject({ id: 'incomplete' })
 })
+
+it('keeps a thinking-only STOP when a caller allows an empty reply', async () => {
+  const source = new Response(
+    'data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"Thinking."}]},"finishReason":"STOP"}]}\n\n',
+  )
+  const body = enforceStreamRefusals(source.body!, {
+    log: () => {},
+    allowEmpty: true,
+    resendThinkingOnly: true,
+  })
+  const text = await new Response(body).text()
+  expect(text).toContain('Thinking.')
+  expect(text).toContain('"finishReason":"STOP"')
+})

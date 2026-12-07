@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When a Gemini model ends a step with thinking only and no answer or tool call, the plugin sends that request once more with a short instruction to answer, instead of ending the session with 'Antigravity finished without any reply text'. If the second attempt also ends empty, the error is reported as before (#132).
+
 ## [3.2.13] - 2026-12-05
 
 - Under Thalamus, Pi requests honour the run's output cap from routing, using the lesser of it and Pi's own limit.

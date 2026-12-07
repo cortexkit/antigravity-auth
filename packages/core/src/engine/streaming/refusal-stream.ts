@@ -13,7 +13,10 @@ const invalidOutputCodes = new Set([
 /** A failed attempt whose visible output can still be replaced. */
 export class ResendableInvalidOutput extends EngineRefusalError {
   constructor(finishReason: string) {
-    super('stopped_by_google', { finishReason })
+    super(
+      finishReason === 'STOP' ? 'empty' : 'stopped_by_google',
+      finishReason === 'STOP' ? {} : { finishReason },
+    )
   }
 }
 
@@ -22,12 +25,19 @@ export interface StreamRefusalOptions {
   transformLine?(line: string): string
   onUsage?(usage: Record<string, unknown>): void
   allowEmpty?: boolean
+  resendThinkingOnly?: boolean
 }
 
 /** Forward live content, then settle the first terminal after collecting trailing usage. */
 export function enforceStreamRefusals(
   source: ReadableStream<Uint8Array>,
-  { log, transformLine, onUsage, allowEmpty }: StreamRefusalOptions,
+  {
+    log,
+    transformLine,
+    onUsage,
+    allowEmpty,
+    resendThinkingOnly,
+  }: StreamRefusalOptions,
 ): ReadableStream<Uint8Array> {
   const reader = source.getReader()
   const decoder = new TextDecoder()
@@ -35,6 +45,7 @@ export function enforceStreamRefusals(
   const usage: Record<string, unknown> = {}
   let buffer = ''
   let visible = false
+  let sawThought = false
   let closed = false
   let failure: EngineRefusalError | undefined
   let terminalLine: string | undefined
@@ -102,14 +113,18 @@ export function enforceStreamRefusals(
       if (!candidate) delete frame.candidates
       else frame.candidates = [candidate]
     }
-    if (Array.isArray(candidate?.content?.parts))
-      visible ||= candidate.content.parts.some(
+    const parts = candidate?.content?.parts
+    if (Array.isArray(parts)) {
+      visible ||= parts.some(
         (part: any) =>
           part?.functionCall ||
           (!part?.thought &&
             typeof part?.text === 'string' &&
             part.text.length > 0),
       )
+      if (resendThinkingOnly)
+        sawThought ||= parts.some((part) => part?.thought === true)
+    }
     if (typeof reason === 'string' && reason) {
       startDrain()
       if (reason === 'CONTINUATION') {
@@ -132,7 +147,9 @@ export function enforceStreamRefusals(
               })
         delete candidate.finishReason
       } else if (reason === 'STOP' && !visible && !allowEmpty) {
-        failure = new EngineRefusalError('empty')
+        failure = sawThought
+          ? new ResendableInvalidOutput(reason)
+          : new EngineRefusalError('empty')
         delete candidate.finishReason
       } else {
         const { content, index, ...terminalFields } = candidate

@@ -117,7 +117,11 @@ import type {
   RoutingIdentity,
   RoutingRefusal,
 } from './routing-port.ts'
-import { forwardInvalidOutputResend } from './streaming/invalid-output-resend.ts'
+import {
+  appendThinkingOnlyResendInstruction,
+  forwardInvalidOutputResend,
+} from './streaming/invalid-output-resend.ts'
+import type { ResendableInvalidOutput } from './streaming/refusal-stream.ts'
 import { VaultBillingAttempt } from './vault-billing.ts'
 import {
   observeVaultServed,
@@ -1274,7 +1278,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
     deadline: PreResponseDeadline,
     waitPolicy: RequestCompletion,
     waits: RoutingWaits,
-  ): AsyncGenerator<Response, Response, true> {
+  ): AsyncGenerator<Response, Response, ResendableInvalidOutput | undefined> {
     const assertAdmission = async (): Promise<void> => {
       await deadline.wait(() => deps.assertAdmission?.(deadline.signal))
     }
@@ -4265,9 +4269,23 @@ export function createRequestExecutor<A extends RequestAccountRow>(
             ) {
               // The body may ask for one more send, using this selection and
               // the serialized envelope rather than preparing new metadata.
-              yield reply
+              const refusal = yield reply
               deadline.resume()
-              invalidOutputResend = { prepared, admission: sendAdmission }
+              let resendPrepared = prepared
+              if (refusal?.id === 'empty') {
+                const body = appendThinkingOnlyResendInstruction(
+                  prepared.init.body,
+                )
+                if (body === undefined) throw refusal
+                resendPrepared = {
+                  ...prepared,
+                  init: { ...prepared.init, body },
+                }
+              }
+              invalidOutputResend = {
+                prepared: resendPrepared,
+                admission: sendAdmission,
+              }
               await assertAdmission()
               retainedMainAttemptFailure = null
               i -= 1
@@ -4524,17 +4542,17 @@ export function createRequestExecutor<A extends RequestAccountRow>(
       // A late pull runs in the HTTP/stream consumer's context, not the
       // adapter's admission context that originally selected the account.
       const runInRequest = AsyncLocalStorage.snapshot()
-      const advance = () =>
+      const advance = (refusal?: ResendableInvalidOutput) =>
         runInRequest(() =>
-          deadline.wait(() => attempts.next(true)).finally(waits.finish),
+          deadline.wait(() => attempts.next(refusal)).finally(waits.finish),
         )
       const pending = advance()
         .then(({ value, done }) => {
           if (done) return value
-          return forwardInvalidOutputResend(value, async (signal) => {
+          return forwardInvalidOutputResend(value, async (signal, refusal) => {
             try {
               deadline.follow(signal)
-              return (await advance()).value
+              return (await advance(refusal)).value
             } catch (error) {
               if (cancellation.signal.aborted)
                 throw redactFailure(cancellation.signal.reason)
