@@ -529,6 +529,11 @@ test('graph.vault_host_server_library_only', async () => {
   })
   expect(library.files).toContain(host)
   await expect(auditGraph(host)).rejects.toThrow('forbidden TUI source')
+  const helper = join(
+    PACKAGE_ROOT,
+    'src/common-auth-embedded/util/vault-host.js',
+  )
+  await expect(auditGraph(helper)).rejects.toThrow('forbidden TUI source')
   for (const root of TUI_ROOTS) {
     const graph = await auditGraph(join(PACKAGE_ROOT, root.entry))
     expect(graph.files).not.toContain(host)
