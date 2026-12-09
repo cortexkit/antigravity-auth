@@ -13,6 +13,7 @@ import { isRetryableAssistantError as pi152WouldRetry } from './vendor/pi-1.5.2-
 import { isRetryableAssistantError as pi160WouldRetry } from './vendor/pi-1.6.0-retry.ts'
 import { isRetryableAssistantError as pi170WouldRetry } from './vendor/pi-1.7.0-retry.ts'
 import { isRetryableAssistantError as pi180WouldRetry } from './vendor/pi-1.8.0-retry.ts'
+import { isRetryableAssistantError as pi190WouldRetry } from './vendor/pi-1.9.0-retry.ts'
 
 const entries = [
   ['quota_wait_exhausted', 412, 412],
@@ -89,6 +90,7 @@ test('the closed refusal table cannot induce an unintended host resend', async (
     expect(pi160WouldRetry(pi)).toBe(false)
     expect(pi170WouldRetry(pi)).toBe(false)
     expect(pi180WouldRetry(pi)).toBe(false)
+    expect(pi190WouldRetry(pi)).toBe(false)
     const piMessage = {
       ...pi,
       content: [],
@@ -126,6 +128,15 @@ test('the closed refusal table cannot induce an unintended host resend', async (
     engine.engineRefusalResponse('context_overflow', {}, 'openCode2'),
   )
   expect(overflow.compaction).toBe(true)
+})
+
+test('Pi 1.9.0 treats a throttled Google AI Ultra plan limit as final', () => {
+  const limit = {
+    stopReason: 'error',
+    errorMessage: '429: Monthly Google AI Ultra allowance reached',
+  }
+  expect(pi180WouldRetry(limit)).toBe(true)
+  expect(pi190WouldRetry(limit)).toBe(false)
 })
 
 const marker = '/private/refusal-marker-503 account@example.invalid'

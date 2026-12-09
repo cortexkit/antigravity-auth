@@ -8,6 +8,7 @@ import { isRetryableAssistantError as pi152WouldRetry } from './vendor/pi-1.5.2-
 import { isRetryableAssistantError as pi160WouldRetry } from './vendor/pi-1.6.0-retry.ts'
 import { isRetryableAssistantError as pi170WouldRetry } from './vendor/pi-1.7.0-retry.ts'
 import { isRetryableAssistantError as pi180WouldRetry } from './vendor/pi-1.8.0-retry.ts'
+import { isRetryableAssistantError as pi190WouldRetry } from './vendor/pi-1.9.0-retry.ts'
 
 const invalid = candidate([{ text: '' }], 'MALFORMED_FUNCTION_CALL')
 const secondText = candidate([{ text: 'Recovered reply.' }], 'STOP')
@@ -26,6 +27,7 @@ test('the thinking-only resend instruction cannot induce a host resend', () => {
     pi160WouldRetry,
     pi170WouldRetry,
     pi180WouldRetry,
+    pi190WouldRetry,
   ]) {
     expect(wouldRetry(pi)).toBe(false)
   }
