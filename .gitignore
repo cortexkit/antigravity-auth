@@ -45,7 +45,6 @@ antigravity-debug-*.log
 .alfonso/
 .cortexkit/*
 !.cortexkit/release-notes/
-!.cortexkit/skills/
 !.cortexkit/rules/
 !.cortexkit/WORKER.md
 !.cortexkit/*.jsonc

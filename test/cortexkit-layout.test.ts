@@ -77,7 +77,6 @@ test('allows tracked public folders, WORKER.md and top-level settings', async ()
     'WORKER.md',
     'antigravity-auth.jsonc',
     'release-notes/note.md',
-    'skills/example/skill.md',
     'rules/example.md',
   ]) {
     const file = join(root, '.cortexkit', path)
@@ -87,6 +86,27 @@ test('allows tracked public folders, WORKER.md and top-level settings', async ()
   }
   const result = await check(root)
   expect(result.exitCode, result.stderr).toBe(0)
+})
+
+test('refuses a skill tracked under .cortexkit and keeps .agents/skills trackable', async () => {
+  const root = await fixture()
+  const ignored = await command(
+    root,
+    'git',
+    'check-ignore',
+    '-q',
+    '--no-index',
+    '.agents/skills/example/SKILL.md',
+  )
+  expect(ignored.exitCode).toBe(1)
+
+  const file = join(root, '.cortexkit/skills/example/SKILL.md')
+  mkdirSync(resolve(file, '..'), { recursive: true })
+  writeFileSync(file, 'fixture\n')
+  await git(root, 'add', '-f', file)
+  const result = await check(root)
+  expect(result.exitCode).toBe(1)
+  expect(result.stderr).toContain('.cortexkit/skills/example/SKILL.md')
 })
 
 test('ignores machine-specific settings but not other top-level settings', async () => {
