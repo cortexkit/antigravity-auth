@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.16] - 2026-12-13
 
 - When Google suspends Antigravity access for an account, the plugin now stops choosing that account. It tells routing the account is signed out, so other agents don't pick it, and in local mode it marks the account unusable and moves the request to another account.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.16] - 2026-12-13
 
 - When Google suspends Antigravity access for the account Pi is using, Pi shows the suspension message and stops sending model requests on that account while it remains selected.
 
