@@ -136,6 +136,37 @@ function expectReauthorizationRefusal(response: Response) {
   )
 }
 
+function expectSuspensionRefusal(response: Response) {
+  expect(response.headers.get('retry-after')).toBeNull()
+  return expectFixedRefusal(
+    response,
+    412,
+    'FAILED_PRECONDITION',
+    'Google has suspended Antigravity access for this account. See the antigravity-auth README for details.',
+  )
+}
+
+function suspension403() {
+  return Response.json(
+    {
+      error: {
+        code: 403,
+        status: 'PERMISSION_DENIED',
+        // The structured reason must win over the verification hint in the prose.
+        message:
+          'Account suspended; account verification will not restore access',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+            reason: 'TOS_VIOLATION',
+          },
+        ],
+      },
+    },
+    { status: 403 },
+  )
+}
+
 function expectTransportRefusal(response: Response) {
   return expectFixedRefusal(
     response,
@@ -5656,7 +5687,7 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
     }
   })
 
-  for (const { shape, message, details, suspended } of [
+  for (const { shape, message, details } of [
     {
       shape: 'an unclassified permission denial',
       message: 'The caller does not have permission',
@@ -5665,19 +5696,6 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       shape: 'an untyped suspension reason',
       message: 'TOS_VIOLATION',
       details: [{ reason: 'TOS_VIOLATION' }],
-    },
-    {
-      shape: 'a structured account suspension',
-      // The structured reason must win over a verification hint in the prose.
-      message:
-        'Account suspended; account verification will not restore access',
-      details: [
-        {
-          '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
-          reason: 'TOS_VIOLATION',
-        },
-      ],
-      suspended: true,
     },
   ]) {
     it(`handles a daily 403 with ${shape} without reauthorization or a prod send`, async () => {
@@ -5705,19 +5723,82 @@ describe('createRequestExecutor model unavailable (404 NOT_FOUND)', () => {
       const executor = createRequestExecutor({ ...h.deps, reauthorize })
       try {
         const response = await executor.execute(CLAUDE_URL, CHAT_INIT())
-        if (suspended) {
-          expect(response.headers.get('retry-after')).toBeNull()
-          await expectFixedRefusal(
-            response,
-            412,
-            'FAILED_PRECONDITION',
-            'Google has suspended Antigravity access for this account. See the antigravity-auth README for details.',
-          )
-        } else await expectUpstreamHttpRefusal(response)
+        await expectUpstreamHttpRefusal(response)
         expect(reauthorize).not.toHaveBeenCalled()
         expect(sends(h)).toEqual([[DAILY, 'Bearer access-refresh-0']])
         expectNoPenalty(spies)
         expect(accountState(h.pool)).toEqual(before)
+      } finally {
+        await executor.dispose()
+      }
+    })
+  }
+
+  it('switches after a suspension and keeps the account out of later local requests', async () => {
+    const h = harness({
+      pool: makePool(2),
+      refresh: perAccountRefresh,
+      respond: async (call) =>
+        bearer(call) === 'Bearer access-refresh-0' ? suspension403() : okJson(),
+    })
+    const reauthorize = mock(
+      () => new EngineRefusalError('account_reauthorize'),
+    )
+    const executor = createRequestExecutor({ ...h.deps, reauthorize })
+    try {
+      const first = await executor.execute(CLAUDE_URL, CHAT_INIT())
+      expect(first.status).toBe(200)
+      expect(await first.text()).toContain('hi')
+      expect(h.pool.getAccounts()[0]).toMatchObject({
+        enabled: false,
+        accountIneligible: true,
+        accountIneligibleReason:
+          'Google suspended Antigravity access for this account.',
+      })
+      const next = await executor.execute(
+        CLAUDE_URL,
+        CHAT_INIT(),
+        routingSession('local-suspension-next'),
+      )
+      expect(next.status).toBe(200)
+      expect(await next.text()).toContain('hi')
+      expect(sends(h)).toEqual([
+        [DAILY, 'Bearer access-refresh-0'],
+        [DAILY, 'Bearer access-refresh-1'],
+        [DAILY, 'Bearer access-refresh-1'],
+      ])
+      expect(reauthorize).not.toHaveBeenCalled()
+    } finally {
+      await executor.dispose()
+    }
+  })
+
+  for (const count of [1, 2]) {
+    it(`keeps the fixed refusal without reauthorization when all ${count} local accounts are suspended`, async () => {
+      const h = harness({
+        pool: makePool(count),
+        refresh: perAccountRefresh,
+        config: { max_account_switches: 2 },
+        respond: async () => suspension403(),
+      })
+      const reauthorize = mock(
+        () => new EngineRefusalError('account_reauthorize'),
+      )
+      const executor = createRequestExecutor({ ...h.deps, reauthorize })
+      try {
+        await expectSuspensionRefusal(
+          await executor.execute(CLAUDE_URL, CHAT_INIT()),
+        )
+        await expectSuspensionRefusal(
+          await executor.execute(CLAUDE_URL, CHAT_INIT()),
+        )
+        expect(sends(h)).toEqual(
+          Array.from({ length: count }, (_, i) => [
+            DAILY,
+            `Bearer access-refresh-${i}`,
+          ]),
+        )
+        expect(reauthorize).not.toHaveBeenCalled()
       } finally {
         await executor.dispose()
       }
@@ -10065,6 +10146,122 @@ describe('createRequestExecutor optional vault routing', () => {
         ))
     }
   }
+
+  for (const count of [1, 2]) {
+    it(`routing phase 2: sends signed_out for a suspension with ${count} vault accounts`, async () =>
+      routing(
+        async ({ asks }) => {
+          const h = placementHarness({
+            pool: makePool(count),
+            respond: async (_call, index) =>
+              index === 0 ? suspension403() : okJson(),
+          })
+          const reportCondition = mock(async () => 'reported' as const)
+          const reauthorize = mock(
+            () => new EngineRefusalError('account_reauthorize'),
+          )
+          const executor = createRequestExecutor({
+            ...vaultDeps(h, async (row) => ({
+              ...admission(row),
+              reportCondition,
+            })),
+            reauthorize,
+          })
+          try {
+            const response = await publishResponse((onResponseHandoff) =>
+              executor.execute(NON_STREAM_URL, CHAT_INIT(), {
+                ...session('continue-suspension'),
+                onResponseHandoff,
+              }),
+            )
+            expect(asks.map(([ask]) => ask.mode)).toEqual([
+              undefined,
+              'continue',
+            ])
+            expect(asks[1]?.[0].exhausted).toEqual({
+              account: 'identity-0',
+              credential_id: 'credential-0',
+              limit_window: 'signed_out',
+              observed_at_ms: expect.any(Number),
+            })
+            expect(asks[1]?.[0].candidates?.accounts).toEqual(
+              count === 1 ? [] : [await secondAccountAnswer()],
+            )
+            if (count === 1) {
+              await expectSuspensionRefusal(response)
+              expect(wireBearers(h)).toEqual(['Bearer vault-token-0'])
+            } else {
+              expect(response.status).toBe(200)
+              expect(await response.text()).toContain('hi')
+              expect(wireBearers(h)).toEqual([
+                'Bearer vault-token-0',
+                'Bearer vault-token-1',
+              ])
+            }
+            await new Promise<void>((resolve) => setImmediate(resolve))
+            expect(reportCondition).not.toHaveBeenCalled()
+            expect(reauthorize).not.toHaveBeenCalled()
+          } finally {
+            await executor.dispose()
+          }
+        },
+        async (_ask, attempt) => {
+          if (attempt === 1) return firstAccountAnswer
+          if (count === 2) return secondAccountAnswer()
+          return {
+            refused: {
+              code: 'account_selection_final',
+              routing_code: 'auth_required',
+            },
+          }
+        },
+      ))
+  }
+
+  it('ends the invalid-output resend on a suspension without switching accounts', async () =>
+    routing(
+      async ({ asks }) => {
+        const h = placementHarness({
+          respond: async (_call, index) => {
+            if (index === 0)
+              return new Response(
+                'data: {"response":{"candidates":[{"content":{"parts":[{"text":"thinking","thought":true}]},"finishReason":"STOP"}]}}\n\n',
+                { headers: { 'content-type': 'text/event-stream' } },
+              )
+            return index === 1 ? suspension403() : okJson()
+          },
+        })
+        const reauthorize = mock(
+          () => new EngineRefusalError('account_reauthorize'),
+        )
+        const executor = createRequestExecutor({
+          ...vaultDeps(h, async (row) => admission(row)),
+          reauthorize,
+        })
+        try {
+          const reply = await executor.execute(
+            STREAM_URL,
+            CHAT_INIT(),
+            session('resend-suspension'),
+          )
+          expect(reply.status).toBe(200)
+          await expect(reply.text()).rejects.toMatchObject({
+            id: 'account_suspended',
+            message:
+              'Google has suspended Antigravity access for this account. See the antigravity-auth README for details.',
+          })
+          expect(wireBearers(h)).toEqual([
+            'Bearer vault-token-0',
+            'Bearer vault-token-0',
+          ])
+          expect(asks.map(([ask]) => ask.mode)).toEqual([undefined])
+          expect(reauthorize).not.toHaveBeenCalled()
+        } finally {
+          await executor.dispose()
+        }
+      },
+      async () => firstAccountAnswer,
+    ))
 
   for (const scenario of ['timeout', 'refused', 'hold'] as const) {
     it(`routing phase 2: a continue answer can ${scenario}`, async () =>

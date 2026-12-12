@@ -2716,6 +2716,47 @@ describe('updateUsage', () => {
 })
 
 describe('vault native-slot admission', () => {
+  it('keeps the fixed suspension refusal for a Pi-bound vault account without another send', async () => {
+    const transport = mock(async () =>
+      Response.json(
+        {
+          error: {
+            code: 403,
+            status: 'PERMISSION_DENIED',
+            details: [
+              {
+                '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+                reason: 'TOS_VIOLATION',
+              },
+            ],
+          },
+        },
+        { status: 403 },
+      ),
+    )
+    const engine = createPiRequestEngine({ transport })
+    const stream = createCortexKitAntigravityVaultStream(
+      async () => vaultSelection('synthetic-vault-token', 'synthetic-project'),
+      'synthetic-placeholder',
+      undefined,
+      engine,
+    )
+    try {
+      for (let turn = 0; turn < 2; turn++) {
+        const result = await stream(fakeModel(), userContext(), {
+          apiKey: 'synthetic-placeholder',
+        }).result()
+        expect(result.stopReason).toBe('error')
+        expect(result.errorMessage).toBe(
+          'Google has suspended Antigravity access for this account. See the antigravity-auth README for details.',
+        )
+      }
+      expect(transport).toHaveBeenCalledTimes(1)
+    } finally {
+      await engine.dispose()
+    }
+  })
+
   it.each([
     undefined,
     'synthetic-local-oauth-access',
