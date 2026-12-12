@@ -358,8 +358,9 @@ export function isRetiredAgyModel(model: string): boolean {
 }
 
 // Google has been measured to return at most 65,536 tokens for Hydrogen and
-// Carbon, and no Neon reply has exceeded that. The official agy CLI requests
-// 262,144 tokens, which remains the default in the native wire configuration.
+// Carbon, and no Neon reply has exceeded that. Google's Antigravity CLI (agy)
+// requests 262,144 tokens, which remains the default in the native wire
+// configuration.
 const GEMINI_4_DECLARED_OUTPUT_LIMIT = 65536
 
 const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
