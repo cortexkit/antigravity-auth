@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When Google suspends Antigravity access for an account, the plugin now stops choosing that account. It tells routing the account is signed out, so other agents don't pick it, and in local mode it marks the account unusable and moves the request to another account.
+
 ## [3.2.15] - 2026-12-12
 
 - Gemini 4 Neon, Hydrogen and Carbon now declare a 65,536-token output limit, the most Google returns, instead of 262,144. Hosts and tools that keep room in the context window for the declared output no longer set aside 262,144 tokens of a Neon chat. Requests without an explicit output cap still ask Google for 262,144 tokens, as Google's Antigravity CLI does.

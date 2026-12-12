@@ -146,6 +146,8 @@ const ROUTING_ASK_DEADLINE_MS = 2000
 
 const REFUSAL_BODY_TIMEOUT_MS = 2_000
 const REFUSAL_BODY_MAX_BYTES = 64 * 1024
+const ACCOUNT_SUSPENDED_REASON =
+  'Google suspended Antigravity access for this account.'
 
 // Replay only a complete body so response processing and debug logging never
 // reread a stalled or oversized upstream stream. Keep the real status and retry
@@ -251,6 +253,7 @@ export interface RequestAccountRow {
   readonly email?: string
   readonly enabled?: boolean
   readonly accountIneligible?: boolean
+  readonly accountIneligibleReason?: string
   readonly verificationRequired?: boolean
   readonly coolingDownUntil?: number
   readonly fingerprint?: Fingerprint
@@ -1439,7 +1442,17 @@ export function createRequestExecutor<A extends RequestAccountRow>(
     // an exhausted budget in another request must not refill this one.
     let emptyResponseAttempts = 0
 
+    const suspensionRefusal = () => engineRefusalResponse('account_suspended')
+    const hasSuspendedAccount = () =>
+      accountManager
+        .getAccounts()
+        .some(
+          (row) =>
+            row.accountIneligible &&
+            row.accountIneligibleReason === ACCOUNT_SUSPENDED_REASON,
+        )
     if (accountManager.getAccountCount() === 0) {
+      if (hasSuspendedAccount()) return suspensionRefusal()
       // Surface a real 401 with the Google error envelope instead of a
       // 200 SSE body — OpenCode's HTTP layer treats 200 as success and
       // would otherwise swallow the misconfiguration silently.
@@ -1504,6 +1517,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
 
     let retainedMainAttemptFailure: RetainedMainAttemptFailure | null = null
     let lastError: Error | null = null
+    let sawSuspension = false
     const retainMainTransportFailure = (error: unknown) => {
       retainedMainAttemptFailure = {
         kind: 'transport',
@@ -1513,6 +1527,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
     const terminalMainAttemptFailure = async (
       fallbackMessage: string,
     ): Promise<Response> => {
+      if (sawSuspension) return suspensionRefusal()
       const failure = retainedMainAttemptFailure
       if (failure?.kind === 'http') {
         const context = failure.context
@@ -1648,16 +1663,19 @@ export function createRequestExecutor<A extends RequestAccountRow>(
     let routingPlacementConsidered = false
     let routedCandidate: RoutingCandidate | undefined
     let continueRouting: RoutingExhaustion | undefined
+    let continueSuspension = false
     let continueOnlyLogin = false
     const refusedRoutes = new Map<string, RoutingExhaustion>()
     let routingTitle = false
     let routingWaitMs = 0
 
     const failedRoutedPick = () =>
-      createNativeGoogleErrorResponse({
-        status: 412,
-        reason: 'routing_refused',
-      })
+      sawSuspension
+        ? suspensionRefusal()
+        : createNativeGoogleErrorResponse({
+            status: 412,
+            reason: 'routing_refused',
+          })
 
     const routingWaitRemainingMs = () =>
       Math.min(
@@ -1744,12 +1762,18 @@ export function createRequestExecutor<A extends RequestAccountRow>(
       const choice = routedCandidate
       routedCandidate = undefined
       const exhausted = continueRouting
+      const continuingSuspension = continueSuspension
+      // Report the refused credential even when the turn cannot switch again.
+      const reportOnlySuspension =
+        continuingSuspension && accountSwitchCount > maxAccountSwitches
       const onlyLoginContinuation = continueOnlyLogin
       continueRouting = undefined
+      continueSuspension = false
       continueOnlyLogin = false
       if (exhausted) refusedRoutes.set(routingIdentityKey(exhausted), exhausted)
       const accountCount = accountManager.getAccountCount()
       if (accountCount === 0 && !onlyLoginContinuation) {
+        if (sawSuspension || hasSuspendedAccount()) return suspensionRefusal()
         if (choice) return failedRoutedPick()
         // Mirror the no-account short-circuit inside the retry loop so callers
         // that race with account removal still get a proper 401 instead of a
@@ -2034,6 +2058,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
         const holdCandidate =
           exhausted?.limitWindow !== 'signed_out' && currentKey
         const candidates = roster.flatMap((row) => {
+          if (reportOnlySuspension) return []
           const eligible = isRoutingCandidate(row)
           if (!eligible && (!holdCandidate || !isHardEligible(row))) return []
           const candidate = { ...vaultCredentials.routingCandidate!(row) }
@@ -2109,6 +2134,11 @@ export function createRequestExecutor<A extends RequestAccountRow>(
           }
           const answer = await ask()
           checkAborted()
+          if (
+            continuingSuspension &&
+            (candidates.length === 0 || (answer && 'refused' in answer))
+          )
+            return suspensionRefusal()
           if (answer && 'refused' in answer) {
             const { code, routingCode } = answer.refused
             // Other refusals keep the provisional local pin a first
@@ -2174,6 +2204,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
           }
         }
       }
+      if (reportOnlySuspension) return suspensionRefusal()
       // A first placement picks locally only now, after routing gave no answer
       // without a selection wait, so an account wait leaves the session
       // without a pin and its next turn asks routing again.
@@ -2227,6 +2258,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
         )
 
         if (eligibleCandidateIndexes.size === 0) {
+          if (sawSuspension || hasSuspendedAccount()) return suspensionRefusal()
           if (
             deps.reauthorize &&
             accountManager
@@ -3880,9 +3912,14 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                       .catch(() => ''),
                   )
               const forbidden = googleForbiddenRefusal(errorBodyText)
+              const suspended = forbidden === 'account_suspended'
+              if (suspended && invalidOutputResend) {
+                void response.body?.cancel().catch(() => {})
+                return suspensionRefusal()
+              }
               const extracted =
                 errorBodyText === undefined ||
-                forbidden === 'account_suspended' ||
+                suspended ||
                 // The one resend is final; provider prose alone cannot turn
                 // its refusal into an account reauthorization.
                 (invalidOutputResend && forbidden === 'upstream_http')
@@ -3910,10 +3947,12 @@ export function createRequestExecutor<A extends RequestAccountRow>(
               if (
                 routedPlacement &&
                 routedIdentity &&
-                (extracted?.accountIneligible || extracted?.validationRequired)
+                (suspended ||
+                  extracted?.accountIneligible ||
+                  extracted?.validationRequired)
               ) {
                 // A signed-out observation lets routing move the session without
-                // treating a temporary access refusal as an invalid credential.
+                // treating the access refusal as an invalid credential.
                 const { accountId, credentialId } = routedIdentity
                 continueRouting = {
                   accountId,
@@ -3921,6 +3960,20 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                   limitWindow: 'signed_out',
                   observedAtMs: receivedAtMs,
                 }
+                continueSuspension = suspended
+              }
+
+              if (suspended) {
+                accountManager.markAccountIneligible(
+                  account.index,
+                  ACCOUNT_SUSPENDED_REASON,
+                )
+                trackers.health.recordFailure(account.index)
+                void response.body?.cancel().catch(() => {})
+                sawSuspension = true
+                shouldSwitchAccount = true
+                // Do not write a vault condition: neither verification nor ineligibility describes a suspension.
+                break
               }
 
               if (extracted?.accountIneligible) {
@@ -4423,6 +4476,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
         accountSwitchCount++
 
         if (accountSwitchCount > maxAccountSwitches) {
+          if (continueSuspension) continue
           pushDebug(
             `account-switch-cap: exceeded max_account_switches=${maxAccountSwitches}, giving up`,
           )

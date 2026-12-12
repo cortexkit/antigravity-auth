@@ -10,6 +10,7 @@ import type {
 
 export interface PiRequestRow extends RequestAccountRow {
   accountIneligible?: boolean
+  accountIneligibleReason?: string
   verificationRequired?: boolean
   coolingDownUntil?: number
   lastFailureTime?: number
@@ -115,7 +116,11 @@ export function createPiRequestPool(
         Date.now() + wait,
       )
     },
-    markAccountIneligible: () => (row.accountIneligible = true),
+    markAccountIneligible: (_index, reason) => {
+      row.accountIneligible = true
+      row.accountIneligibleReason = reason
+      return true
+    },
     markAccountVerificationRequired: () => (row.verificationRequired = true),
     shouldShowAccountToast: (_index, interval = 0) =>
       Date.now() - lastToast >= interval,

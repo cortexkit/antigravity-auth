@@ -10147,12 +10147,18 @@ describe('createRequestExecutor optional vault routing', () => {
     }
   }
 
-  for (const count of [1, 2]) {
-    it(`routing phase 2: sends signed_out for a suspension with ${count} vault accounts`, async () =>
+  for (const { count, maxSwitches } of [
+    { count: 1, maxSwitches: 1 },
+    { count: 2, maxSwitches: 1 },
+    { count: 2, maxSwitches: 0 },
+  ]) {
+    const hasReplacement = count > 1 && maxSwitches > 0
+    it(`routing phase 2: sends signed_out for a suspension with ${count} vault accounts and ${maxSwitches} switches allowed`, async () =>
       routing(
         async ({ asks }) => {
           const h = placementHarness({
             pool: makePool(count),
+            config: { max_account_switches: maxSwitches },
             respond: async (_call, index) =>
               index === 0 ? suspension403() : okJson(),
           })
@@ -10185,9 +10191,9 @@ describe('createRequestExecutor optional vault routing', () => {
               observed_at_ms: expect.any(Number),
             })
             expect(asks[1]?.[0].candidates?.accounts).toEqual(
-              count === 1 ? [] : [await secondAccountAnswer()],
+              hasReplacement ? [await secondAccountAnswer()] : [],
             )
-            if (count === 1) {
+            if (!hasReplacement) {
               await expectSuspensionRefusal(response)
               expect(wireBearers(h)).toEqual(['Bearer vault-token-0'])
             } else {
@@ -10207,7 +10213,7 @@ describe('createRequestExecutor optional vault routing', () => {
         },
         async (_ask, attempt) => {
           if (attempt === 1) return firstAccountAnswer
-          if (count === 2) return secondAccountAnswer()
+          if (hasReplacement) return secondAccountAnswer()
           return {
             refused: {
               code: 'account_selection_final',
