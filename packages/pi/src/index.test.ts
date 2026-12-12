@@ -298,7 +298,7 @@ describe('Pi Antigravity model catalog', () => {
   it.each([
     ['Hydrogen', 1048576],
     ['Neon', 524288],
-  ] as const)('publishes %s with reasoning and the native output limit', async (family, contextWindow) => {
+  ] as const)('publishes %s with reasoning and the declared output limit', async (family, contextWindow) => {
     const registerProvider = mock()
     await cortexKitPiAntigravityAuth({
       registerProvider,
@@ -315,11 +315,11 @@ describe('Pi Antigravity model catalog', () => {
       name: `Gemini 4 ${family} (Antigravity)`,
       reasoning: true,
       contextWindow,
-      maxTokens: 262144,
+      maxTokens: 65536,
     })
   })
 
-  it('publishes Carbon with reasoning and the native output limit', async () => {
+  it('publishes Carbon with reasoning and the declared output limit', async () => {
     const registerProvider = mock()
     await cortexKitPiAntigravityAuth({
       registerProvider,
@@ -334,7 +334,7 @@ describe('Pi Antigravity model catalog', () => {
       name: 'Gemini 4 Carbon (Antigravity)',
       reasoning: true,
       contextWindow: 1048576,
-      maxTokens: 262144,
+      maxTokens: 65536,
     })
   })
 

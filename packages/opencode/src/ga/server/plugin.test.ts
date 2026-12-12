@@ -2302,7 +2302,7 @@ describe('model registration', () => {
     const id = `antigravity-gemini-4-${family.toLowerCase()}`
     expect(catalog.get(id)).toMatchObject({
       name: `Gemini 4 ${family} (Antigravity)`,
-      limit: { context, output: 262144 },
+      limit: { context, output: 65536 },
     })
     expect(
       catalog.get(id)?.variants.map((variant) => String(variant.id)),
@@ -2313,7 +2313,7 @@ describe('model registration', () => {
     expect(catalog.get('antigravity-gemini-4-carbon')).toMatchObject({
       name: 'Gemini 4 Carbon (Antigravity)',
       variants: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }],
-      limit: { context: 1048576, output: 262144 },
+      limit: { context: 1048576, output: 65536 },
     })
   })
 

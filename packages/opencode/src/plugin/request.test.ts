@@ -22,6 +22,7 @@ import {
 } from './agy-request-metadata'
 import * as config from './config'
 import { DEFAULT_CONFIG } from './config'
+import { getOpencode1ModelDefinitions } from './config/models'
 import {
   closeDebugLog,
   initializeDebug,
@@ -1998,6 +1999,26 @@ describe('request.ts', () => {
         maxOutputTokens: 262144,
         thinkingConfig: { includeThoughts: true, thinkingLevel: 'HIGH' },
       })
+    })
+
+    it('keeps the default Neon Google output cap independent of the declared limit', () => {
+      const model = 'antigravity-gemini-4-neon'
+      const declared = getOpencode1ModelDefinitions()[model]
+      const result = prepareAntigravityRequest(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
+          }),
+        },
+        mockAccessToken,
+        mockProjectId,
+        undefined,
+      )
+      const body = JSON.parse(String(result.init.body))
+      expect(body.request.generationConfig.maxOutputTokens).toBe(262144)
+      expect(declared?.limit.output).toBe(65536)
     })
 
     it('sends Neon with the captured generation config for every wrapped and unwrapped effort', () => {

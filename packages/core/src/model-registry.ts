@@ -357,6 +357,11 @@ export function isRetiredAgyModel(model: string): boolean {
   )
 }
 
+// Google has been measured to return at most 65,536 tokens for Hydrogen and
+// Carbon, and no Neon reply has exceeded that. The official agy CLI requests
+// 262,144 tokens, which remains the default in the native wire configuration.
+const GEMINI_4_DECLARED_OUTPUT_LIMIT = 65536
+
 const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
   'antigravity-gemini-4-neon': defineModel('antigravity-gemini-4-neon', {
     name: 'Gemini 4 Neon (Antigravity)',
@@ -365,7 +370,7 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
     // Antigravity app compacts Neon chats at 512,000 tokens, although the
     // server model list reports 1,048,576. Hosts compact on this number, so
     // it follows the documented window (issue #123).
-    limit: { context: 524288, output: 262144 },
+    limit: { context: 524288, output: GEMINI_4_DECLARED_OUTPUT_LIMIT },
     modalities: DEFAULT_MODALITIES,
     variants: {
       low: { thinkingLevel: 'low' },
@@ -379,7 +384,7 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
     {
       name: 'Gemini 4 Hydrogen (Antigravity)',
       reasoning: true,
-      limit: { context: 1048576, output: 262144 },
+      limit: { context: 1048576, output: GEMINI_4_DECLARED_OUTPUT_LIMIT },
       modalities: DEFAULT_MODALITIES,
       variants: {
         low: { thinkingLevel: 'low' },
@@ -392,7 +397,7 @@ const ALL_MODEL_DEFINITIONS: OpencodeModelDefinitions = {
   'antigravity-gemini-4-carbon': defineModel('antigravity-gemini-4-carbon', {
     name: 'Gemini 4 Carbon (Antigravity)',
     reasoning: true,
-    limit: { context: 1048576, output: 262144 },
+    limit: { context: 1048576, output: GEMINI_4_DECLARED_OUTPUT_LIMIT },
     modalities: DEFAULT_MODALITIES,
     variants: {
       low: { thinkingLevel: 'low' },

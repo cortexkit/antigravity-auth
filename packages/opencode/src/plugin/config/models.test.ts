@@ -12,10 +12,10 @@ const getModel = (name: string) => {
 }
 
 describe('OPENCODE_MODEL_DEFINITIONS', () => {
-  it('includes Carbon with the native output limit and three variants', () => {
+  it('includes Carbon with the declared output limit and three variants', () => {
     expect(getModel('antigravity-gemini-4-carbon')).toMatchObject({
       name: 'Gemini 4 Carbon (Antigravity)',
-      limit: { context: 1048576, output: 262144 },
+      limit: { context: 1048576, output: 65536 },
       variants: {
         low: { thinkingLevel: 'low' },
         medium: { thinkingLevel: 'medium' },

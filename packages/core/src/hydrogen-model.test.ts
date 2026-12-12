@@ -82,7 +82,7 @@ describe('Gemini 4 Hydrogen', () => {
     expect(model).toMatchObject({
       name: 'Gemini 4 Hydrogen (Antigravity)',
       reasoning: true,
-      limit: { context: 1048576, output: 262144 },
+      limit: { context: 1048576, output: 65536 },
     })
     expect(model?.variants).toEqual({
       low: { thinkingLevel: 'low' },

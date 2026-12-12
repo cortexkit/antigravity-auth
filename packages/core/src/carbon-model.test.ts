@@ -79,7 +79,7 @@ describe('Gemini 4 Carbon', () => {
     ).toMatchObject({
       name: 'Gemini 4 Carbon (Antigravity)',
       reasoning: true,
-      limit: { context: 1048576, output: 262144 },
+      limit: { context: 1048576, output: 65536 },
       variants: {
         low: { thinkingLevel: 'low' },
         medium: { thinkingLevel: 'medium' },
