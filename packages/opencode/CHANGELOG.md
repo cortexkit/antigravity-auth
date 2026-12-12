@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [3.2.15] - 2026-12-12
 
 - Gemini 4 Neon, Hydrogen and Carbon now declare a 65,536-token output limit, the most Google returns, instead of 262,144. Hosts and tools that keep room in the context window for the declared output no longer set aside 262,144 tokens of a Neon chat. Requests without an explicit output cap still ask Google for 262,144 tokens, as Google's Antigravity CLI does.
 
