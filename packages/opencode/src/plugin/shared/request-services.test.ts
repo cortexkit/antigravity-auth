@@ -159,6 +159,7 @@ function suspension403() {
           {
             '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
             reason: 'TOS_VIOLATION',
+            metadata: { validation_url: 'https://accounts.google.com/verify' },
           },
         ],
       },
@@ -5091,6 +5092,53 @@ describe('vault login condition bookkeeping', () => {
       }
     })
   }
+
+  it('reports a vault suspension once on the served receipt without an action URL', async () => {
+    const h = fixture({
+      responses: [suspension403()],
+      report: async () => 'reported',
+      clear: async () => 'reported',
+    })
+    try {
+      const reply = await publishResponse((onResponseHandoff) =>
+        h.executor.execute(NON_STREAM_URL, CHAT_INIT(), { onResponseHandoff }),
+      )
+      await expectSuspensionRefusal(reply)
+      await afterBookkeeping()
+      expect(wireBearers(h.h)).toEqual(['Bearer vault-token-0'])
+      expect(h.reports).toHaveLength(1)
+      expect(h.reports[0]?.admission).toBe(h.issued[0])
+      expect(h.reports[0]?.input).toStrictEqual({
+        reason: 'provider_suspended',
+        providerStatus: 403,
+      })
+      expect(h.clears).toEqual([])
+    } finally {
+      await h.executor.dispose()
+    }
+  })
+
+  it('does not write a vault condition for a local suspension', async () => {
+    const h = fixture({
+      responses: [suspension403()],
+      local: true,
+      report: async () => 'reported',
+      clear: async () => 'reported',
+    })
+    try {
+      const reply = await publishResponse((onResponseHandoff) =>
+        h.executor.execute(NON_STREAM_URL, CHAT_INIT(), { onResponseHandoff }),
+      )
+      await expectSuspensionRefusal(reply)
+      await afterBookkeeping()
+      expect(h.h.calls).toHaveLength(1)
+      expect(h.admit).not.toHaveBeenCalled()
+      expect(h.reports).toEqual([])
+      expect(h.clears).toEqual([])
+    } finally {
+      await h.executor.dispose()
+    }
+  })
 
   it('does not write a vault condition for a local verification refusal', async () => {
     const h = fixture({
@@ -10205,7 +10253,11 @@ describe('createRequestExecutor optional vault routing', () => {
               ])
             }
             await new Promise<void>((resolve) => setImmediate(resolve))
-            expect(reportCondition).not.toHaveBeenCalled()
+            expect(reportCondition).toHaveBeenCalledTimes(1)
+            expect(reportCondition).toHaveBeenCalledWith({
+              reason: 'provider_suspended',
+              providerStatus: 403,
+            })
             expect(reauthorize).not.toHaveBeenCalled()
           } finally {
             await executor.dispose()

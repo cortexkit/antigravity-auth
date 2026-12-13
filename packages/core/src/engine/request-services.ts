@@ -3935,7 +3935,10 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                   (credentials.boundRoute && !routing.hasAccessor())
                 )
                   return
-                const actionUrl = extracted?.structuredVerifyUrl
+                const actionUrl =
+                  reason === 'provider_suspended'
+                    ? undefined
+                    : extracted?.structuredVerifyUrl
                 waitPolicy.vaultConditions.push(() =>
                   served.reportCondition?.({
                     reason,
@@ -3972,7 +3975,7 @@ export function createRequestExecutor<A extends RequestAccountRow>(
                 void response.body?.cancel().catch(() => {})
                 sawSuspension = true
                 shouldSwitchAccount = true
-                // Do not write a vault condition: neither verification nor ineligibility describes a suspension.
+                reportCondition('provider_suspended')
                 break
               }
 

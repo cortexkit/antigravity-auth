@@ -2716,7 +2716,10 @@ describe('updateUsage', () => {
 })
 
 describe('vault native-slot admission', () => {
-  it('keeps the fixed suspension refusal for a Pi-bound vault account without another send', async () => {
+  it.each([
+    ['with a routing accessor', true],
+    ['without a routing accessor', false],
+  ] as const)('reports a Pi-bound vault suspension only with routing (%s)', async (_label, withAccessor) => {
     const transport = mock(async () =>
       Response.json(
         {
@@ -2735,13 +2738,35 @@ describe('vault native-slot admission', () => {
       ),
     )
     const engine = createPiRequestEngine({ transport })
+    const reportCondition = mock(
+      async (
+        ..._args: Parameters<
+          NonNullable<PiVaultSelection['first']['reportCondition']>
+        >
+      ) => 'reported' as const,
+    )
+    const selection = vaultSelection(
+      'synthetic-vault-token',
+      'synthetic-project',
+    )
+    selection.first.reportCondition = reportCondition
     const stream = createCortexKitAntigravityVaultStream(
-      async () => vaultSelection('synthetic-vault-token', 'synthetic-project'),
+      async () => selection,
       'synthetic-placeholder',
       undefined,
       engine,
     )
+    const routingKey = Symbol.for('cortexkit.routing')
+    const previous = Object.getOwnPropertyDescriptor(globalThis, routingKey)
     try {
+      if (withAccessor) {
+        Object.defineProperty(globalThis, routingKey, {
+          configurable: true,
+          value: () => ({}),
+        })
+      } else {
+        Reflect.deleteProperty(globalThis, routingKey)
+      }
       for (let turn = 0; turn < 2; turn++) {
         const result = await stream(fakeModel(), userContext(), {
           apiKey: 'synthetic-placeholder',
@@ -2752,7 +2777,15 @@ describe('vault native-slot admission', () => {
         )
       }
       expect(transport).toHaveBeenCalledTimes(1)
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      expect(reportCondition.mock.calls).toStrictEqual(
+        withAccessor
+          ? [[{ reason: 'provider_suspended', providerStatus: 403 }]]
+          : [],
+      )
     } finally {
+      if (previous) Object.defineProperty(globalThis, routingKey, previous)
+      else Reflect.deleteProperty(globalThis, routingKey)
       await engine.dispose()
     }
   })

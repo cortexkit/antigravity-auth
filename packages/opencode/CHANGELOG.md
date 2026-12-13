@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When Google suspends Antigravity access for a vault account, the plugin now marks that login as suspended in the CortexKit vault, so the vault shows it and every runner skips it until the suspension is lifted.
 - When run under CortexKit, which sets `CORTEXKIT_MODEL_FACTS`, the plugin takes model names, context and output limits and effort levels from the CortexKit Model Catalog for the models it serves, on OpenCode 2 and Pi. Without it, nothing changes.
 
 ## [3.2.16] - 2026-12-13
