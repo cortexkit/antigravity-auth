@@ -25,7 +25,7 @@ import {
   type exchangeAntigravity,
   type FetchAvailableModelsOptions,
   fetchWithAgyCliTransport,
-  getPublicModelDefinitions,
+  getHostedPublicModelDefinitions,
   HostRefusalError,
   hostFailure,
   isRetiredAgyModel,
@@ -1976,10 +1976,9 @@ export function toGaModelInfo(
 /** The host records for every public catalog model, keyed by model id. */
 export function gaCatalogModels(): ReadonlyMap<string, Model.Info> {
   return new Map(
-    Object.entries(getPublicModelDefinitions()).map(([id, definition]) => [
-      id,
-      toGaModelInfo(id, definition),
-    ]),
+    Object.entries(getHostedPublicModelDefinitions()).map(
+      ([id, definition]) => [id, toGaModelInfo(id, definition)],
+    ),
   )
 }
 

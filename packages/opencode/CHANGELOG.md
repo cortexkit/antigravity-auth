@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When run under CortexKit, which sets `CORTEXKIT_MODEL_FACTS`, the plugin takes model names, context and output limits and effort levels from the CortexKit Model Catalog for the models it serves, on OpenCode 2 and Pi. Without it, nothing changes.
+
 ## [3.2.16] - 2026-12-13
 
 - When Google suspends Antigravity access for an account, the plugin now stops choosing that account. It tells routing the account is signed out, so other agents don't pick it, and in local mode it marks the account unusable and moves the request to another account.

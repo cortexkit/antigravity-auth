@@ -30,6 +30,7 @@ export * from './auth.ts'
 export * from './auth-types.ts'
 export * from './common-auth-runtime.ts'
 export * from './constants.ts'
+export { getHostedPublicModelDefinitions } from './cortexkit-model-facts.ts'
 export {
   maskSensitiveIdentifier,
   preserveResponseMetadata,

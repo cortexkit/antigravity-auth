@@ -5,7 +5,7 @@ import {
   createLogger,
   createOAuthCallbackValidator,
   exchangeAntigravity,
-  getPublicModelDefinitions,
+  getHostedPublicModelDefinitions,
   hostFailure,
   loadCommonAuthPiSlot,
   redactCredentialText,
@@ -126,7 +126,7 @@ async function refreshAntigravityCredentials(
 }
 
 function publicModels(): NonNullable<ProviderConfig['models']> {
-  return Object.values(getPublicModelDefinitions()).map((model) => {
+  return Object.values(getHostedPublicModelDefinitions()).map((model) => {
     // Pi otherwise offers generic levels, even for a fixed-tier model.
     const thinkingLevelMap: ThinkingLevelMap = {
       off: null,

@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  getPublicModelDefinitions,
   loadCommonAuthClaustrum,
   loadCommonAuthFs,
   loadCommonAuthPiSlot,
@@ -22,6 +23,7 @@ import {
   retryHintPath,
 } from '../../../test/support/host-file-errors.test.ts'
 import { withVaultHost } from '../../../test/support/vault-host.ts'
+import modelFactsFixture from '../../core/src/__fixtures__/cortexkit-model-facts.json'
 import { expectNoOpenCodeRetryHints } from '../../opencode/src/plugin/__fixtures__/opencode-retry-hints.test.ts'
 
 import cortexKitPiAntigravityAuth, {
@@ -294,6 +296,115 @@ describe('Pi vault session shutdown', () => {
 })
 
 describe('Pi Antigravity model catalog', () => {
+  it('overlays hosted Pi model records and leaves standalone records byte-identical', async () => {
+    const fixture = await recoveryFixture()
+    const previous = process.env.CORTEXKIT_MODEL_FACTS
+    async function registeredModels() {
+      let config: ProviderConfig | undefined
+      let shutdown: (() => Promise<void>) | undefined
+      try {
+        await registerCortexKitPiAntigravity(
+          {
+            registerProvider: (id: unknown, provider?: ProviderConfig) => {
+              expect(id).toBe('google')
+              config = provider
+            },
+            registerCommand: mock(),
+            on: (event: string, handler: unknown) => {
+              if (event === 'session_shutdown')
+                shutdown = handler as () => Promise<void>
+              return () => {}
+            },
+          },
+          fixture.seams,
+        )
+        if (!config?.models) throw new Error('Pi did not register any models')
+        return config.models
+      } finally {
+        await shutdown?.()
+      }
+    }
+
+    try {
+      delete process.env.CORTEXKIT_MODEL_FACTS
+      const standalone = await registeredModels()
+      const legacy = Object.values(getPublicModelDefinitions()).map(
+        (model) => ({
+          id: model.id,
+          name: model.name,
+          reasoning: model.reasoning,
+          thinkingLevelMap: {
+            off: null,
+            minimal: null,
+            low: 'low',
+            medium: 'medium',
+            high: 'high',
+            xhigh: model.variants?.xhigh ? 'xhigh' : null,
+            max: null,
+          },
+          input: ['text', 'image'],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          contextWindow: model.limit.context,
+          maxTokens: model.limit.output,
+        }),
+      )
+      expect(JSON.stringify(standalone)).toBe(JSON.stringify(legacy))
+
+      const path = join(fixture.directory, 'model-facts.json')
+      await writeFile(
+        path,
+        JSON.stringify({
+          ...modelFactsFixture,
+          sign_ins: {
+            antigravity: {
+              ...modelFactsFixture.sign_ins.antigravity,
+              'google/antigravity-gemini-4-carbon': {
+                name: 'Catalog Carbon on Antigravity',
+                limit: { output: 60000 },
+                reasoning_options: ['medium', 'high', 'xhigh'],
+              },
+            },
+          },
+        }),
+      )
+      process.env.CORTEXKIT_MODEL_FACTS = path
+      const hosted = await registeredModels()
+      expect(hosted.map((model) => model.id)).toEqual(
+        standalone.map((model) => model.id),
+      )
+      const carbon = 'antigravity-gemini-4-carbon'
+      expect(hosted.find((model) => model.id === carbon)).toMatchObject({
+        name: 'Catalog Carbon on Antigravity',
+        contextWindow: 1048576,
+        maxTokens: 60000,
+        input: ['text', 'image'],
+        thinkingLevelMap: {
+          low: null,
+          medium: 'medium',
+          high: 'high',
+          xhigh: null,
+        },
+      })
+      expect(
+        hosted.find((model) => model.id === 'antigravity-gemini-4-neon'),
+      ).toMatchObject({
+        contextWindow: 524288,
+        maxTokens: 65536,
+        input: ['text', 'image'],
+        thinkingLevelMap: {
+          low: 'low',
+          medium: 'medium',
+          high: 'high',
+          xhigh: 'xhigh',
+        },
+      })
+    } finally {
+      if (previous === undefined) delete process.env.CORTEXKIT_MODEL_FACTS
+      else process.env.CORTEXKIT_MODEL_FACTS = previous
+      await rm(fixture.directory, { recursive: true, force: true })
+    }
+  })
+
   // Neon's context follows Google's documented 512K window (issue #123).
   it.each([
     ['Hydrogen', 1048576],

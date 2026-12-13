@@ -1,0 +1,47 @@
+{
+  "_source": "CortexKit-scratch/shared-model-facts/live-1797123960252/model-facts.json, trimmed to sign_ins.antigravity and its five model rows",
+  "schema": 1,
+  "catalog_version": 1797123960252,
+  "resolved_at_ms": 1797129490019,
+  "models": {
+    "google/antigravity-claude-opus-5-5": {
+      "input_modalities": ["image", "pdf", "text"],
+      "limit": { "context": 1000000, "output": 128000 },
+      "name": "Claude Opus 5.5 (Antigravity)",
+      "reasoning_options": ["low", "medium", "high"]
+    },
+    "google/antigravity-claude-sonnet-5-5": {
+      "input_modalities": ["image", "pdf", "text"],
+      "limit": { "context": 1000000, "output": 128000 },
+      "name": "Claude Sonnet 5.5 (Antigravity)",
+      "reasoning_options": ["low", "medium", "high"]
+    },
+    "google/antigravity-gemini-4-carbon": {
+      "input_modalities": ["audio", "image", "pdf", "text", "video"],
+      "limit": { "context": 1048576, "output": 65536 },
+      "name": "Gemini 4 Carbon (Antigravity)",
+      "reasoning_options": ["low", "medium", "high"]
+    },
+    "google/antigravity-gemini-4-hydrogen": {
+      "input_modalities": ["audio", "image", "pdf", "text", "video"],
+      "limit": { "context": 1048576, "output": 65536 },
+      "name": "Gemini 4 Hydrogen (Antigravity)",
+      "reasoning_options": ["low", "medium", "high", "xhigh"]
+    },
+    "google/antigravity-gemini-4-neon": {
+      "input_modalities": ["audio", "image", "pdf", "text", "video"],
+      "limit": { "context": 524288, "output": 65536 },
+      "name": "Gemini 4 Neon (Antigravity)",
+      "reasoning_options": ["low", "medium", "high", "xhigh"]
+    }
+  },
+  "sign_ins": {
+    "antigravity": {
+      "google/antigravity-claude-opus-5-5": {},
+      "google/antigravity-claude-sonnet-5-5": {},
+      "google/antigravity-gemini-4-carbon": {},
+      "google/antigravity-gemini-4-hydrogen": {},
+      "google/antigravity-gemini-4-neon": {}
+    }
+  }
+}
