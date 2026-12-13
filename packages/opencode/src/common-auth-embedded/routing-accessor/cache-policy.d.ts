@@ -1,5 +1,5 @@
 export type SessionCacheTtl = 'none' | 'short' | 'long';
-export type SessionKeepWarmMode = 'off' | 'hours' | 'always' | 'auto';
+export type SessionKeepWarmMode = 'off' | 'hours' | 'always' | 'auto' | 'tool_waits';
 export interface SessionCacheHours {
     from: string;
     to: string;
@@ -14,14 +14,14 @@ export interface SessionToolWait {
     /** Epoch milliseconds when the oldest running plan tool started. */
     since: number;
 }
-export declare const CACHE_WARM_STOP_REASONS: readonly ['cost-cap', 'count-cap', 'deadline-missed', 'outside-hours', 'session-ended', 'unsupported'];
+export declare const CACHE_WARM_STOP_REASONS: readonly ['cost-cap', 'count-cap', 'deadline-missed', 'outside-hours', 'run-ended', 'session-ended', 'unsupported'];
 /** Billing rejects unknown stop reasons; omit them rather than guessing. */
 export declare function isCacheWarmStopReason(value: unknown): value is (typeof CACHE_WARM_STOP_REASONS)[number];
 /**
  * The stop reasons the llm-runner contract defines today; any other string is
  * accepted too, for reasons that contract adds later.
  */
-export type CacheWarmStopReason = 'cost-cap' | 'count-cap' | 'deadline-missed' | 'outside-hours' | 'session-ended' | 'unsupported' | (string & Record<never, never>);
+export type CacheWarmStopReason = 'cost-cap' | 'count-cap' | 'deadline-missed' | 'outside-hours' | 'run-ended' | 'session-ended' | 'unsupported' | (string & Record<never, never>);
 /**
  * Why a request was sent in full instead of extending the session's
  * server-side conversation chain:

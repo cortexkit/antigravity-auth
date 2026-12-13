@@ -39,7 +39,12 @@ export type ClaustrumScopedClient = Pick<ClaustrumClient, 'getScoped' | 'reportA
 } & ScopedWatchSource & ScopedUsageSource;
 /** The two credential types a plugin's family can hold; routing differs by type. */
 export type VaultCredentialType = 'oauth' | 'api_key';
-export type VaultConditionReason = 'provider_verification_required' | 'provider_ineligible';
+export type VaultConditionReason = 'provider_verification_required' | 'provider_ineligible'
+/**
+ * The provider suspended the account (for example, Google's `TOS_VIOLATION`).
+ * Requires status 403; `actionUrl` is never sent.
+ */
+ | 'provider_suspended';
 export type VaultConditionOutcome = 'reported' | 'skipped' | 'unsupported' | 'failed';
 /**
  * Which vault rows belong to this plugin. `refreshAdapter` classifies an OAuth

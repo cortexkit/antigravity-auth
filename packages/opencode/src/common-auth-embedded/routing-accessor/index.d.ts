@@ -38,6 +38,11 @@ export type AskRoutingInput<Candidate extends RoutingCandidate = RoutingCandidat
     provider: string;
     modelId: string;
     /**
+     * Marks the run's own model step for Thalamus's per-step spending check.
+     * Leave it out for side requests (titles, summaries, compaction, warms) and forks.
+     */
+    step?: 'main';
+    /**
      * The routable set: routes the vault allows, minus any the user's own rules
      * exclude. It is not the account the plugin's local selection would choose,
      * so it can include routes that selection would skip for model or quota

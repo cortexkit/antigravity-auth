@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "@cortexkit/common-auth",
-  "version": "0.66.0",
+  "version": "0.69.0",
   "artifactStatus": "published",
-  "archiveBytes": 545881,
+  "archiveBytes": 546850,
   "publicRoots": {
     "./store": {
       "types": "./dist/store/index.d.ts",
@@ -42,16 +42,16 @@
       "import": "./dist/pi-slot/index.js"
     }
   },
-  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.66.0.tgz",
-  "tarballSha256": "0f8bfcb92e93adc7f93e759d53a312a1efc96fccb5d4129a9e07ac4e109362b2",
-  "sri": "sha512-4ktczXWPwvUlokJamDHtj7sg7Rzb9bfyVTpcFVLA8ueKLPVz1tNVarIeiZr5ds3nogxblHZ1AJAZbSS6aXkaPA==",
-  "shasum": "3f513acda55de425bac31d4ddae1ef14b3a08c6f",
+  "input": "tools/common-auth-build/inputs/cortexkit-common-auth-0.69.0.tgz",
+  "tarballSha256": "94d17183ec4a4360fd41bc1aef6b56990cf1c4c354915510ad6c573ee5361db9",
+  "sri": "sha512-j5cJ9lRYjWYKgw2b1zT6ElNO2AGYh+I6wL60ch+1G+/ZvqmUO0A6/xp2BT/ozPpm6Bq1/Bbps039fB78qn9Uhg==",
+  "shasum": "06ab051cd1c84b1a8644c93321477997052c6cc7",
   "canonicalFiles": 194,
-  "canonicalBytes": 1247225,
+  "canonicalBytes": 1247430,
   "generator": {
     "path": "packages/opencode/scripts/embed-common-auth.ts",
     "version": 4,
-    "sha256": "b523bfb7e2e5ef5259cf7214ea1c020cabc3930ba59350475fd621253dd825e6"
+    "sha256": "9b26c0017def7fd9d4cd222b9c42747e460057cf343908ecb553bfa8ba894bdc"
   },
   "files": [
     {
@@ -265,17 +265,17 @@
     {
       "source": "package/dist/claustrum/custody.d.ts",
       "output": "claustrum/custody.d.ts",
-      "bytes": 20613,
-      "sourceSha256": "a2b0c97f5243672d0742300811778b5ea5e3b9fa111869aa201fccf19c92e9bf",
-      "outputSha256": "a2b0c97f5243672d0742300811778b5ea5e3b9fa111869aa201fccf19c92e9bf",
+      "bytes": 20775,
+      "sourceSha256": "beb26f40566cfe557f6d5cda033d8199a86cab073687e632a53d51556fa39bd9",
+      "outputSha256": "beb26f40566cfe557f6d5cda033d8199a86cab073687e632a53d51556fa39bd9",
       "transform": "verbatim"
     },
     {
       "source": "package/dist/claustrum/custody.js",
       "output": "claustrum/custody.js",
-      "bytes": 55460,
-      "sourceSha256": "1a400241613e01d10ffa8e45d17de238743118cd92ccf772c8e1de6456d1103e",
-      "outputSha256": "1a400241613e01d10ffa8e45d17de238743118cd92ccf772c8e1de6456d1103e",
+      "bytes": 55503,
+      "sourceSha256": "98c3e1bf5af873f2a934d5872830f9dea925cf5340d1ab6c521a0a47c2f976d7",
+      "outputSha256": "98c3e1bf5af873f2a934d5872830f9dea925cf5340d1ab6c521a0a47c2f976d7",
       "transform": "verbatim"
     },
     {

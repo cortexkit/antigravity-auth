@@ -4,6 +4,7 @@ export const CACHE_WARM_STOP_REASONS = [
     'count-cap',
     'deadline-missed',
     'outside-hours',
+    'run-ended',
     'session-ended',
     'unsupported',
 ];
@@ -87,7 +88,8 @@ export function sessionCachePolicy(sessionId) {
                 keep_warm !== 'off' &&
                 keep_warm !== 'hours' &&
                 keep_warm !== 'always' &&
-                keep_warm !== 'auto') ||
+                keep_warm !== 'auto' &&
+                keep_warm !== 'tool_waits') ||
             (ttl === 'none' && keep_warm !== undefined && keep_warm !== 'off') ||
             (keep_warm !== 'hours' && 'hours' in answer)) {
             return invalid('cache', answer);
@@ -138,8 +140,8 @@ export function sessionToolWait(sessionId) {
         const { since } = answer;
         if (!onlyKeys(answer, ['since']) ||
             typeof since !== 'number' ||
-            !Number.isSafeInteger(since) ||
-            since < 0) {
+            !Number.isFinite(since) ||
+            since <= 0) {
             return invalid('tool_wait', answer);
         }
         return { since };

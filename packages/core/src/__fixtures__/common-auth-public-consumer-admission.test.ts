@@ -77,9 +77,9 @@ it('admits the complete published archive and records every member payload', asy
   const fixture = await provisionPublicConsumer()
   try {
     const admitted = await admitPublicConsumer(fixture.root)
-    expect(admitted.receipt.archive.bytes).toBe(545881)
+    expect(admitted.receipt.archive.bytes).toBe(546850)
     expect(admitted.receipt.archive.sha256).toBe(
-      '0f8bfcb92e93adc7f93e759d53a312a1efc96fccb5d4129a9e07ac4e109362b2',
+      '94d17183ec4a4360fd41bc1aef6b56990cf1c4c354915510ad6c573ee5361db9',
     )
     expect(admitted.entries).toEqual(await admittedPublicArchive())
     const pkg = JSON.parse(
@@ -88,7 +88,7 @@ it('admits the complete published archive and records every member payload', asy
       ).toString(),
     )
     expect(pkg.name).toBe('@cortexkit/common-auth')
-    expect(pkg.version).toBe('0.66.0')
+    expect(pkg.version).toBe('0.69.0')
     expect(pkg.exports['./store'].import).toBe('./dist/store/index.js')
     expect(pkg.exports['./fs'].import).toBe('./dist/fs/index.js')
   } finally {
@@ -227,7 +227,7 @@ it('refuses missing, truncated and corrupt archives before provisioning', async 
   const archive = await publicFixtureBytes(
     join(
       PUBLIC_CONSUMER_PROJECT_ROOT,
-      'tools/common-auth-build/inputs/cortexkit-common-auth-0.66.0.tgz',
+      'tools/common-auth-build/inputs/cortexkit-common-auth-0.69.0.tgz',
     ),
   )
   expect(() => admitPublicArchiveBytes(archive.subarray(1))).toThrow(

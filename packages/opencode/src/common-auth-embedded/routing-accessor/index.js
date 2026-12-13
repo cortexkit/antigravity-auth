@@ -372,6 +372,8 @@ async function askRoutingOnce(input, waitsForCapacity) {
             isBoundedControlFreeString(requestId, REQUEST_ID_MAX_LENGTH)) {
             request.request_id = requestId;
         }
+        if (input.step === 'main')
+            request.step = 'main';
         const handle = routingHandle(input.sessionId);
         if (!handle)
             return undefined;

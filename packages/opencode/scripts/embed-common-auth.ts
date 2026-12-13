@@ -12,15 +12,15 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 
 export const inputPath =
-  'tools/common-auth-build/inputs/cortexkit-common-auth-0.66.0.tgz'
-export const producerVersion = '0.66.0'
+  'tools/common-auth-build/inputs/cortexkit-common-auth-0.69.0.tgz'
+export const producerVersion = '0.69.0'
 export const artifactStatus = 'published'
 export const outputPath = 'packages/opencode/src/common-auth-embedded'
 export const productionPin = Object.freeze({
-  archiveBytes: 545881,
-  shasum: '3f513acda55de425bac31d4ddae1ef14b3a08c6f',
-  sha256: '0f8bfcb92e93adc7f93e759d53a312a1efc96fccb5d4129a9e07ac4e109362b2',
-  sri: 'sha512-4ktczXWPwvUlokJamDHtj7sg7Rzb9bfyVTpcFVLA8ueKLPVz1tNVarIeiZr5ds3nogxblHZ1AJAZbSS6aXkaPA==',
+  archiveBytes: 546850,
+  shasum: '06ab051cd1c84b1a8644c93321477997052c6cc7',
+  sha256: '94d17183ec4a4360fd41bc1aef6b56990cf1c4c354915510ad6c573ee5361db9',
+  sri: 'sha512-j5cJ9lRYjWYKgw2b1zT6ElNO2AGYh+I6wL60ch+1G+/ZvqmUO0A6/xp2BT/ozPpm6Bq1/Bbps039fB78qn9Uhg==',
 })
 export const publicRoots = {
   './rpc': { types: './dist/rpc/index.d.ts', import: './dist/rpc/index.js' },
@@ -243,13 +243,13 @@ const canonical: readonly (readonly [string, number, string])[] = [
   ],
   [
     'claustrum/custody.d.ts',
-    20613,
-    'a2b0c97f5243672d0742300811778b5ea5e3b9fa111869aa201fccf19c92e9bf',
+    20775,
+    'beb26f40566cfe557f6d5cda033d8199a86cab073687e632a53d51556fa39bd9',
   ],
   [
     'claustrum/custody.js',
-    55460,
-    '1a400241613e01d10ffa8e45d17de238743118cd92ccf772c8e1de6456d1103e',
+    55503,
+    '98c3e1bf5af873f2a934d5872830f9dea925cf5340d1ab6c521a0a47c2f976d7',
   ],
   [
     'claustrum/enrollment.d.ts',
@@ -1456,15 +1456,15 @@ const routingAccessorCanonical: readonly CanonicalEntry[] = [
     kind: 'dist',
     source: 'package/dist/routing-accessor/cache-policy.d.ts',
     output: 'routing-accessor/cache-policy.d.ts',
-    bytes: 3353,
-    hash: 'a436bc3daf2e937c3868afbf8b3620e6589923e583387d53eda9a52a3349a98d',
+    bytes: 3395,
+    hash: 'fd864c5645141237698c758283da61798e6ee17f887f50338b757c4a0734b873',
   },
   {
     kind: 'dist',
     source: 'package/dist/routing-accessor/cache-policy.js',
     output: 'routing-accessor/cache-policy.js',
-    bytes: 7058,
-    hash: '1a6eb0ccd5d7786dfaf356e6b3955931ecbc75fd8d15d01d0e457bcee7a8a569',
+    bytes: 7117,
+    hash: '4e0cdc9482842524f1c1cc574363c9d21ac09bf2a8cdfd4b6f77971bb3387ec8',
   },
   {
     kind: 'dist',
@@ -1477,15 +1477,15 @@ const routingAccessorCanonical: readonly CanonicalEntry[] = [
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.d.ts',
     output: 'routing-accessor/index.d.ts',
-    bytes: 15792,
-    hash: '7e11076c539e517461b616b7bbbff6a700dd98512728529fe5d0fcfe815486f9',
+    bytes: 15993,
+    hash: '167163ec6fda61cac71d0c4de4ceaf3d66804f8b3f5b96e47bdcc4c66d3f0f86',
   },
   {
     kind: 'dist',
     source: 'package/dist/routing-accessor/index.js',
     output: 'routing-accessor/index.js',
-    bytes: 34301,
-    hash: '091e58fffb833a22dfc9b6bdaa66170b51eb54269e305c298aaff9813d8784fe',
+    bytes: 34371,
+    hash: 'e83fb897f8aa2e7fdc2fc067bde16f498ae322018f258756d839efdfb4df01bb',
   },
 ]
 
@@ -1624,7 +1624,7 @@ export function validatePublication(
   }
   if (
     sha256(entries.get('package/package.json') ?? '') !==
-    'fc3e53b252b9194a968ba85b5350432c51ce9e34ff17d5865c0b73b2918e3634'
+    '2405dc30da53d6d34e8893435dcf9f3148cc0b6a115041dafefd79b864113d03'
   )
     throw new Error('publication: manifest bytes')
 }

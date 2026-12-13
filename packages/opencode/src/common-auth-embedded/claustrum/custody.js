@@ -190,7 +190,8 @@ function rowFactsOf(row, { includeProviderIds = true } = {}) {
 }
 function isVaultConditionReason(reason) {
     return (reason === 'provider_verification_required' ||
-        reason === 'provider_ineligible');
+        reason === 'provider_ineligible' ||
+        reason === 'provider_suspended');
 }
 function vaultConditionOf(row) {
     const condition = row.condition;
