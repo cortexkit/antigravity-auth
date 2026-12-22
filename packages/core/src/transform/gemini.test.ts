@@ -2059,6 +2059,22 @@ describe('Antigravity schema subset edge cases', () => {
     })
   })
 
+  it('hints string constants and enums that contain an empty string', () => {
+    expect(
+      toGeminiSchema({
+        anyOf: [
+          { type: 'string', const: '' },
+          { type: 'string', enum: ['', 'a'] },
+        ],
+      }),
+    ).toEqual({
+      anyOf: [
+        { type: 'STRING', description: 'Must be "".' },
+        { type: 'STRING', description: 'Allowed values: "", "a".' },
+      ],
+    })
+  })
+
   it('folds fractional integer bounds regardless of keyword order and retains tighter bounds', () => {
     expect(
       toGeminiSchema({
