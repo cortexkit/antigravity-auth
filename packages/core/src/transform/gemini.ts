@@ -398,6 +398,9 @@ export function toGeminiSchema(
       ? inputSchema.type.toUpperCase()
       : undefined
   let result: Record<string, unknown> = {}
+  // Gemini rejects the whole request when an enum contains an empty string.
+  const isEnumValue = (item: unknown) =>
+    typeof item === 'string' && (options.claudeValidated || item !== '')
 
   // First pass: collect all property names for required validation
   const propertyNames = new Set<string>()
@@ -431,7 +434,7 @@ export function toGeminiSchema(
       }
     }
     if (key === 'const') {
-      if (typeof value === 'string') result.enum = [value]
+      if (isEnumValue(value)) result.enum = [value]
       else numericConstraintHints.push(`Must be ${describeValue(value)}.`)
       continue
     }
@@ -508,7 +511,7 @@ export function toGeminiSchema(
       // Transform union type schemas
       result[key] = value.map((item) => toGeminiSchema(item, options))
     } else if (key === 'enum' && Array.isArray(value)) {
-      if (value.every((item) => typeof item === 'string')) {
+      if (value.every(isEnumValue)) {
         if (typeof inputSchema.const !== 'string') result.enum = value
       } else {
         numericConstraintHints.push(
