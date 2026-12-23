@@ -5,6 +5,7 @@ import serverCatalog from '../../../test-fixtures/agy-cli-1.3.5/server-model-cat
 import carbonMetadata from '../../../test-fixtures/agy-cli-1.5.5/carbon-model-metadata.json'
 import hydrogen from '../../../test-fixtures/agy-cli-1.5.5/hydrogen-evidence.json'
 import neon from '../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json'
+import helium from '../../../test-fixtures/agy-cli-1.6.3/helium-evidence.json'
 import { getAgyModelEnum } from './agy-request-metadata.ts'
 import {
   AGY_NATIVE_MODEL_DEFINITIONS,
@@ -24,6 +25,7 @@ import {
 } from './transform/model-resolver.ts'
 
 const EXPECTED_NATIVE_IDS = [
+  ...Object.keys(helium.routes),
   'gemini-4-neon-low',
   'gemini-4-neon-medium',
   'gemini-4-neon-high',
@@ -61,6 +63,7 @@ describe('model registry', () => {
     const baseline = Object.fromEntries(
       Object.entries(getPublicModelDefinitions()).filter(
         ([id]) =>
+          id !== 'antigravity-gemini-helium' &&
           id !== 'antigravity-gemini-4-carbon' &&
           id !== 'antigravity-gemini-4-hydrogen' &&
           id !== 'antigravity-gemini-4-neon',
@@ -107,6 +110,7 @@ describe('model registry', () => {
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
+      'antigravity-gemini-helium',
     ])
 
     for (const definition of Object.values(definitions)) {
@@ -212,6 +216,7 @@ describe('model registry', () => {
         ...carbonMetadata.models,
         ...hydrogen.routes,
         ...neon.routes,
+        ...helium.routes,
       }).find(([key]) => key === id)?.[1]
       expect(observed).toBeDefined()
       // Carbon, Hydrogen and Neon map projections record routes and enums, not limits.
@@ -253,9 +258,12 @@ describe('model registry', () => {
       'gemini-4-carbon',
       'gemini-4-hydrogen',
       'gemini-4-neon',
+      'gemini-helium',
     ]) {
       const efforts =
-        family === 'gemini-4-hydrogen' || family === 'gemini-4-neon'
+        family === 'gemini-4-hydrogen' ||
+        family === 'gemini-4-neon' ||
+        family === 'gemini-helium'
           ? ['low', 'medium', 'high', 'xhigh']
           : ['low', 'medium', 'high']
       const definition = definitions[`antigravity-${family}`]!
@@ -339,6 +347,7 @@ describe('server catalog authority', () => {
               ...carbonMetadata.models,
               ...hydrogen.routes,
               ...neon.routes,
+              ...helium.routes,
             },
             wire,
           ),

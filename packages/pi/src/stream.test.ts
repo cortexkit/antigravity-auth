@@ -37,6 +37,7 @@ import {
 import { vaultWaitClock } from '../../../test/support/vault-wait-clock.test.ts'
 import opusLow from '../../../test-fixtures/agy-cli-1.3.3/native-opus-low.json'
 import sonnetLow from '../../../test-fixtures/agy-cli-1.3.3/native-sonnet-low.json'
+import hydrogen from '../../../test-fixtures/agy-cli-1.5.5/hydrogen-evidence.json'
 import carbonLow from '../../../test-fixtures/agy-cli-1.5.5/native-carbon-low.json'
 import neon from '../../../test-fixtures/agy-cli-1.5.9/neon-evidence.json'
 import {
@@ -46,6 +47,7 @@ import {
   signature,
   toolNames,
 } from '../../../test-fixtures/agy-cli-1.5.23/assert-identity.test'
+import helium from '../../../test-fixtures/agy-cli-1.6.3/helium-evidence.json'
 import stockPiPrompt from '../../../test-fixtures/pi-1.5.2-system-prompt.json'
 import { outageVault } from '../../core/src/__fixtures__/vault-outage.ts'
 import { expectNoOpenCodeRetryHints } from '../../opencode/src/plugin/__fixtures__/opencode-retry-hints.test.ts'
@@ -1197,14 +1199,21 @@ afterEach(() => {
 })
 
 describe('resolvePiAntigravityModel', () => {
-  it('sends Hydrogen with high default, captured Low/numeric XHigh and Carbon-style Medium/High', async () => {
-    for (const [effort, tier, thinkingLevel, modelEnum] of [
-      [undefined, 'high', 'HIGH', 'MODEL_PLACEHOLDER_M525'],
-      ['low', 'low', 'LOW', 'MODEL_PLACEHOLDER_M527'],
-      ['medium', 'medium', 'MEDIUM', 'MODEL_PLACEHOLDER_M526'],
-      ['high', 'high', 'HIGH', 'MODEL_PLACEHOLDER_M525'],
-      ['xhigh', 'xhigh', 100, 'MODEL_PLACEHOLDER_M528'],
+  it.each([
+    'gemini-4-hydrogen',
+    'gemini-helium',
+  ])('sends %s with high default and all four thinking levels', async (family) => {
+    for (const [effort, tier, thinkingLevel] of [
+      [undefined, 'high', 'HIGH'],
+      ['low', 'low', 'LOW'],
+      ['medium', 'medium', 'MEDIUM'],
+      ['high', 'high', 'HIGH'],
+      ['xhigh', 'xhigh', 100],
     ] as const) {
+      const modelEnum =
+        family === 'gemini-helium'
+          ? helium.routes[`gemini-helium-${tier}`].model
+          : hydrogen.routes[`gemini-4-hydrogen-${tier}`].model
       for (const cap of [undefined, 2048]) {
         fetchWithAgyCliTransportMock.mockImplementationOnce(async () =>
           sseResponse([
@@ -1212,7 +1221,7 @@ describe('resolvePiAntigravityModel', () => {
           ]),
         )
         const model = {
-          ...fakeModel('antigravity-gemini-4-hydrogen'),
+          ...fakeModel(`antigravity-${family}`),
           reasoning: true,
         }
         const result = await collectStream(
@@ -1220,13 +1229,13 @@ describe('resolvePiAntigravityModel', () => {
             apiKey: 'test-token',
             reasoning: effort,
             maxTokens: cap,
-            sessionId: `hydrogen-${effort}-${cap}`,
+            sessionId: `${family}-${effort}-${cap}`,
           }),
         )
         expect(result.result.stopReason).toBe('stop')
         const call = fetchWithAgyCliTransportMock.mock.calls.at(-1)
         const body = JSON.parse(String(call?.[1]?.body))
-        expect(body.model).toBe(`gemini-4-hydrogen-${tier}`)
+        expect(body.model).toBe(`${family}-${tier}`)
         expect(body.request.generationConfig).toEqual({
           maxOutputTokens: cap ?? 262144,
           thinkingConfig: { includeThoughts: true, thinkingLevel },

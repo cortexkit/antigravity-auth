@@ -27,6 +27,14 @@ describe('applyAntigravityProviderCatalog', () => {
     expect(config.provider.google.models).toEqual({
       existing: { name: 'Existing model' },
       ...OPENCODE_MODEL_DEFINITIONS,
+      'antigravity-gemini-helium': {
+        ...OPENCODE_MODEL_DEFINITIONS['antigravity-gemini-helium'],
+        variants: {
+          low: { thinkingLevel: 'low' },
+          medium: { thinkingLevel: 'medium' },
+          high: { thinkingLevel: 'high' },
+        },
+      },
       'antigravity-gemini-4-hydrogen': {
         ...OPENCODE_MODEL_DEFINITIONS['antigravity-gemini-4-hydrogen'],
         variants: {

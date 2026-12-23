@@ -13,12 +13,9 @@ import {
   getGemini38FlashAntigravityModel,
   getGeminiArgonAntigravityModel,
   getGeminiCarbonAntigravityModel,
-  getGeminiHydrogenAntigravityModel,
-  getGeminiNeonAntigravityModel,
   getResolverAliasMap,
   isGeminiArgonModel,
   isGeminiCarbonModel,
-  isGeminiNeonModel,
   supportsGeminiXHigh,
 } from '../model-registry.ts'
 import type { ResolvedModel, ThinkingTier } from './types.ts'
@@ -170,10 +167,9 @@ export function resolveModelWithTier(requestedModel: string): ResolvedModel {
     const tier = modelWithoutQuota.toLowerCase().match(XHIGH_TIER_REGEX)?.[1] as
       | ThinkingTier
       | undefined
+    const family = modelWithoutQuota.toLowerCase().replace(XHIGH_TIER_REGEX, '')
     return {
-      actualModel: isGeminiNeonModel(modelWithoutQuota)
-        ? getGeminiNeonAntigravityModel(tier)
-        : getGeminiHydrogenAntigravityModel(tier),
+      actualModel: `${family}-${tier ?? 'high'}`,
       thinkingLevel: tier ?? 'high',
       tier: tier ?? 'high',
       isThinkingModel: true,

@@ -26,6 +26,8 @@ The host packages are [`@cortexkit/opencode-antigravity-auth`](packages/opencode
 
 Pi local mode uses Pi's native Google login, not the OpenCode account pool. Pi uses one account at a time, even with a vault, and does not rotate accounts or enforce quota floors.
 
+Gemini Helium (`google/antigravity-gemini-helium`) supports low, medium, high (default), and xhigh on Pi and OpenCode 2. OpenCode 1 supports low, medium, and high.
+
 Gemini 4 Hydrogen is supported with low, medium, high (default), and xhigh thinking levels on OpenCode 2 and Pi. OpenCode 1 offers low, medium and high only, because its built-in Google library drops xhigh. Hydrogen requires a Pro or Ultra subscription in Google Antigravity.
 
 Gemini 4 Neon (`google/antigravity-gemini-4-neon`) uses the ordinary Gemini quota pool. Its context window is 512K tokens. Its thinking levels are low, medium and high (default, as in the Antigravity app; Google's model page lists Medium), plus xhigh on OpenCode 2 and Pi. As with Hydrogen, OpenCode 1 cannot pass xhigh to the plugin.
