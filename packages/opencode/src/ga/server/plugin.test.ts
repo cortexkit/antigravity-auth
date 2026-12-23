@@ -751,10 +751,11 @@ describe('hook bodies', () => {
   })
 
   it.each([
-    'hydrogen',
-    'neon',
+    'gemini-4-hydrogen',
+    'gemini-4-neon',
+    'gemini-helium',
   ])('owns %s requests and forwards all four selected variants to Antigravity', async (family) => {
-    const id = `antigravity-gemini-4-${family}`
+    const id = `antigravity-${family}`
     const execute = mock(async (_job: GaBridgeJob) => new Response('{}'))
     const active = await startBridge(execute)
     const catalog = server.gaCatalogModels()

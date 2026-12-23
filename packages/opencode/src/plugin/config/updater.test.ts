@@ -77,6 +77,7 @@ describe('updateOpencodeConfig', () => {
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
+      'antigravity-gemini-helium',
     ])
     expect(
       writtenConfig.provider.google.models['antigravity-gemini-4-carbon'],

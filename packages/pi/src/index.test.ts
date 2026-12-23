@@ -353,6 +353,7 @@ describe('Pi Antigravity model catalog', () => {
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
+      'antigravity-gemini-helium',
     ])
   })
 
@@ -431,6 +432,7 @@ it('replaces the native Google catalog and reads only the google OAuth credentia
       'antigravity-gemini-4-carbon',
       'antigravity-gemini-4-hydrogen',
       'antigravity-gemini-4-neon',
+      'antigravity-gemini-helium',
     ])
     for (const family of ['opus', 'sonnet']) {
       expect(

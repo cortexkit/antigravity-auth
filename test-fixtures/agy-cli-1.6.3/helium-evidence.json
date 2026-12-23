@@ -1,0 +1,33 @@
+{
+  "source": "fetchAvailableModels projection for the four Gemini Helium routes listed by agy 1.6.3 models",
+  "routes": {
+    "gemini-helium-low": {
+      "displayName": "Gemini Helium (Low)",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "model": "MODEL_PLACEHOLDER_M558",
+      "supportsThinking": true
+    },
+    "gemini-helium-medium": {
+      "displayName": "Gemini Helium (Medium)",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "model": "MODEL_PLACEHOLDER_M557",
+      "supportsThinking": true
+    },
+    "gemini-helium-high": {
+      "displayName": "Gemini Helium (High)",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "model": "MODEL_PLACEHOLDER_M556",
+      "supportsThinking": true
+    },
+    "gemini-helium-xhigh": {
+      "displayName": "Gemini Helium (XHigh)",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 262144,
+      "model": "MODEL_PLACEHOLDER_M559",
+      "supportsThinking": true
+    }
+  }
+}

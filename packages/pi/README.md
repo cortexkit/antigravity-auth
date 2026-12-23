@@ -76,6 +76,7 @@ The extension registers the Antigravity model catalog under the
 - `antigravity-gemini-4-carbon`
 - `antigravity-gemini-4-hydrogen`
 - `antigravity-gemini-4-neon`
+- `antigravity-gemini-helium`
 - `antigravity-claude-sonnet-5-5`
 - `antigravity-claude-opus-5-5`
 

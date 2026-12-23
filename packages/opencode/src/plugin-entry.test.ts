@@ -449,8 +449,9 @@ describe('createAntigravityPlugin (plugin entry surface)', () => {
 
     for (const id of expectedModelIds) {
       const definition = OPENCODE_MODEL_DEFINITIONS[id]!
-      // OpenCode 1's Google SDK cannot carry XHigh for Hydrogen or Neon.
+      // OpenCode 1's Google SDK cannot carry XHigh.
       if (
+        id === 'antigravity-gemini-helium' ||
         id === 'antigravity-gemini-4-hydrogen' ||
         id === 'antigravity-gemini-4-neon'
       ) {
